@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#061a17;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 1920, H = 1080;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// background: deep PDO green-black, matched to the slide
+scene.background = new THREE.Color(0x061a17);
+scene.fog = new THREE.Fog(0x061a17, 9, 19);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
+
+// lights
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(4, 9, 6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -6; key.shadow.camera.right = 6; key.shadow.camera.top = 6; key.shadow.camera.bottom = -6;
+scene.add(key);
+const rimG = new THREE.PointLight(0x00b477, 35, 14); rimG.position.set(-4, 4.5, -4); scene.add(rimG);
+const rimT = new THREE.PointLight(0x089aa2, 30, 14); rimT.position.set(5, 4, -5); scene.add(rimT);
+scene.add(new THREE.HemisphereLight(0x9bd7da, 0x061a17, 0.35));
+
+// floor (subtle reflective)
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 96),
+  new THREE.MeshStandardMaterial({ color: 0x071d1a, metalness: 0.15, roughness: 0.85, envMapIntensity: 0.2 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -0.62; floor.receiveShadow = true;
+scene.add(floor);
+
+// tray
+const N = 16, GAP = 0.105, L = 4.2, CH = 0.78, T = 0.07;
+const trayW = N * GAP + 0.3;
+const trayMat = new THREE.MeshStandardMaterial({ color: 0x1b2b29, metalness: 0.85, roughness: 0.32 });
+const tray = new THREE.Group(); scene.add(tray);
+const base = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.1, trayW), trayMat);
+base.position.y = -0.5; base.castShadow = base.receiveShadow = true; tray.add(base);
+for (const s of [-1, 1]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.42, 0.06), trayMat);
+  wall.position.set(0, -0.3, s * (trayW / 2)); wall.castShadow = true; tray.add(wall);
+  const end = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, trayW), trayMat);
+  end.position.set(s * (L / 2 + 0.2), -0.3, 0); end.castShadow = true; tray.add(end);
+}
+// glowing edge line on the tray
+const edgeMat = new THREE.MeshBasicMaterial({ color: 0x00b477 });
+for (const s of [-1, 1]) {
+  const e = new THREE.Mesh(new THREE.BoxGeometry(L + 0.42, 0.012, 0.012), edgeMat);
+  e.position.set(0, -0.085, s * (trayW / 2 + 0.03)); tray.add(e);
+}
+
+// blade cells
+const cells = [];
+const cellGeo = new THREE.BoxGeometry(L, CH, T);
+for (let i = 0; i < N; i++) {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0xaab6b4, metalness: 0.92, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2,
+    emissive: new THREE.Color(0x00b477), emissiveIntensity: 0
+  });
+  const m = new THREE.Mesh(cellGeo, mat);
+  m.castShadow = m.receiveShadow = true;
+  const z = -((N - 1) * GAP) / 2 + i * GAP;
+  m.userData.z = z;
+  // thin green label band on each cell
+  const band = new THREE.Mesh(new THREE.BoxGeometry(L * 0.98, 0.05, T + 0.004),
+    new THREE.MeshStandardMaterial({ color: 0x089aa2, metalness: 0.3, roughness: 0.5, emissive: 0x089aa2, emissiveIntensity: 0.15 }));
+  band.position.y = CH * 0.32; m.add(band);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(L, 0.012, T*0.7), new THREE.MeshStandardMaterial({ color: 0xe8f1ef, metalness: 0.6, roughness: 0.2 }));
+  cap.position.y = CH/2 + 0.006; m.add(cap);
+  scene.add(m); cells.push(m);
+}
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const DUR = 9.0;
+
+window.renderAt = (t) => {
+  // cells slide down into the tray one by one (like books onto a shelf)
+  cells.forEach((c, i) => {
+    const st = 0.5 + i * 0.17, k = easeOut(clamp((t - st) / 0.75));
+    c.position.set(0, -0.06 + (1 - k) * 3.2, c.userData.z + (1 - k) * 0.6);
+    c.rotation.x = (1 - k) * -0.35;
+    c.visible = t > st - 0.02;
+    // landing flash
+    const f = clamp(1 - (t - (st + 0.75)) / 0.45);
+    let glow = (t > st + 0.6) ? f * 0.9 : 0;
+    // final charge sweep across the pack
+    const sweep = clamp((t - 6.3) / 1.6);
+    const d = Math.abs(sweep * (N + 4) - 2 - i);
+    if (t > 6.3) glow = Math.max(glow, clamp(1 - d / 2.5) * 0.85, sweep >= 1 ? 0.18 : 0);
+    c.material.emissiveIntensity = glow;
+  });
+  // camera: slow cinematic orbit + push-in
+  const a = easeInOut(clamp(t / DUR));
+  const ang = THREE.MathUtils.degToRad(-60 + a * 40);
+  const r = 9.8 - a * 0.9, h = 3.9 - a * 0.7;
+  camera.position.set(Math.sin(ang) * r, h, Math.cos(ang) * r);
+  // keep the pack on the right side of the frame (text sits on the left of the slide)
+  const look = new THREE.Vector3(-1.6, -0.25, 0);
+  camera.lookAt(look);
+  const fadeIn = 1.0;
+  renderer.toneMappingExposure = 1.05 * fadeIn;
+  renderer.render(scene, camera);
+  return true;
+};
+window.ready = true;
+</script>
+</body></html>
