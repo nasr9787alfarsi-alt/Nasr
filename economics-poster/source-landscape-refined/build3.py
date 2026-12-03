@@ -213,8 +213,8 @@ b{{font-weight:700}}
 h2.sh{{display:flex;align-items:center;gap:2.6mm;font-weight:800;font-size:28pt;line-height:1;white-space:nowrap;letter-spacing:-.01em}}
 
 /* header */
-header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:center}}
-.title{{font-family:'Shrikhand';font-size:66pt;line-height:1;color:{MK};-webkit-text-stroke:.5mm {INK};text-shadow:1.2mm 1.2mm 0 {INK};letter-spacing:.2mm;white-space:nowrap}}
+header{{display:grid;grid-template-columns:1fr 52mm;column-gap:4mm;align-items:center}}
+.title{{font-family:'Shrikhand';font-size:68pt;line-height:1;color:{MK};-webkit-text-stroke:.5mm {INK};text-shadow:1.2mm 1.2mm 0 {INK};letter-spacing:.2mm;white-space:nowrap}}
 .title em{{font-style:normal;color:{MX_}}} .title u{{text-decoration:none;color:{CM}}}
 .subrow{{display:flex;align-items:center;gap:8mm;margin-top:2.6mm}}
 .summary{{font-size:27pt;margin-top:0;line-height:1.12;white-space:nowrap}}
@@ -224,7 +224,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 .chip.dark{{background:{INK};color:#FFF6E6}}
 
 /* intro */
-.intro{{display:grid;grid-template-columns:minmax(0,1fr) 90mm minmax(0,1fr);column-gap:5mm;align-items:stretch}}
+.intro{{display:grid;grid-template-columns:minmax(0,1fr) 98mm minmax(0,1fr);column-gap:5mm;align-items:stretch}}
 .recipe{{padding:4mm 5mm 4.6mm;font-size:27pt;line-height:1.12}}
 .order{{padding:4mm 5mm 4.6mm;font-size:27pt;line-height:1.12}}
 .qrow{{display:flex;gap:2mm;margin-top:1.8mm}}
@@ -244,13 +244,13 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 .kit .sign b{{font-family:'Shrikhand';font-weight:400;font-size:28pt;line-height:1}}
 .kit .sign span{{font-size:20pt;font-weight:700;opacity:.95}}
 .kit .art{{border-bottom:.6mm solid {INK}}}
-.kit .plain{{margin:3.4mm 3.6mm 0;padding:2.4mm 3.4mm;background:color-mix(in srgb,var(--k) 13%,#fff);border:.45mm solid var(--k);border-radius:3mm;font-size:23.5pt;line-height:1.14}}
+.kit .plain{{margin:3.4mm 3.6mm 0;padding:2.4mm 3.4mm;min-height:33mm;background:color-mix(in srgb,var(--k) 13%,#fff);border:.45mm solid var(--k);border-radius:3mm;font-size:23.5pt;line-height:1.14}}
 .kit .plain b{{color:var(--kd)}}
-.kit ul{{list-style:none;padding:0 4mm;font-size:26pt;margin:auto 0}}
-.kit li{{padding-left:7mm;position:relative;line-height:1.12;margin:2.6mm 0}}
+.kit ul{{list-style:none;padding:0 4mm;font-size:26pt;margin:3mm 0 2mm}}
+.kit li{{padding-left:7mm;position:relative;line-height:1.1;margin:1.8mm 0}}
 .kit li::before{{content:"";position:absolute;left:.4mm;top:3.4mm;width:3.6mm;height:3.6mm;border-radius:50%;background:var(--k);border:.35mm solid {INK}}}
 .kit .flowlbl{{margin:1.2mm 4mm .2mm;font-size:15pt;font-weight:800;letter-spacing:.12em;color:var(--kd)}}
-.kit .flow{{margin:0 2.4mm 5mm;width:calc(100% - 4.8mm) !important;height:auto !important}}
+.kit .flow{{margin:auto 2.4mm 3.5mm;width:calc(100% - 4.8mm) !important;height:auto !important}}
 
 /* chalkboard */
 .chalk{{background:#26342F;color:#F3EEE2;border:2mm solid #A9754A;border-radius:4mm;box-shadow:1.3mm 1.3mm 0 {INK};padding:2.6mm 4.4mm 2.4mm;outline:.6mm solid {INK};outline-offset:0}}
@@ -288,7 +288,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
     <div class="chips"><span class="chip dark">BSEC1103 &middot; Principles of Economics</span><span class="chip">Chapter 2 &middot; Economic Systems</span></div></div>
   </div>
   {svg(use('person', 23, 46, 2.2, f'--shirt:#fff;--skin:{C["skin2"]}') + use('toque', 23, 46, 2.2) + use('i-what', 36, 30, 1.2) +
-       f'<path d="M4 46 H42" stroke="{INK}" stroke-width=".8"/>' + use('tray', 9.5, 39, 1.3), 46, 48, style='width:42mm;height:43.8mm')}
+       f'<path d="M4 46 H42" stroke="{INK}" stroke-width=".8"/>' + use('tray', 9.5, 39, 1.3), 46, 48, style='width:44mm;height:45.9mm')}
 </header>
 
 <div class="left">
@@ -297,7 +297,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
     <h2 class="sh">{plate(1, MK)}What is an economic system?</h2>
     <p style="margin-top:1.6mm">The <b>way a society or government organises and shares out</b> its resources, goods and services. In short: its <b>mode of production and distribution</b>. <span class="src">(Fernando, 2026)</span></p>
   </div>
-  {svg(PANTRY, 104, 65, style='width:90mm;height:56.3mm;align-self:center')}
+  {svg(PANTRY, 104, 65, style='width:98mm;height:61.3mm;align-self:center;justify-self:center')}
   <div class="box order">
     <h2 class="sh">{plate(2, MX_)}Why every society needs one</h2>
     <p style="margin-top:1.6mm">Resources are <b>scarce</b> but wants are <b>unlimited</b>, so every society must make choices. Its system answers 3 questions: <span class="src">(Mankiw, 2021)</span></p>
@@ -335,7 +335,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 </div>
 <div class="right">
 <section class="box oman">
-  <svg viewBox="0 -8.5 80 63" style="grid-row:1 / 3;align-self:center;width:70mm;height:55.1mm;overflow:visible;align-self:center;margin:2mm 0 0">{OMAN_ART}</svg>
+  <svg viewBox="0 -8.5 80 63" style="grid-row:1 / 3;align-self:center;width:72mm;height:56.7mm;overflow:visible;align-self:center;margin:2mm 0 0">{OMAN_ART}</svg>
   <div class="top">{plate(4, MXD)}<div><h2>Oman&rsquo;s kitchen:<br>a mixed economy</h2><p style="font-size:24pt;margin-top:1.2mm;white-space:normal">The public and private sectors work together. <span class="src">(Vision 2040, 2019; Royal Decrees)</span></p></div></div>
   <div>
     <h4 style="color:{CMD}">{ic('i-gov')}Government sector</h4>
