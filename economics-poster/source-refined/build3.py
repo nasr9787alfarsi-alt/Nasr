@@ -61,17 +61,17 @@ for i, (x, awn, name) in enumerate([(17, MK, 'BURGERS'), (45, MUST, 'FALAFEL'), 
     mk.append(use('shop', x, FL, 1.08, f'--awn:{awn}'))
     mk.append(T(x, FL-21.6*1.08+3.1, name, 2.9, 800, '#fff'))
 mk.append(use('tag', 4, FL-14.6, .95)); mk.append(use('tag', 34, FL-14.6, .95)); mk.append(use('tag', 62, FL-14.6, .95))
-mk.append(bubble(20, 6.2, 'Best price!', 4.4, MKD))
-mk.append(bubble(56, 6.2, 'New dish!', 4.4, MKD))
+mk.append(bubble(20, 6.4, 'Best price!', 4.9, MKD))
+mk.append(bubble(56, 6.4, 'New dish!', 4.9, MKD))
 # chef at stall 2 & customers choosing
 mk.append(use('person', 31, FL, .95, f'--shirt:#fff;--skin:{C["skin2"]}')); mk.append(use('toque', 31, FL, .95))
 for x, sh, sk in [(94, MX_, C['skin1']), (104, CM, C['skin3'])]:
     mk.append(use('person', x, FL, .95, f'--shirt:{sh};--skin:{sk}')); mk.append(use('bag', x, FL, .95))
-mk.append(bubble(99, 20, 'Which one?', 4.2, INK))
+mk.append(bubble(99, 20, 'Which one?', 4.7, INK))
 # tiny limited government
 mk.append(use('gov', 120, FL, .34))
 mk.append(f'<circle cx="120" cy="{FL-3.6}" r="5.6" fill="none" stroke="{CM}" stroke-width=".45" stroke-dasharray="1.1 .8"/>')
-mk.append(T(114, 37, 'little', 3.8, 700, CMD) + T(114, 41.4, 'gov’t', 3.8, 700, CMD))
+mk.append(T(114, 36.6, 'little', 4.3, 700, CMD) + T(114, 41.4, 'gov’t', 4.3, 700, CMD))
 MARKET = ''.join(mk)
 
 # ---------- STATE CANTEEN scene
@@ -94,13 +94,13 @@ cm.append(T(60, 43.2, 'by central authority', 2.9, 600, CMD))
 # planner on roof with megaphone
 cm.append(use('person', 30, 11, .9, f'--shirt:{CMD};--skin:{C["skin1"]}'))
 cm.append(use('megaphone', 33.4, 11-6.4, 1.0))
-cm.append(bubble(56, 4.2, 'The plan decides!', 4.2, CMD, tail='none'))
+cm.append(bubble(56, 4.6, 'The plan decides!', 4.6, CMD, tail='none'))
 # identical queue with trays
 for i in range(4):
     x = 89 + i*9.4
     cm.append(use('person', x, FL, .95, f'--shirt:#9AAAD0;--skin:{C["skin1"] if i % 2 else C["skin2"]}'))
     cm.append(use('tray', x, FL-1.4, .95))
-cm.append(T(103, 30, 'same meal', 4, 700, CMD) + T(103, 34.6, 'for all', 4, 700, CMD))
+cm.append(T(103, 29.6, 'same meal', 4.6, 700, CMD) + T(103, 34.8, 'for all', 4.6, 700, CMD))
 CANTEEN = ''.join(cm)
 
 # ---------- MIXED FOOD COURT scene
@@ -117,7 +117,7 @@ mx.append(use('shop', 114, FL, 1.0, f'--awn:{MUST}')); mx.append(T(114, FL-18.6,
 # inspector with shield & diners
 mx.append(use('person', 58, FL, .95, f'--shirt:{MXD};--skin:{C["skin2"]}'))
 mx.append(use('i-shield', 61.6, FL-5, .55))
-mx.append(bubble(56, 25, 'Fair for all!', 4.2, MXD))
+mx.append(bubble(56, 25, 'Fair for all!', 4.7, MXD))
 mx.append(use('person', 47, FL, .9, f'--shirt:{MK};--skin:{C["skin3"]}')); mx.append(use('tray', 47, FL-1.4, .9))
 mx.append(use('person', 69, FL, .9, f'--shirt:{CM};--skin:{C["skin1"]}')); mx.append(use('tray', 69, FL-1.4, .9))
 MIXED = ''.join(mx)
@@ -149,9 +149,9 @@ def ticket(x, ic, lines, col, w=34):
     zz = ''.join(f' L{x-w/2+(k+1)*w/10:.2f} {29 + (1.4 if k % 2 == 0 else 0)}' for k in range(10))
     body = f'<path d="M{x-w/2} 5 H{x+w/2} V29{zz.replace(f"L{x+w/2:.2f}", "L"+f"{x+w/2:.2f}")} L{x-w/2} 29Z" fill="#fff" {SW}/>'
     body = f'<path d="M{x-w/2} 5 H{x+w/2} V29.7' + ''.join(f' L{x+w/2-(k+1)*w/10:.2f} {29.7 + (1.4 if k % 2 == 0 else 0)}' for k in range(10)) + f'Z" fill="#fff" {SW}/>'
-    out = [body, f'<rect x="{x-w/2}" y="5" width="{w}" height="2.4" fill="{col}"/>', use('clip', x, 3.4, 1.0), use(ic, x, 13.6, .95)]
+    out = [body, f'<rect x="{x-w/2}" y="5" width="{w}" height="2.4" fill="{col}"/>', use('clip', x, 3.4, 1.0), use(ic, x, 11.6, .8)]
     for i, ln in enumerate(lines):
-        out.append(T(x, 23.4 + i*5.2 - (2.6 if len(lines) > 1 else 0), ln, 5.0, 700, INK))
+        out.append(T(x, (22.2 + i*5.5) if len(lines) > 1 else 24.6, ln, 5.5, 700, INK))
     return ''.join(out)
 
 def arr(x1, x2, y, col, lab=''):
@@ -165,13 +165,13 @@ def rail():
 FLOW_MK = (rail() + ticket(18, 'i-whom', ['Consumers'], MK) + arr(35.4, 42.6, 17, MKD) + ticket(59, 'i-tag', ['Market', 'price'], MK) +
            arr(76.4, 83.6, 17, MKD) + ticket(100, 'i-how', ['Producers'], MK) +
            f'<path d="M100 32.6 V36.6 H18 V33.4" fill="none" stroke="{MKD}" stroke-width=".8"/><path d="M16.2 34.6 L18 31.8 L19.8 34.6Z" fill="{MKD}"/>' +
-           f'<rect x="31" y="34" width="56" height="5.6" fill="{MKS}"/>' + T(59, 38.4, 'goods for buyers who can pay', 4.4, 700, MKD))
+           f'<rect x="21" y="33.8" width="76" height="6.4" fill="#FFFBF4"/>' + T(59, 38.9, 'goods for buyers who can pay', 5.0, 700, MKD))
 FLOW_CM = (rail() + ticket(18, 'i-plan', ['Central', 'authority'], CM) + arr(35.4, 42.6, 17, CMD) + ticket(59, 'i-how', ['State-owned', 'firms'], CM) +
            arr(76.4, 83.6, 17, CMD) + ticket(100, 'i-whom', ['Citizens'], CM) +
-           f'<rect x="20" y="34" width="78" height="5.6" rx="2.8" fill="{CM}"/>' + T(59, 38.4, 'plan sets output &amp; fixed prices', 4.4, 700, '#fff'))
+           f'<rect x="16" y="33.8" width="86" height="6.4" rx="3.2" fill="{CM}"/>' + T(59, 38.9, 'plan sets output &amp; fixed prices', 5.0, 700, '#fff'))
 FLOW_MX = (rail() + ticket(18, 'i-gov', ['Public', 'sector'], MX_) + T(38.8, 20.4, '+', 9, 800, MXD) + ticket(59, 'i-tag', ['Private', 'sector'], MX_) +
            arr(76.4, 83.6, 17, MXD) + ticket(100, 'i-what', ['Goods &amp;', 'services'], MX_) +
-           f'<rect x="10" y="34" width="98" height="5.6" rx="2.8" fill="{MX_}"/>' + T(59, 38.4, 'price mechanism + government planning', 4.4, 700, '#fff'))
+           f'<rect x="4" y="33.8" width="110" height="6.4" rx="3.2" fill="{MX_}"/>' + T(59, 38.9, 'price mechanism + government planning', 5.0, 700, '#fff'))
 
 def svg(inner, w, h, cls='', style=''):
     return f'<svg class="{cls}" viewBox="0 0 {w} {h}" width="{w}mm" height="{h}mm" style="display:block;overflow:visible;{style}">{inner}</svg>'
@@ -201,7 +201,7 @@ body{{font-family:'Bricolage Grotesque',sans-serif;font-stretch:semi-condensed;c
   -webkit-print-color-adjust:exact;print-color-adjust:exact}}
 svg text{{font-family:'Bricolage Grotesque';font-stretch:semi-condensed}}
 b{{font-weight:700}}
-.page{{position:relative;width:420mm;height:594mm;overflow:hidden;display:flex;flex-direction:column;gap:6mm;padding:9mm 11mm 9mm;justify-content:space-between}}
+.page{{position:relative;width:420mm;height:594mm;overflow:hidden;display:flex;flex-direction:column;gap:5mm;padding:8.5mm 11mm 8mm;justify-content:space-between}}
 .page > *{{flex-shrink:0}}
 .ic{{width:9mm;height:9mm;flex:none;overflow:visible}}
 .plate{{width:13.5mm;height:13.5mm;border-radius:50%;background:#fff;border:.55mm solid {INK};box-shadow:inset 0 0 0 1.2mm #fff, inset 0 0 0 1.6mm var(--pc);display:inline-flex;align-items:center;justify-content:center;flex:none}}
@@ -235,14 +235,14 @@ header{{display:grid;grid-template-columns:1fr 50mm;column-gap:4mm;align-items:c
 .vtab .plate{{width:9mm;height:9mm}} .vtab .plate span{{writing-mode:horizontal-tb;transform:none;font-family:'Shrikhand';font-size:17pt;font-weight:400}}
 .kit{{overflow:hidden;display:flex;flex-direction:column}}
 .kit .sign{{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;padding:2.4mm 4mm 2.6mm;color:#fff;border-bottom:.6mm solid {INK}}}
-.kit .sign b{{font-family:'Shrikhand';font-weight:400;font-size:25pt;line-height:1}}
-.kit .sign span{{font-size:18pt;font-weight:700;opacity:.95}}
+.kit .sign b{{font-family:'Shrikhand';font-weight:400;font-size:26.5pt;line-height:1}}
+.kit .sign span{{font-size:19pt;font-weight:700;opacity:.95}}
 .kit .art{{border-bottom:.6mm solid {INK}}}
 .kit ul{{list-style:none;padding:5mm 3.6mm 3mm;font-size:26pt}}
 .kit li{{padding-left:6.6mm;position:relative;line-height:1.1;margin-bottom:3.6mm}}
 .kit li::before{{content:"";position:absolute;left:.6mm;top:3mm;width:3mm;height:3mm;border-radius:50%;background:var(--k);border:.35mm solid {INK}}}
 .kit .flowlbl{{margin:1.2mm 4mm .2mm;font-size:15pt;font-weight:800;letter-spacing:.12em;color:var(--kd)}}
-.kit .flow{{margin:auto 3mm 5mm;width:calc(100% - 6mm) !important;height:auto !important}}
+.kit .flow{{margin:auto 2.4mm 5mm;width:calc(100% - 4.8mm) !important;height:auto !important}}
 
 /* chalkboard */
 .chalk{{background:#26342F;color:#F3EEE2;border:2mm solid #A9754A;border-radius:4mm;box-shadow:1.3mm 1.3mm 0 {INK};padding:3.4mm 4.4mm 3mm;outline:.6mm solid {INK};outline-offset:0}}
