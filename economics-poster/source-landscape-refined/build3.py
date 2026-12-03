@@ -241,9 +241,11 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 .kit .sign b{{font-family:'Shrikhand';font-weight:400;font-size:28pt;line-height:1}}
 .kit .sign span{{font-size:20pt;font-weight:700;opacity:.95}}
 .kit .art{{border-bottom:.6mm solid {INK}}}
-.kit ul{{list-style:none;padding:0 4mm;font-size:30pt;margin:auto 0}}
-.kit li{{padding-left:7mm;position:relative;line-height:1.14;margin:5mm 0}}
-.kit li::before{{content:"";position:absolute;left:.4mm;top:4.2mm;width:3.6mm;height:3.6mm;border-radius:50%;background:var(--k);border:.35mm solid {INK}}}
+.kit .plain{{margin:3.4mm 3.6mm 0;padding:2.4mm 3.4mm;background:color-mix(in srgb,var(--k) 13%,#fff);border:.45mm solid var(--k);border-radius:3mm;font-size:23.5pt;line-height:1.14}}
+.kit .plain b{{color:var(--kd)}}
+.kit ul{{list-style:none;padding:0 4mm;font-size:26pt;margin:auto 0}}
+.kit li{{padding-left:7mm;position:relative;line-height:1.12;margin:2.6mm 0}}
+.kit li::before{{content:"";position:absolute;left:.4mm;top:3.4mm;width:3.6mm;height:3.6mm;border-radius:50%;background:var(--k);border:.35mm solid {INK}}}
 .kit .flowlbl{{margin:1.2mm 4mm .2mm;font-size:15pt;font-weight:800;letter-spacing:.12em;color:var(--kd)}}
 .kit .flow{{margin:0 2.4mm 5mm;width:calc(100% - 4.8mm) !important;height:auto !important}}
 
@@ -262,9 +264,11 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 .oman .top{{display:flex;align-items:flex-start;gap:3mm;order:-1}}
 .oman h2{{font-family:'Shrikhand';font-weight:400;font-size:25pt;color:{MXD};line-height:1;white-space:nowrap}}
 .oman .lead{{font-size:23pt;line-height:1.08}}
-.oman h4{{font-size:26pt;font-weight:800;margin:3.6mm 0 .2mm;display:flex;align-items:center;gap:2mm}}
-.oman .it{{display:flex;gap:2.4mm;align-items:center;line-height:1.1;margin-top:2.6mm;font-size:23.5pt}}
+.oman h4{{font-size:25pt;font-weight:800;margin:2.6mm 0 0;display:flex;align-items:center;gap:2mm}}
+.oman .it{{display:flex;gap:2.4mm;align-items:center;line-height:1.1;margin-top:1.8mm;font-size:23pt}}
 .oman .it .ic{{width:9.5mm;height:9.5mm}}
+.oman .why{{margin-top:auto;background:color-mix(in srgb,{MX_} 14%,#fff);border:.45mm solid {MX_};border-radius:3mm;padding:2.4mm 3.2mm;font-size:22.5pt;line-height:1.14}}
+.oman .why b{{color:{MXD}}}
 .arch{{position:absolute;left:-.6mm;right:-.6mm;top:-5.4mm;height:5.4mm;overflow:visible}}
 
 /* conclusion + refs */
@@ -301,20 +305,23 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 <section class="kitchens"><div class="vtab">{plate(3, CM)}<span>How each system works</span></div>
   <div class="box kit" style="--k:{MK};--kd:{MKD}">
     <div class="sign" style="background:{MK}"><b>Market Bistro</b><span>capitalist</span></div>
-    <div class="art"><svg viewBox="0 -12 128 74" style="display:block;width:100%;height:auto"><rect x="0" y="-12" width="128" height="13" fill="{MKS}"/>{MARKET}</svg></div>
-    <ul><li><b>Privately owned</b> resources</li><li><b>No government</b> interference</li><li>Free choice, driven by <b>profit</b></li></ul>
+    <div class="art"><svg viewBox="0 0 128 62" style="display:block;width:100%;height:auto">{MARKET}</svg></div>
+    <div class="plain"><b>In simple words:</b> the <b>market</b> decides. Buyers and sellers meet through <b>prices</b>.</div>
+    <ul><li><b>Private</b> ownership of resources</li><li><b>No government</b> interference</li><li>Free choice, driven by <b>profit</b></li><li>Firms <b>compete</b> and offer variety</li></ul>
     {svg(FLOW_MK, 118, 40, 'flow')}
   </div>
   <div class="box kit" style="--k:{MX_};--kd:{MXD}">
     <div class="sign" style="background:{MX_}"><b>Mixed Food Court</b><span>mixed</span></div>
-    <div class="art"><svg viewBox="0 -12 128 74" style="display:block;width:100%;height:auto"><rect x="0" y="-12" width="128" height="13" fill="{MXS}"/>{MIXED}</svg></div>
-    <ul><li><b>Public &amp; private</b> together</li><li><b>Both</b> decide what &amp; for whom</li><li>Planning + <b>profit &amp; welfare</b></li></ul>
+    <div class="art"><svg viewBox="0 0 128 62" style="display:block;width:100%;height:auto">{MIXED}</svg></div>
+    <div class="plain"><b>In simple words:</b> the <b>government</b> and <b>private firms</b> share the decisions.</div>
+    <ul><li><b>Public &amp; private</b> sectors together</li><li><b>Both</b> decide what &amp; for whom</li><li>Planning + <b>profit &amp; welfare</b></li><li>Protects <b>consumers &amp; workers</b></li></ul>
     {svg(FLOW_MX, 118, 40, 'flow')}
   </div>
   <div class="box kit" style="--k:{CM};--kd:{CMD}">
     <div class="sign" style="background:{CM}"><b>State Canteen</b><span>socialist</span></div>
-    <div class="art"><svg viewBox="0 -12 128 74" style="display:block;width:100%;height:auto"><rect x="0" y="-12" width="128" height="13" fill="{CMS}"/>{CANTEEN}</svg></div>
-    <ul><li><b>Government</b> owns resources</li><li><b>Central authority</b> decides all</li><li><b>Fixed prices</b>; social welfare</li></ul>
+    <div class="art"><svg viewBox="0 0 128 62" style="display:block;width:100%;height:auto">{CANTEEN}</svg></div>
+    <div class="plain"><b>In simple words:</b> the <b>government</b> plans and decides <b>everything</b>.</div>
+    <ul><li><b>Government</b> owns resources</li><li><b>Central authority</b> decides all</li><li><b>Fixed prices</b>; aim: social welfare</li><li>Equal <b>jobs for all</b></li></ul>
     {svg(FLOW_CM, 118, 40, 'flow')}
   </div>
 </section>
@@ -322,7 +329,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 </div>
 <div class="right">
 <section class="box oman">
-  <svg viewBox="0 -8.5 80 63" style="grid-row:1 / 3;align-self:center;width:82mm;height:64.6mm;overflow:visible;align-self:center;margin:3mm 0 1mm">{OMAN_ART}</svg>
+  <svg viewBox="0 -8.5 80 63" style="grid-row:1 / 3;align-self:center;width:70mm;height:55.1mm;overflow:visible;align-self:center;margin:2mm 0 0">{OMAN_ART}</svg>
   <div class="top">{plate(4, MXD)}<div><h2>Oman&rsquo;s kitchen:<br>a mixed economy</h2><p style="font-size:24pt;margin-top:1.2mm;white-space:normal">The public and private sectors work together. <span class="src">(Vision 2040, 2019; Royal Decrees)</span></p></div></div>
   <div>
     <h4 style="color:{CMD}">{ic('i-gov')}Government sector</h4>
@@ -336,6 +343,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
     <div class="it">{ic('i-bridge')}<span>Works with the state on <b>PPP</b> projects</span></div>
     <div class="it">{ic('i-how')}<span>Takes over state firms through <b>privatisation</b></span></div>
   </div>
+  <div class="why"><b>Why is Oman mixed?</b> The state plans and owns some firms; private firms grow and work with the state.</div>
 </section>
 
 <div class="concl">{use('i-up', 0, 0) if False else plate('!', MKD)}<b>Chef&rsquo;s note:</b><span>The mixed economy combines market freedom with social welfare: Oman&rsquo;s recipe.</span></div>
