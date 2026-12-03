@@ -232,7 +232,10 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 .q .ic{{width:8.5mm;height:8.5mm}}
 
 /* kitchens */
-.kitchens{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:5mm;position:relative;margin-left:11mm;flex:1}}
+.kitchens{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:5mm;position:relative;flex:1}}
+.kitwrap{{display:flex;flex-direction:column;gap:3mm;flex:1;min-height:0}}
+.sec3{{padding:0 1mm}}
+.sec3 .tag{{margin-left:4mm;font-size:22pt;font-weight:500;font-style:italic;color:#4a4f5e;letter-spacing:0}}
 .vtab{{position:absolute;left:-10.4mm;top:0;bottom:0;width:9.4mm;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:2mm}}
 .vtab span{{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;font-size:23pt;white-space:nowrap;line-height:1}}
 .vtab .plate{{width:9mm;height:9mm}} .vtab .plate span{{writing-mode:horizontal-tb;transform:none;font-family:'Shrikhand';font-size:17pt;font-weight:400}}
@@ -302,7 +305,9 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
   </div>
 </section>
 
-<section class="kitchens"><div class="vtab">{plate(3, CM)}<span>How each system works</span></div>
+<div class="kitwrap">
+<h2 class="sh sec3">{plate(3, CM)}How each system works<span class="tag">three kitchens, three ways to decide: who owns, who decides, who gets the food?</span></h2>
+<section class="kitchens">
   <div class="box kit" style="--k:{MK};--kd:{MKD}">
     <div class="sign" style="background:{MK}"><b>Market Bistro</b><span>capitalist</span></div>
     <div class="art"><svg viewBox="0 0 128 62" style="display:block;width:100%;height:auto">{MARKET}</svg></div>
@@ -325,6 +330,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
     {svg(FLOW_CM, 118, 40, 'flow')}
   </div>
 </section>
+</div>
 
 </div>
 <div class="right">
