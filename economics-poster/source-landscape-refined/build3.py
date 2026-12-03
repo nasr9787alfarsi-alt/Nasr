@@ -201,7 +201,7 @@ body{{font-family:'Bricolage Grotesque',sans-serif;font-stretch:semi-condensed;c
   -webkit-print-color-adjust:exact;print-color-adjust:exact}}
 svg text{{font-family:'Bricolage Grotesque';font-stretch:semi-condensed}}
 b{{font-weight:700}}
-.page{{position:relative;width:594mm;height:420mm;overflow:hidden;display:grid;grid-template-columns:404mm 1fr;grid-template-rows:auto 1fr;column-gap:7mm;row-gap:5mm;padding:9mm 11mm 10mm}}
+.page{{position:relative;width:594mm;height:420mm;overflow:hidden;display:grid;grid-template-columns:426mm 1fr;grid-template-rows:auto 1fr;column-gap:7mm;row-gap:5mm;padding:9mm 11mm 10mm}}
 .page > header{{grid-column:1 / -1}}
 .left,.right{{display:flex;flex-direction:column;justify-content:space-between;gap:5mm;min-height:0}}
 .page > *{{flex-shrink:0}}
@@ -210,7 +210,7 @@ b{{font-weight:700}}
 .plate span{{font-family:'Shrikhand';font-size:25pt;color:var(--pc);line-height:1;transform:translateY(.4mm)}}
 .src{{font-size:16pt;color:#6a6f7d;font-weight:500;white-space:nowrap}}
 .box{{background:#FFFBF4;border:.6mm solid {INK};border-radius:4.5mm;box-shadow:1.3mm 1.3mm 0 {INK}}}
-h2.sh{{display:flex;align-items:center;gap:2.4mm;font-weight:800;font-size:26.5pt;line-height:1;white-space:nowrap;letter-spacing:-.01em}}
+h2.sh{{display:flex;align-items:center;gap:2.6mm;font-weight:800;font-size:28pt;line-height:1;white-space:nowrap;letter-spacing:-.01em}}
 
 /* header */
 header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:center}}
@@ -224,28 +224,28 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 .chip.dark{{background:{INK};color:#FFF6E6}}
 
 /* intro */
-.intro{{display:grid;grid-template-columns:minmax(0,1fr) 84mm minmax(0,1fr);column-gap:5mm;align-items:stretch}}
-.recipe{{padding:3.6mm 4.6mm 4mm;font-size:26pt;line-height:1.12}}
-.order{{padding:3.6mm 4.6mm 4mm;font-size:26pt;line-height:1.12}}
+.intro{{display:grid;grid-template-columns:minmax(0,1fr) 90mm minmax(0,1fr);column-gap:5mm;align-items:stretch}}
+.recipe{{padding:4mm 5mm 4.6mm;font-size:27pt;line-height:1.12}}
+.order{{padding:4mm 5mm 4.6mm;font-size:27pt;line-height:1.12}}
 .qrow{{display:flex;gap:2mm;margin-top:1.8mm}}
-.q{{flex:1;display:flex;gap:1.2mm;justify-content:center;align-items:center;white-space:nowrap;background:#fff;border:.45mm solid {INK};border-radius:3mm;padding:1.6mm .6mm;font-weight:800;font-size:20.5pt}}
+.q{{flex:1;display:flex;gap:1.2mm;justify-content:center;align-items:center;white-space:nowrap;background:#fff;border:.45mm solid {INK};border-radius:3mm;padding:1.8mm .6mm;font-weight:800;font-size:22pt}}
 .q .ic{{width:8.5mm;height:8.5mm}}
 
 /* kitchens */
-.kitchens{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:5mm;position:relative;margin-left:11mm}}
+.kitchens{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:5mm;position:relative;margin-left:11mm;flex:1}}
 .vtab{{position:absolute;left:-10.4mm;top:0;bottom:0;width:9.4mm;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:2mm}}
 .vtab span{{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;font-size:23pt;white-space:nowrap;line-height:1}}
 .vtab .plate{{width:9mm;height:9mm}} .vtab .plate span{{writing-mode:horizontal-tb;transform:none;font-family:'Shrikhand';font-size:17pt;font-weight:400}}
 .kit{{overflow:hidden;display:flex;flex-direction:column}}
 .kit .sign{{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;padding:2.4mm 4mm 2.6mm;color:#fff;border-bottom:.6mm solid {INK}}}
-.kit .sign b{{font-family:'Shrikhand';font-weight:400;font-size:26.5pt;line-height:1}}
-.kit .sign span{{font-size:19pt;font-weight:700;opacity:.95}}
+.kit .sign b{{font-family:'Shrikhand';font-weight:400;font-size:28pt;line-height:1}}
+.kit .sign span{{font-size:20pt;font-weight:700;opacity:.95}}
 .kit .art{{border-bottom:.6mm solid {INK}}}
-.kit ul{{list-style:none;padding:3.6mm 3.4mm 2.4mm;font-size:25pt}}
-.kit li{{padding-left:6.2mm;position:relative;line-height:1.1;margin-bottom:2.2mm;white-space:nowrap}}
-.kit li::before{{content:"";position:absolute;left:.6mm;top:3mm;width:3mm;height:3mm;border-radius:50%;background:var(--k);border:.35mm solid {INK}}}
+.kit ul{{list-style:none;padding:0 4mm;font-size:30pt;margin:auto 0}}
+.kit li{{padding-left:7mm;position:relative;line-height:1.14;margin:5mm 0}}
+.kit li::before{{content:"";position:absolute;left:.4mm;top:4.2mm;width:3.6mm;height:3.6mm;border-radius:50%;background:var(--k);border:.35mm solid {INK}}}
 .kit .flowlbl{{margin:1.2mm 4mm .2mm;font-size:15pt;font-weight:800;letter-spacing:.12em;color:var(--kd)}}
-.kit .flow{{margin:auto 2.4mm 3mm;width:calc(100% - 4.8mm) !important;height:auto !important}}
+.kit .flow{{margin:0 2.4mm 5mm;width:calc(100% - 4.8mm) !important;height:auto !important}}
 
 /* chalkboard */
 .chalk{{background:#26342F;color:#F3EEE2;border:2mm solid #A9754A;border-radius:4mm;box-shadow:1.3mm 1.3mm 0 {INK};padding:2.6mm 4.4mm 2.4mm;outline:.6mm solid {INK};outline-offset:0}}
@@ -260,10 +260,10 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 /* oman */
 .oman{{position:relative;background:#FFF3DC;padding:4mm 4.6mm 4.6mm;display:flex;flex-direction:column;border-color:{MXD};box-shadow:1.3mm 1.3mm 0 {MXD};flex:1}}
 .oman .top{{display:flex;align-items:flex-start;gap:3mm;order:-1}}
-.oman h2{{font-family:'Shrikhand';font-weight:400;font-size:27pt;color:{MXD};line-height:1;white-space:nowrap}}
+.oman h2{{font-family:'Shrikhand';font-weight:400;font-size:25pt;color:{MXD};line-height:1;white-space:nowrap}}
 .oman .lead{{font-size:23pt;line-height:1.08}}
-.oman h4{{font-size:27pt;font-weight:800;margin:5mm 0 .4mm;display:flex;align-items:center;gap:2mm}}
-.oman .it{{display:flex;gap:2.4mm;align-items:center;line-height:1.1;margin-top:3mm;font-size:24.5pt}}
+.oman h4{{font-size:26pt;font-weight:800;margin:3.6mm 0 .2mm;display:flex;align-items:center;gap:2mm}}
+.oman .it{{display:flex;gap:2.4mm;align-items:center;line-height:1.1;margin-top:2.6mm;font-size:23.5pt}}
 .oman .it .ic{{width:9.5mm;height:9.5mm}}
 .arch{{position:absolute;left:-.6mm;right:-.6mm;top:-5.4mm;height:5.4mm;overflow:visible}}
 
@@ -290,7 +290,7 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
     <h2 class="sh">{plate(1, MK)}What is an economic system?</h2>
     <p style="margin-top:1.6mm">The <b>way a society or government organises and shares out</b> its resources, goods and services. In short: its <b>mode of production and distribution</b>. <span class="src">(Fernando, 2026)</span></p>
   </div>
-  {svg(PANTRY, 104, 65, style='width:84mm;height:52.5mm;align-self:center')}
+  {svg(PANTRY, 104, 65, style='width:90mm;height:56.3mm;align-self:center')}
   <div class="box order">
     <h2 class="sh">{plate(2, MX_)}Why every society needs one</h2>
     <p style="margin-top:1.6mm">Resources are <b>scarce</b> but wants are <b>unlimited</b>, so every society must make choices. Its system answers 3 questions: <span class="src">(Mankiw, 2021)</span></p>
@@ -301,39 +301,29 @@ header{{display:grid;grid-template-columns:1fr 46mm;column-gap:4mm;align-items:c
 <section class="kitchens"><div class="vtab">{plate(3, CM)}<span>How each system works</span></div>
   <div class="box kit" style="--k:{MK};--kd:{MKD}">
     <div class="sign" style="background:{MK}"><b>Market Bistro</b><span>capitalist</span></div>
-    <div class="art">{svg(MARKET, 128, 62, style='width:100%;height:auto')}</div>
+    <div class="art"><svg viewBox="0 -12 128 74" style="display:block;width:100%;height:auto"><rect x="0" y="-12" width="128" height="13" fill="{MKS}"/>{MARKET}</svg></div>
     <ul><li><b>Privately owned</b> resources</li><li><b>No government</b> interference</li><li>Free choice, driven by <b>profit</b></li></ul>
     {svg(FLOW_MK, 118, 40, 'flow')}
   </div>
   <div class="box kit" style="--k:{MX_};--kd:{MXD}">
     <div class="sign" style="background:{MX_}"><b>Mixed Food Court</b><span>mixed</span></div>
-    <div class="art">{svg(MIXED, 128, 62, style='width:100%;height:auto')}</div>
+    <div class="art"><svg viewBox="0 -12 128 74" style="display:block;width:100%;height:auto"><rect x="0" y="-12" width="128" height="13" fill="{MXS}"/>{MIXED}</svg></div>
     <ul><li><b>Public &amp; private</b> together</li><li><b>Both</b> decide what &amp; for whom</li><li>Planning + <b>profit &amp; welfare</b></li></ul>
     {svg(FLOW_MX, 118, 40, 'flow')}
   </div>
   <div class="box kit" style="--k:{CM};--kd:{CMD}">
     <div class="sign" style="background:{CM}"><b>State Canteen</b><span>socialist</span></div>
-    <div class="art">{svg(CANTEEN, 128, 62, style='width:100%;height:auto')}</div>
+    <div class="art"><svg viewBox="0 -12 128 74" style="display:block;width:100%;height:auto"><rect x="0" y="-12" width="128" height="13" fill="{CMS}"/>{CANTEEN}</svg></div>
     <ul><li><b>Government</b> owns resources</li><li><b>Central authority</b> decides all</li><li><b>Fixed prices</b>; social welfare</li></ul>
     {svg(FLOW_CM, 118, 40, 'flow')}
-  </div>
-</section>
-
-<section class="chalk">
-  <h2>{plate(4, MUST)}Today&rsquo;s menu: who answers the 3 central questions? <span class="s">(Fernando, 2026)</span></h2>
-  <div class="cg">
-    <div class="hd"></div><div class="hd" style="color:#F59A86">Capitalist / Market</div><div class="hd" style="color:#7FD3BC">Mixed</div><div class="hd" style="color:#A9BCF0">Socialist / Command</div>
-    <div class="lab">{ic('i-what')}WHAT?</div><div>Whatever consumers demand</div><div>Demand + national plans</div><div>Central authority&rsquo;s plan</div>
-    <div class="lab">{ic('i-how')}HOW?</div><div>Producers choose, for profit</div><div>Private firms + public sector</div><div>State organises production</div>
-    <div class="lab">{ic('i-whom')}FOR WHOM?</div><div>Buyers, by their income</div><div>Market + social welfare</div><div>State allocates to citizens</div>
   </div>
 </section>
 
 </div>
 <div class="right">
 <section class="box oman">
-  <svg viewBox="0 -8.5 80 63" style="grid-row:1 / 3;align-self:center;width:86mm;height:67.7mm;overflow:visible;align-self:center;margin:3mm 0 1mm">{OMAN_ART}</svg>
-  <div class="top">{plate(5, MXD)}<div><h2>Oman&rsquo;s kitchen:<br>a mixed economy</h2><p style="font-size:24pt;margin-top:1.2mm;white-space:normal">The public and private sectors work together. <span class="src">(Vision 2040, 2019; Royal Decrees)</span></p></div></div>
+  <svg viewBox="0 -8.5 80 63" style="grid-row:1 / 3;align-self:center;width:82mm;height:64.6mm;overflow:visible;align-self:center;margin:3mm 0 1mm">{OMAN_ART}</svg>
+  <div class="top">{plate(4, MXD)}<div><h2>Oman&rsquo;s kitchen:<br>a mixed economy</h2><p style="font-size:24pt;margin-top:1.2mm;white-space:normal">The public and private sectors work together. <span class="src">(Vision 2040, 2019; Royal Decrees)</span></p></div></div>
   <div>
     <h4 style="color:{CMD}">{ic('i-gov')}Government sector</h4>
     <div class="it">{ic('i-compass')}<span>Plans the economy with <b>Oman Vision 2040</b></span></div>
