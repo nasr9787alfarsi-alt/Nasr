@@ -27,6 +27,7 @@ export default function SettingsPage() {
     const { error } = await getSupabase().from("settings").update({
       company_name: s.company_name, currency: s.currency.toUpperCase(), allow_negative_stock: s.allow_negative_stock,
       employees_can_create_products: s.employees_can_create_products,
+      expiry_warning_days: s.expiry_warning_days ?? 30, backup_retention_days: s.backup_retention_days ?? 30,
     }).eq("id", 1);
     setBusy(null);
     if (error) return toast.error(errorMessage(error));
@@ -67,6 +68,14 @@ export default function SettingsPage() {
               <input type="checkbox" className="mt-1" checked={s.employees_can_create_products} onChange={(e) => setS({ ...s, employees_can_create_products: e.target.checked })} />
               <span><b className="text-sm">Employees can create products</b><span className="block text-xs text-slate-500">Lets employees create a product when they scan an unknown barcode.</span></span>
             </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Expiry warning (days)" hint="Products expiring within this many days are flagged and notified.">
+                <Input type="number" min={0} max={3650} value={s.expiry_warning_days ?? 30} onChange={(e) => setS({ ...s, expiry_warning_days: Number(e.target.value) })} />
+              </Field>
+              <Field label="Keep backups for (days)" hint="Older nightly backups are deleted automatically (the newest 3 are always kept).">
+                <Input type="number" min={1} max={3650} value={s.backup_retention_days ?? 30} onChange={(e) => setS({ ...s, backup_retention_days: Number(e.target.value) })} />
+              </Field>
+            </div>
             <Button loading={busy === "settings"} onClick={saveSettings}>Save company settings</Button>
           </div>
         </Card>
@@ -74,7 +83,8 @@ export default function SettingsPage() {
 
       <Card title="Master data" padded={false}>
         <ul className="divide-y divide-slate-100">
-          {[["/categories", "Categories"], ["/suppliers", "Suppliers"], ["/locations", "Locations"]].map(([href, label]) => (
+          {[["/categories", "Categories"], ["/suppliers", "Suppliers"], ["/locations", "Locations"],
+            ...(can("admin") ? [["/permissions", "Roles & permissions"], ["/excel", "Excel sync"], ["/backups", "Backups"]] : [])].map(([href, label]) => (
             <li key={href}><Link href={href} className="flex items-center justify-between px-4 py-3 font-medium hover:bg-slate-50">{label}<ChevronRight className="size-4 text-slate-400" /></Link></li>
           ))}
         </ul>

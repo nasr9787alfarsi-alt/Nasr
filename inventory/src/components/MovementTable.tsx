@@ -11,6 +11,11 @@ export function MovementBadge({ type }: { type: Movement["type"] }) {
   return <Badge color={color[type]}>{MOVEMENT_LABEL[type]}</Badge>;
 }
 
+export function SourceBadge({ m, className }: { m: Movement; className?: string }) {
+  if (!m.source || m.source === "app") return null;
+  return <Badge color={m.source === "excel" ? "green" : "violet"} className={className}>{m.source === "excel" ? "EXCEL" : "COUNT"}{m.reference ? ` · ${m.reference}` : ""}</Badge>;
+}
+
 export function MovementTable({ rows, showProduct = true }: { rows: Movement[]; showProduct?: boolean }) {
   return (
     <>
@@ -19,7 +24,7 @@ export function MovementTable({ rows, showProduct = true }: { rows: Movement[]; 
           <li key={m.id} className="flex items-start gap-3 py-3">
             <div className="w-14 shrink-0 text-xs text-slate-500">{fmtDate(m.created_at).slice(0, 6)}<br />{fmtTime(m.created_at)}</div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2"><MovementBadge type={m.type} />{m.reverses_id && <Badge>UNDO</Badge>}</div>
+              <div className="flex items-center gap-2"><MovementBadge type={m.type} />{m.reverses_id && <Badge>UNDO</Badge>}<SourceBadge m={m} /></div>
               {showProduct && <Link href={`/products/${m.product_id}`} className="mt-1 block truncate font-semibold" dir="auto">{m.product_name}</Link>}
               <div className="text-xs text-slate-500">
                 {m.user_name ?? "System"}{(m.from_location || m.to_location) && ` · ${m.from_location ?? ""}${m.from_location && m.to_location ? " → " : ""}${m.to_location ?? ""}`}
@@ -52,7 +57,7 @@ export function MovementTable({ rows, showProduct = true }: { rows: Movement[]; 
                   <td className="py-2 pr-3"><Link href={`/products/${m.product_id}`} className="font-semibold hover:text-brand-700" dir="auto">{m.product_name}</Link></td>
                   <td className="py-2 pr-3 font-mono text-xs">{m.product_barcode ?? "—"}</td>
                 </>}
-                <td className="py-2 pr-3"><MovementBadge type={m.type} />{m.reverses_id && <Badge className="ml-1">UNDO</Badge>}</td>
+                <td className="py-2 pr-3"><MovementBadge type={m.type} />{m.reverses_id && <Badge className="ml-1">UNDO</Badge>}<SourceBadge m={m} className="ml-1" /></td>
                 <td className={clsx("py-2 pr-3 text-right font-bold tabular", m.delta > 0 ? "text-emerald-600" : m.delta < 0 ? "text-red-600" : "text-violet-600")}>{signedQty(m.type, m.quantity, m.delta)}</td>
                 <td className="whitespace-nowrap py-2 pr-3 text-right tabular text-slate-500">{m.stock_before} → {m.stock_after}</td>
                 <td className="py-2 pr-3 text-slate-600">{m.from_location ?? "—"}</td>

@@ -13,7 +13,7 @@ import type { Supplier } from "@/lib/types";
 type Edit = Partial<Supplier> & { name: string };
 
 export default function SuppliersPage() {
-  const { can } = useAuth();
+  const { can, allowed } = useAuth();
   const qc = useQueryClient();
   const { data = [], isLoading } = useSuppliers();
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -39,7 +39,7 @@ export default function SuppliersPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Suppliers" actions={can("manager") && <Button icon={<Plus className="size-4" />} onClick={() => setEdit({ name: "" })}>Add supplier</Button>} />
+      <PageHeader title="Suppliers" actions={allowed("suppliers.manage") && <Button icon={<Plus className="size-4" />} onClick={() => setEdit({ name: "" })}>Add supplier</Button>} />
       <Card padded={false}>
         {isLoading ? <PageLoader /> : data.length === 0 ? <EmptyState icon={<Truck className="size-12" />} title="No suppliers yet" /> : (
           <ul className="divide-y divide-slate-100">
@@ -53,7 +53,7 @@ export default function SuppliersPage() {
                     {s.email && <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1"><Mail className="size-3" />{s.email}</a>}
                   </div>
                 </div>
-                {can("manager") && <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={() => setEdit({ ...s })} aria-label="Edit"><Pencil className="size-4" /></button>}
+                {allowed("suppliers.manage") && <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={() => setEdit({ ...s })} aria-label="Edit"><Pencil className="size-4" /></button>}
                 {can("admin") && <button className="rounded-lg p-2 text-red-500 hover:bg-red-50" onClick={() => del(s)} aria-label="Delete"><Trash2 className="size-4" /></button>}
               </li>
             ))}

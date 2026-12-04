@@ -5,16 +5,18 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeftRight, Bell, BarChart3, Boxes, ClipboardList, Cloud, CloudOff, LayoutDashboard, LogOut, MapPin, Menu,
-  Package, ScanBarcode, ScanLine, Settings, ShieldCheck, Tag, Truck, Users, Zap,
+  ArrowLeftRight, Bell, BarChart3, Boxes, ClipboardCheck, ClipboardList, Cloud, CloudOff, DatabaseBackup, FileSpreadsheet, KeyRound,
+  LayoutDashboard, LogOut, MapPin, Menu, Package, ScanBarcode, ScanLine, Settings, ShieldCheck, Tag, Truck, Users, Zap,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { getSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useNotifications, refreshCatalog, useInvalidateStock } from "@/lib/queries";
 import { getFailed, getQueue, onQueueChange, syncQueue } from "@/lib/offline";
 import type { Role } from "@/lib/types";
 import { Button, PageLoader, Sheet } from "./ui";
 
-interface NavItem { href: string; label: string; icon: ReactNode; min?: Role }
+interface NavItem { href: string; label: string; icon: ReactNode; min?: Role; perm?: string[] }
 const NAV: NavItem[] = [
   { href: "/", label: "Dashboard", icon: <LayoutDashboard className="size-5" /> },
   { href: "/products", label: "Products", icon: <Package className="size-5" /> },
@@ -22,11 +24,15 @@ const NAV: NavItem[] = [
   { href: "/scan/quick", label: "Quick Scan", icon: <Zap className="size-5" /> },
   { href: "/movements", label: "Stock Movements", icon: <ArrowLeftRight className="size-5" /> },
   { href: "/locations", label: "Locations", icon: <MapPin className="size-5" /> },
-  { href: "/restock", label: "Restock", icon: <Truck className="size-5" />, min: "manager" },
-  { href: "/reports", label: "Reports", icon: <BarChart3 className="size-5" />, min: "manager" },
+  { href: "/stock-takes", label: "Stock-takes", icon: <ClipboardCheck className="size-5" />, perm: ["stock_count.perform", "stock_count.manage"] },
+  { href: "/restock", label: "Restock", icon: <Truck className="size-5" />, perm: ["restock.manage"] },
+  { href: "/reports", label: "Reports", icon: <BarChart3 className="size-5" />, perm: ["reports.view"] },
   { href: "/labels", label: "Barcode Labels", icon: <Tag className="size-5" />, min: "manager" },
   { href: "/users", label: "Users", icon: <Users className="size-5" />, min: "manager" },
-  { href: "/audit", label: "Audit Log", icon: <ShieldCheck className="size-5" />, min: "manager" },
+  { href: "/audit", label: "Audit Log", icon: <ShieldCheck className="size-5" />, perm: ["audit.view"] },
+  { href: "/excel", label: "Excel Sync", icon: <FileSpreadsheet className="size-5" />, perm: ["excel.manage"] },
+  { href: "/permissions", label: "Permissions", icon: <KeyRound className="size-5" />, min: "admin" },
+  { href: "/backups", label: "Backups", icon: <DatabaseBackup className="size-5" />, perm: ["backups.manage"] },
   { href: "/settings", label: "Settings", icon: <Settings className="size-5" /> },
 ];
 
@@ -48,7 +54,8 @@ function isActive(path: string, href: string) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { loading, session, profile, settings, can, signOut } = useAuth();
+  const { loading, session, profile, settings, can, allowed, signOut } = useAuth();
+  const excel = useExcelHealth(!!profile?.active && allowed("excel.manage"));
   const path = usePathname();
   const online = useOnline();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -96,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const items = NAV.filter((n) => !n.min || can(n.min));
+  const items = NAV.filter((n) => (!n.min || can(n.min)) && (!n.perm || n.perm.some(allowed)));
   const scanPage = path.startsWith("/scan");
 
   return (
@@ -140,6 +147,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             {(queued > 0 || failed > 0) && (
               <Link href="/alerts" className={clsx("rounded-full px-2.5 py-1 text-xs font-semibold", failed ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800")}>
                 {queued > 0 && `${queued} pending sync`}{queued > 0 && failed > 0 && " · "}{failed > 0 && `${failed} rejected`}
+              </Link>
+            )}
+            {excel && (
+              <Link href="/excel" title={excel.title} className={clsx("flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", excel.cls)}>
+                <FileSpreadsheet className="size-4" /><span className="hidden sm:inline">{excel.label}</span>
               </Link>
             )}
             <span className={clsx("flex items-center gap-1 text-xs font-semibold", online ? "text-emerald-600" : "text-red-600")} title={online ? "Online" : "Offline"}>
@@ -204,6 +216,42 @@ function BottomLink({ href, label, icon, active, badge }: { href: string; label:
       {!!badge && <span className="absolute right-[22%] top-0 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{badge > 9 ? "9+" : badge}</span>}
     </Link>
   );
+}
+
+/** Excel sync indicator for people who manage it (hidden when Excel is not set up). */
+function useExcelHealth(enabled: boolean) {
+  const { data } = useQuery({
+    queryKey: ["excel-status", "bar"], enabled, refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await getSupabase().rpc("excel_status");
+      if (error) throw error;
+      return data as { enabled: boolean; last_success_at: string | null; last_error: string | null; open_issues: number; rejected_24h: number } | null;
+    },
+  });
+  if (!data?.enabled) return null;
+  const stale = !data.last_success_at || Date.now() - new Date(data.last_success_at).getTime() > 15 * 60_000;
+  if (data.last_error) return { label: "Excel: error", title: data.last_error, cls: "bg-red-100 text-red-700" };
+  if (stale) return { label: "Excel: stale", title: "No successful sync in the last 15 minutes", cls: "bg-amber-100 text-amber-800" };
+  if (data.rejected_24h || data.open_issues) return { label: `Excel: ${data.rejected_24h + data.open_issues} to review`, title: "Rejected rows or open issues", cls: "bg-amber-100 text-amber-800" };
+  return { label: "Excel synced", title: `Last sync ${new Date(data.last_success_at!).toLocaleString()}`, cls: "bg-emerald-50 text-emerald-700" };
+}
+
+/** Wrap pages that need a specific permission (admins always pass). */
+export function RequirePermission({ perm, children }: { perm: string | string[]; children: ReactNode }) {
+  const { allowed, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  const keys = Array.isArray(perm) ? perm : [perm];
+  if (!keys.some(allowed)) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+        <ShieldCheck className="mx-auto mb-2 size-10 text-slate-300" />
+        <h1 className="font-bold">Not allowed</h1>
+        <p className="mt-1 text-sm text-slate-500">Your role does not have the permission for this page. Ask an admin.</p>
+        <Link href="/" className="mt-4 inline-block font-semibold text-brand-600">Back to dashboard</Link>
+      </div>
+    );
+  }
+  return <>{children}</>;
 }
 
 /** Wrap admin/manager pages. */

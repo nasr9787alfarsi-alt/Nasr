@@ -6,7 +6,7 @@ import { ExportMenu } from "@/components/ExportMenu";
 import { MovementTable } from "@/components/MovementTable";
 import { Card, EmptyState, ErrorBox, Input, PageHeader, PageLoader, Select } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { MOVEMENT_LABEL, fmtDate, fmtTime } from "@/lib/format";
+import { MOVEMENT_LABEL, fmtDate, fmtTime, SOURCE_LABEL } from "@/lib/format";
 import { fetchAllMovements, useMovements, useProfiles } from "@/lib/queries";
 import type { Movement } from "@/lib/types";
 
@@ -26,10 +26,11 @@ function rangeBounds(r: Range, from: string, to: string): { from: string | null;
 }
 
 export default function MovementsPage() {
-  const { can, settings } = useAuth();
+  const { can, allowed, settings } = useAuth();
   const [range, setRange] = useState<Range>("today");
   const [type, setType] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [source, setSource] = useState<string | null>(null);
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   const [page, setPage] = useState(0);
@@ -37,13 +38,13 @@ export default function MovementsPage() {
   useEffect(() => { const t = setTimeout(() => { setDq(q); setPage(0); }, 250); return () => clearTimeout(t); }, [q]);
 
   const bounds = useMemo(() => rangeBounds(range, from, to), [range, from, to]);
-  const filters = { ...bounds, type, userId, q: dq };
+  const filters = { ...bounds, type, userId, source, q: dq };
   const { data, isLoading, error, refetch } = useMovements({ ...filters, limit: 50, offset: page * 50 });
 
   return (
     <div>
       <PageHeader title="Stock movements" subtitle="Every stock change, who made it and when"
-        actions={can("manager") && (
+        actions={allowed("reports.view") && (
           <ExportMenu<Movement> name="movements" title="Movement Report" subtitle={settings?.company_name}
             load={() => fetchAllMovements(filters)}
             columns={[
@@ -53,7 +54,8 @@ export default function MovementsPage() {
               { header: "Quantity", value: (m) => (m.type === "transfer" ? m.quantity : m.delta), width: 9 },
               { header: "Stock before", value: (m) => m.stock_before, width: 9 }, { header: "Stock after", value: (m) => m.stock_after, width: 9 },
               { header: "From", value: (m) => m.from_location }, { header: "To", value: (m) => m.to_location },
-              { header: "User", value: (m) => m.user_name }, { header: "Reason", value: (m) => m.reason }, { header: "Notes", value: (m) => m.notes, width: 30 },
+              { header: "User", value: (m) => m.user_name }, { header: "Source", value: (m) => SOURCE_LABEL[m.source ?? "app"], width: 10 },
+              { header: "Reference", value: (m) => m.reference }, { header: "Reason", value: (m) => m.reason }, { header: "Notes", value: (m) => m.notes, width: 30 },
             ]} />
         )} />
 
@@ -82,11 +84,15 @@ export default function MovementsPage() {
               </button>
             ))}
           </div>
-          <div className="grid gap-2 sm:grid-cols-[1fr_220px]">
+          <div className="grid gap-2 sm:grid-cols-[1fr_180px_220px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Product, SKU, barcode, user…" className="pl-9" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Product, barcode, part no., user, reference…" className="pl-9" />
             </div>
+            <Select value={source ?? ""} onChange={(e) => { setSource(e.target.value || null); setPage(0); }} aria-label="Source">
+              <option value="">All sources</option>
+              {Object.entries(SOURCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
             <Select value={userId ?? ""} onChange={(e) => { setUserId(e.target.value || null); setPage(0); }}>
               <option value="">All users</option>
               {users.map((u) => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}

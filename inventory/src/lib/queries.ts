@@ -5,7 +5,7 @@ import { getSupabase } from "./supabase/client";
 import { toAppError } from "./errors";
 import { lookupKeys } from "./barcode";
 import type {
-  Category, DashboardSummary, LocationRow, Movement, NotificationRow, Product, Profile, RestockOrder, StockLevel, Supplier,
+  Category, DashboardStats, DashboardSummary, Recommendation, LocationRow, Movement, NotificationRow, Product, Profile, RestockOrder, StockLevel, Supplier,
 } from "./types";
 
 const sb = () => getSupabase();
@@ -69,13 +69,13 @@ export function useStockLevels(productId: string | undefined) {
 
 // --- offline catalog (barcode lookups keep working with bad signal) ---------
 const CATALOG_KEY = "inv.catalog";
-type CatalogEntry = Pick<Product, "id" | "name" | "sku" | "barcode" | "barcode_normalized" | "current_stock" | "minimum_stock" | "location_label" | "image_url" | "unit" | "status">;
+type CatalogEntry = Pick<Product, "id" | "name" | "sku" | "part_number" | "barcode" | "barcode_normalized" | "current_stock" | "minimum_stock" | "critical_stock" | "location_label" | "image_url" | "unit" | "status">;
 
 export async function refreshCatalog() {
   const all: CatalogEntry[] = [];
   for (let from = 0; ; from += 1000) {
     const page = await unwrap<CatalogEntry[]>(sb().from("product_overview")
-      .select("id,name,sku,barcode,barcode_normalized,current_stock,minimum_stock,location_label,image_url,unit,status")
+      .select("id,name,sku,part_number,barcode,barcode_normalized,current_stock,minimum_stock,critical_stock,location_label,image_url,unit,status")
       .eq("active", true).order("name").range(from, from + 999));
     all.push(...page);
     if (page.length < 1000) break;
@@ -88,7 +88,9 @@ export async function findInCatalog(code: string, format?: string | null): Promi
   const cat = (await get(CATALOG_KEY)) as { items: CatalogEntry[] } | undefined;
   if (!cat) return null;
   const keys = lookupKeys(code, format);
-  return cat.items.find((p) => (p.barcode_normalized && keys.includes(p.barcode_normalized)) || (p.sku && p.sku.toLowerCase() === code.trim().toLowerCase())) ?? null;
+  const c = code.trim().toLowerCase();
+  return cat.items.find((p) => (p.barcode_normalized && keys.includes(p.barcode_normalized)) || (p.sku && p.sku.toLowerCase() === c)
+    || (p.part_number && p.part_number.toLowerCase() === c)) ?? null;
 }
 
 /**
@@ -99,8 +101,12 @@ export async function findByCode(code: string, format?: string | null): Promise<
   try {
     const keys = lookupKeys(code, format);
     let rows = await unwrap<Product[]>(sb().from("product_overview").select("*").in("barcode_normalized", keys).limit(1));
+    const exact = code.trim().replace(/[%_\\]/g, "\\$&");
     if (!rows.length) {
-      rows = await unwrap<Product[]>(sb().from("product_overview").select("*").ilike("sku", code.trim().replace(/[%_\\]/g, "\\$&")).limit(1));
+      rows = await unwrap<Product[]>(sb().from("product_overview").select("*").ilike("sku", exact).limit(1));
+    }
+    if (!rows.length) {
+      rows = await unwrap<Product[]>(sb().from("product_overview").select("*").ilike("part_number", exact).limit(1));
     }
     return { product: rows[0] ?? null, fromCache: false };
   } catch (e) {
@@ -135,7 +141,7 @@ export function useProfiles() {
 
 // ----------------------------------------------------------- movements -----
 export interface MovementFilters {
-  productId?: string; type?: string | null; from?: string | null; to?: string | null; userId?: string | null;
+  productId?: string; type?: string | null; from?: string | null; to?: string | null; userId?: string | null; source?: string | null;
   q?: string; limit?: number; offset?: number;
 }
 export async function fetchMovements(f: MovementFilters): Promise<{ rows: Movement[]; count: number }> {
@@ -143,11 +149,12 @@ export async function fetchMovements(f: MovementFilters): Promise<{ rows: Moveme
   if (f.productId) q = q.eq("product_id", f.productId);
   if (f.type) q = q.eq("type", f.type);
   if (f.userId) q = q.eq("user_id", f.userId);
+  if (f.source) q = q.eq("source", f.source);
   if (f.from) q = q.gte("created_at", f.from);
   if (f.to) q = q.lt("created_at", f.to);
   if (f.q) {
     const s = f.q.replace(/[,()*%\\]/g, " ").trim();
-    if (s) q = q.or(`product_name.ilike.*${s}*,product_sku.ilike.*${s}*,product_barcode.ilike.*${s}*,user_name.ilike.*${s}*`);
+    if (s) q = q.or(`product_name.ilike.*${s}*,product_sku.ilike.*${s}*,product_barcode.ilike.*${s}*,product_part_number.ilike.*${s}*,user_name.ilike.*${s}*,reference.ilike.*${s}*`);
   }
   const limit = f.limit ?? 50, offset = f.offset ?? 0;
   const { data, error, count } = await q.range(offset, offset + limit - 1);
@@ -164,14 +171,25 @@ export function useDashboard() {
     queryFn: () => unwrap<DashboardSummary>(sb().rpc("dashboard_summary")) });
 }
 
+export function useDashboardStats(f: { locationId?: string | null; categoryId?: string | null; days: number }) {
+  return useQuery({ queryKey: ["dashboard", "stats", f], refetchInterval: 60_000, placeholderData: (p) => p,
+    queryFn: () => unwrap<DashboardStats>(sb().rpc("dashboard_stats", { p_location_id: f.locationId || null, p_category_id: f.categoryId || null, p_days: f.days })) });
+}
+
+export function useRecommendations(enabled = true, days = 30) {
+  return useQuery({ queryKey: ["dashboard", "recommendations", days], enabled,
+    queryFn: () => unwrap<Recommendation[]>(sb().rpc("restock_recommendations", { p_days: days })) });
+}
+
 export function useLowStock(limit = 100) {
   return useQuery({ queryKey: ["low-stock", limit],
     queryFn: async () => {
-      const [low, out] = await Promise.all([
-        searchProducts({ status: "out_of_stock", limit }),
+      const [low, crit, out] = await Promise.all([
         searchProducts({ status: "low_stock", limit }),
+        searchProducts({ status: "critical_stock", limit }),
+        searchProducts({ status: "out_of_stock", limit }),
       ]);
-      return [...out, ...low];
+      return [...out, ...crit, ...low];
     } });
 }
 

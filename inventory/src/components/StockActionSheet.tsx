@@ -81,6 +81,7 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
       invalidate();
       onDone?.(r);
       if (r.status === "out_of_stock") toast.warning(`${product.name} is now OUT OF STOCK`);
+      else if (r.status === "critical_stock" && action === "remove") toast.error(`${product.name} is CRITICALLY low (${r.stock_after} left)`);
       else if (r.status === "low_stock" && action === "remove") toast.warning(`${product.name} is low on stock (${r.stock_after} left)`);
     } catch (e) {
       const err = e as AppError;

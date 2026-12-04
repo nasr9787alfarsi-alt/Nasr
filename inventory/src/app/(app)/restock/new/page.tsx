@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
-import { RequireRole } from "@/components/AppShell";
+import { RequirePermission } from "@/components/AppShell";
 import { ProductPicker } from "@/components/ProductPicker";
 import { Button, Card, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase/client";
@@ -99,5 +99,5 @@ function NewRestock() {
 }
 
 export default function NewRestockPage() {
-  return <RequireRole min="manager"><Suspense><NewRestock /></Suspense></RequireRole>;
+  return <RequirePermission perm="restock.manage"><Suspense><NewRestock /></Suspense></RequirePermission>;
 }

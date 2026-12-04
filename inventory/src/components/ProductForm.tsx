@@ -15,6 +15,7 @@ export interface ProductFormValues {
   name: string; sku: string; barcode: string; barcode_format: string; category_id: string | null; image_url: string | null;
   initial_quantity: number; minimum_stock: number; location_id: string | null; purchase_price: string; selling_price: string;
   supplier_id: string | null; unit: string; notes: string;
+  part_number: string; critical_stock: number; expiry_date: string;
 }
 
 interface Duplicate { id: string; name: string; sku: string | null; current_stock: number }
@@ -22,14 +23,14 @@ interface Duplicate { id: string; name: string; sku: string | null; current_stoc
 export function emptyValues(barcode = "", format = ""): ProductFormValues {
   return { name: "", sku: "", barcode, barcode_format: format && format !== "manual" ? format : guessFormat(barcode) === "manual" ? "" : guessFormat(barcode),
     category_id: null, image_url: null, initial_quantity: 0, minimum_stock: 0, location_id: null, purchase_price: "", selling_price: "",
-    supplier_id: null, unit: "pcs", notes: "" };
+    supplier_id: null, unit: "pcs", notes: "", part_number: "", critical_stock: 0, expiry_date: "" };
 }
 
 export function valuesFromProduct(p: Product): ProductFormValues {
   return { name: p.name, sku: p.sku ?? "", barcode: p.barcode ?? "", barcode_format: p.barcode_format ?? "", category_id: p.category_id,
     image_url: p.image_url, initial_quantity: 0, minimum_stock: p.minimum_stock, location_id: p.location_id,
     purchase_price: p.purchase_price?.toString() ?? "", selling_price: p.selling_price?.toString() ?? "", supplier_id: p.supplier_id,
-    unit: p.unit, notes: p.notes ?? "" };
+    unit: p.unit, notes: p.notes ?? "", part_number: p.part_number ?? "", critical_stock: p.critical_stock ?? 0, expiry_date: p.expiry_date ?? "" };
 }
 
 export function ProductForm({ initial, mode, productId, barcodeLocked: lockedInitially, onSubmit, submitLabel }: {
@@ -77,7 +78,7 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
       await onSubmit(v);
     } catch (err) {
       const ae = err as AppError;
-      if (ae.code === "DUPLICATE_BARCODE" && ae.details) setDup(ae.details as unknown as Duplicate);
+      if ((ae.code === "DUPLICATE_BARCODE" || ae.code === "DUPLICATE_PART_NUMBER") && ae.details) setDup(ae.details as unknown as Duplicate);
       setError(ae);
     } finally {
       setBusy(false);
@@ -118,11 +119,14 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
             <Field label="SKU" hint="Your internal code (optional)">
               <Input value={v.sku} onChange={(e) => set("sku", e.target.value)} className="font-mono" placeholder="CAB-001" />
             </Field>
+            <Field label="Part number" hint="Manufacturer part number (optional, unique)">
+              <Input value={v.part_number} onChange={(e) => set("part_number", e.target.value)} className="font-mono" placeholder="RL-24-A" />
+            </Field>
           </div>
 
           {dup && (
             <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-sm">
-              <p className="font-semibold text-red-800">This barcode already belongs to:</p>
+              <p className="font-semibold text-red-800">{error?.code === "DUPLICATE_PART_NUMBER" ? "This part number already belongs to:" : "This barcode already belongs to:"}</p>
               <p className="mt-1 text-base font-bold" dir="auto">{dup.name}</p>
               <p className="text-slate-700">SKU: {dup.sku ?? "—"} · Current stock: {dup.current_stock}</p>
               <Link href={`/products/${dup.id}`} className="mt-3 inline-flex h-10 items-center rounded-lg bg-white px-4 font-semibold text-slate-900 ring-1 ring-slate-300">VIEW PRODUCT</Link>
@@ -153,9 +157,17 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
               onChange={(e) => set("initial_quantity", parseInt(e.target.value.replace(/\D/g, "") || "0", 10))} />
           </Field>
         )}
-        <Field label="Minimum stock" hint="Low-stock alert at or below this level">
+        <Field label="Minimum stock level" hint="Yellow (low) at or below this level">
           <Input inputMode="numeric" value={v.minimum_stock || ""} placeholder="0"
             onChange={(e) => set("minimum_stock", parseInt(e.target.value.replace(/\D/g, "") || "0", 10))} />
+        </Field>
+        <Field label="Critical stock level" hint="Red (critical) at or below this level"
+          error={v.critical_stock > 0 && v.minimum_stock > 0 && v.critical_stock > v.minimum_stock ? "Critical level should not be above the minimum level." : null}>
+          <Input inputMode="numeric" value={v.critical_stock || ""} placeholder="0"
+            onChange={(e) => set("critical_stock", parseInt(e.target.value.replace(/\D/g, "") || "0", 10))} />
+        </Field>
+        <Field label="Expiry date" hint="Optional. Alerts before it expires">
+          <Input type="date" value={v.expiry_date} onChange={(e) => set("expiry_date", e.target.value)} />
         </Field>
         <Field label="Unit">
           <Select value={v.unit} onChange={(e) => set("unit", e.target.value)}>
@@ -182,5 +194,6 @@ export function toProductPayload(v: ProductFormValues) {
     name: v.name.trim(), sku: v.sku.trim() || null, barcode: v.barcode.trim() || null, barcode_format: v.barcode.trim() ? (v.barcode_format || null) : null,
     category_id: v.category_id, image_url: v.image_url, minimum_stock: v.minimum_stock, purchase_price: num(v.purchase_price),
     selling_price: num(v.selling_price), supplier_id: v.supplier_id, unit: v.unit, notes: v.notes.trim() || null,
+    part_number: v.part_number.trim() || null, critical_stock: v.critical_stock, expiry_date: v.expiry_date || null,
   };
 }

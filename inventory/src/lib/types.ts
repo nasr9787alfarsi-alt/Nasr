@@ -1,5 +1,5 @@
 export type Role = "admin" | "manager" | "employee";
-export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
+export type StockStatus = "in_stock" | "low_stock" | "critical_stock" | "out_of_stock";
 export type MovementType = "initial" | "add" | "remove" | "transfer" | "adjust" | "receive";
 export type RestockStatus = "draft" | "ordered" | "received" | "cancelled";
 export type LocationKind = "warehouse" | "zone" | "rack" | "shelf" | "bin";
@@ -18,6 +18,8 @@ export interface Settings {
   currency: string;
   allow_negative_stock: boolean;
   employees_can_create_products: boolean;
+  expiry_warning_days?: number;
+  backup_retention_days?: number;
 }
 
 export interface Category { id: string; name: string; created_at: string }
@@ -62,6 +64,10 @@ export interface Product {
   supplier_name: string | null;
   status: StockStatus;
   stock_value: number;
+  part_number: string | null;
+  critical_stock: number;
+  expiry_date: string | null;
+  days_to_expiry: number | null;
 }
 
 export interface Movement {
@@ -82,6 +88,8 @@ export interface Movement {
   restock_order_id: string | null;
   reverses_id: number | null;
   created_at: string;
+  source?: "app" | "excel" | "stock_count" | "system";
+  reference?: string | null;
   product_name?: string;
   product_sku?: string | null;
   product_barcode?: string | null;
@@ -107,7 +115,7 @@ export interface MovementResult extends Movement {
 
 export interface NotificationRow {
   id: number;
-  kind: "low_stock" | "out_of_stock" | "restock_received" | "info";
+  kind: "low_stock" | "critical_stock" | "out_of_stock" | "restock_received" | "expiry" | "excel_sync" | "info";
   product_id: string | null;
   title: string;
   body: string | null;
@@ -143,10 +151,110 @@ export interface DashboardSummary {
   products: number;
   total_items: number;
   low_stock: number;
+  critical_stock?: number;
   out_of_stock: number;
   inventory_value: number;
   priced_products: number;
   movements_today: number;
   removed_today: number;
   added_today: number;
+}
+
+export interface DashboardStats {
+  products: number;
+  total_quantity: number;
+  healthy: number;
+  low_stock: number;
+  critical_stock: number;
+  out_of_stock: number;
+  expiring_soon: number;
+  inventory_value: number;
+  days: number;
+  series: { day: string; added: number; removed: number; movements: number }[];
+  top_used: { id: string; name: string; unit: string; removed: number; movements: number }[];
+  by_category: { category: string; healthy: number; low: number; critical: number; out: number; quantity: number }[];
+  period_added: number;
+  period_removed: number;
+  period_movements: number;
+  movements_by_source: Record<string, number>;
+}
+
+export interface Recommendation {
+  product_id: string;
+  name: string;
+  sku: string | null;
+  part_number: string | null;
+  barcode: string | null;
+  unit: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  current_stock: number;
+  minimum_stock: number;
+  critical_stock: number;
+  status: StockStatus;
+  on_order: number;
+  removed_in_period: number;
+  avg_daily: number;
+  days_left: number | null;
+  target_level: number;
+  recommended: number;
+  purchase_price: number | null;
+}
+
+export type StockCountStatus = "open" | "applied" | "cancelled";
+export interface StockCount {
+  id: string;
+  reference: string;
+  location_id: string | null;
+  category_id: string | null;
+  status: StockCountStatus;
+  blind: boolean;
+  notes: string | null;
+  created_at: string;
+  closed_at: string | null;
+}
+export interface StockCountLine {
+  id: string;
+  product_id: string;
+  product_name: string;
+  sku: string | null;
+  part_number: string | null;
+  barcode: string | null;
+  unit: string;
+  location_id: string | null;
+  location_label: string;
+  expected: number | null;
+  current_qty: number | null;
+  counted: number | null;
+  difference: number | null;
+  counted_by_name: string | null;
+  counted_at: string | null;
+  applied_delta: number | null;
+}
+
+export interface ExcelStatus {
+  enabled: boolean;
+  auth_mode: string | null;
+  account: string | null;
+  workbook_name: string | null;
+  web_url: string | null;
+  connected: boolean;
+  has_refresh_token: boolean;
+  subscription_expires_at: string | null;
+  settle_seconds: number;
+  allow_threshold_edits: boolean;
+  default_user_id: string | null;
+  syncing: boolean;
+  last_run_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
+  last_error_at: string | null;
+  consecutive_failures: number;
+  next_attempt_at: string | null;
+  pending: number;
+  awaiting_writeback: number;
+  products_to_push: number;
+  applied_24h: number;
+  rejected_24h: number;
+  open_issues: number;
 }

@@ -12,7 +12,7 @@ import { useLowStock, useNotifications } from "@/lib/queries";
 import { dismissFailed, getFailed, getQueue, onQueueChange, type QueuedOp } from "@/lib/offline";
 
 export default function AlertsPage() {
-  const { profile, can } = useAuth();
+  const { profile, allowed } = useAuth();
   const qc = useQueryClient();
   const { data: notes, isLoading } = useNotifications(profile?.id);
   const { data: low = [] } = useLowStock(200);
@@ -66,13 +66,13 @@ export default function AlertsPage() {
             <ul className="divide-y divide-slate-100">
               {low.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                  {p.status === "out_of_stock" ? <PackageX className="size-5 shrink-0 text-red-500" /> : <AlertTriangle className="size-5 shrink-0 text-amber-500" />}
+                  {p.status === "out_of_stock" ? <PackageX className="size-5 shrink-0 text-slate-500" /> : <AlertTriangle className={clsx("size-5 shrink-0", p.status === "critical_stock" ? "text-red-500" : "text-amber-500")} />}
                   <Link href={`/products/${p.id}`} className="min-w-0 flex-1">
                     <div className="truncate font-semibold" dir="auto">{p.name}</div>
-                    <div className="text-xs text-slate-500">Current: <b>{p.current_stock}</b> · Minimum: {p.minimum_stock}{p.supplier_name && ` · ${p.supplier_name}`}</div>
+                    <div className="text-xs text-slate-500">Current: <b>{p.current_stock}</b> · Minimum: {p.minimum_stock}{p.critical_stock > 0 && ` · Critical: ${p.critical_stock}`}{p.supplier_name && ` · ${p.supplier_name}`}</div>
                   </Link>
                   <StatusBadge status={p.status} className="hidden sm:inline-flex" />
-                  {can("manager") && <LinkButton href={`/restock/new?product=${p.id}`} size="sm" icon={<Truck className="size-4" />}>Restock</LinkButton>}
+                  {allowed("restock.manage") && <LinkButton href={`/restock/new?product=${p.id}`} size="sm" icon={<Truck className="size-4" />}>Restock</LinkButton>}
                 </li>
               ))}
             </ul>
@@ -84,7 +84,7 @@ export default function AlertsPage() {
             <ul className="divide-y divide-slate-100">
               {notes.map((n) => (
                 <li key={n.id} className={clsx("flex gap-3 px-4 py-3", !n.read && "bg-brand-50/50")} onClick={() => !n.read && markOne(n.id)}>
-                  <span className="text-xl">{n.kind === "out_of_stock" ? "🔴" : n.kind === "low_stock" ? "🟡" : n.kind === "restock_received" ? "📦" : "🔔"}</span>
+                  <span className="text-xl">{n.kind === "out_of_stock" ? "⚫" : n.kind === "critical_stock" ? "🔴" : n.kind === "low_stock" ? "🟡" : n.kind === "restock_received" ? "📦" : n.kind === "expiry" ? "⏰" : n.kind === "excel_sync" ? "📊" : "🔔"}</span>
                   <div className="min-w-0 flex-1">
                     <div className={clsx("text-sm", !n.read && "font-semibold")} dir="auto">
                       {n.product_id ? <Link href={`/products/${n.product_id}`}>{n.title}</Link> : n.title}

@@ -13,7 +13,10 @@
     "test:barcode": "node tests/barcode/decode.test.mjs",
     "dev:https": "next dev --experimental-https -H 0.0.0.0",
     "test:e2e": "bash tests/e2e/run.sh",
-    "test:all": "npm run typecheck && npm test && npm run test:barcode && npm run test:db && npm run test:e2e"
+    "test:all": "npm run typecheck && npm test && npm run test:barcode && npm run test:db && npm run test:excel && npm run test:e2e",
+    "test:excel": "bash tests/excel/run.sh",
+    "excel:worker": "node scripts/excel-worker.mjs",
+    "excel:verify-live": "node scripts/excel-verify-live.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -21,6 +24,7 @@
     "@tanstack/react-query": "^5.108.4",
     "bwip-js": "^4.11.4",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.87.0",
     "next": "^15.5.29",

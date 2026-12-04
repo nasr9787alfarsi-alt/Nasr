@@ -9,7 +9,7 @@ import { StatusBadge } from "./ui";
 import type { StockAction } from "./StockActionSheet";
 
 export function ProductScanCard({ product, onAction, fromCache }: { product: Product; onAction: (a: StockAction) => void; fromCache?: boolean }) {
-  const { can } = useAuth();
+  const { allowed } = useAuth();
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex gap-4 p-4">
@@ -37,7 +37,7 @@ export function ProductScanCard({ product, onAction, fromCache }: { product: Pro
         <button onClick={() => onAction("remove")} className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-red-600 text-lg font-bold text-white active:bg-red-700">
           <Minus className="size-6" /> REMOVE
         </button>
-        {can("manager") && (
+        {allowed("stock.transfer") && (
           <button onClick={() => onAction("transfer")} className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white font-bold text-slate-800 active:bg-slate-50">
             <Repeat2 className="size-5" /> TRANSFER
           </button>
@@ -45,9 +45,9 @@ export function ProductScanCard({ product, onAction, fromCache }: { product: Pro
         <Link href={`/products/${product.id}`} className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white font-bold text-slate-800 active:bg-slate-50">
           <ClipboardList className="size-5" /> VIEW DETAILS
         </Link>
-        {can("admin") && (
+        {allowed("stock.adjust") && (
           <button onClick={() => onAction("adjust")} className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 text-sm font-semibold text-slate-600 active:bg-slate-50">
-            <SlidersHorizontal className="size-4" /> Stock adjustment (admin)
+            <SlidersHorizontal className="size-4" /> Stock adjustment
           </button>
         )}
       </div>

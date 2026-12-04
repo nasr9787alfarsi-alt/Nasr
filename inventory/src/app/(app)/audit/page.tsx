@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
-import { RequireRole } from "@/components/AppShell";
+import { RequirePermission } from "@/components/AppShell";
 import { Card, EmptyState, Input, PageHeader, PageLoader, Select } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase/client";
 import { toAppError } from "@/lib/errors";
@@ -30,7 +30,7 @@ export default function AuditPage() {
     },
   });
   return (
-    <RequireRole min="manager">
+    <RequirePermission perm="audit.view">
       <PageHeader title="Audit log" subtitle="Append-only record of every change. Entries cannot be edited or deleted." />
       <div className="mb-3 grid gap-2 sm:grid-cols-[220px_1fr]">
         <Select value={entity} onChange={(e) => { setEntity(e.target.value); setPage(0); }}>
@@ -69,6 +69,6 @@ export default function AuditPage() {
           <button disabled={(page + 1) * 50 >= data.count} onClick={() => setPage(page + 1)} className="rounded-lg border bg-white px-3 py-1.5 font-semibold disabled:opacity-40">Older</button>
         </div>
       )}
-    </RequireRole>
+    </RequirePermission>
   );
 }

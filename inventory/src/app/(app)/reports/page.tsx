@@ -3,7 +3,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { RequireRole } from "@/components/AppShell";
+import { RequirePermission } from "@/components/AppShell";
 import { ExportMenu } from "@/components/ExportMenu";
 import { MovementTable } from "@/components/MovementTable";
 import { Card, EmptyState, PageHeader, PageLoader, Stat, StatusBadge } from "@/components/ui";
@@ -28,7 +28,7 @@ const productCols = (currency: string) => [
 export default function ReportsPage() {
   const [tab, setTab] = useState<Tab>("inventory");
   return (
-    <RequireRole min="manager">
+    <RequirePermission perm="reports.view">
       <PageHeader title="Reports" subtitle="Export any report to CSV, Excel or PDF" />
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {TABS.map(([t, l]) => (
@@ -41,7 +41,7 @@ export default function ReportsPage() {
       {tab === "movements" && <MovementReport />}
       {tab === "activity" && <ActivityReport />}
       {tab === "value" && <ValueReport />}
-    </RequireRole>
+    </RequirePermission>
   );
 }
 
@@ -91,12 +91,13 @@ function LowStockReport() {
   const cur = settings?.currency ?? "USD";
   const { data: low = [], isLoading: l1 } = useAll("low_stock");
   const { data: out = [], isLoading: l2 } = useAll("out_of_stock");
-  const rows = [...out, ...low];
+  const { data: crit = [], isLoading: l3 } = useAll("critical_stock");
+  const rows = [...out, ...crit, ...low];
   const cols = [...productCols(cur), { header: "Supplier", value: (p: Product) => p.supplier_name }, { header: "Suggested order", value: (p: Product) => Math.max(1, p.minimum_stock * 2 - p.current_stock) }];
   return (
     <Card title={`Low stock — ${rows.length} products need reordering`}
       actions={<ExportMenu name="low-stock-report" title="Low Stock Report" subtitle={settings?.company_name} columns={cols} load={async () => rows} />}>
-      {l1 || l2 ? <PageLoader /> : !rows.length ? <EmptyState title="Nothing to reorder" /> : <ProductTable rows={rows} />}
+      {l1 || l2 || l3 ? <PageLoader /> : !rows.length ? <EmptyState title="Nothing to reorder" /> : <ProductTable rows={rows} />}
     </Card>
   );
 }

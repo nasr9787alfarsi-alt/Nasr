@@ -81,9 +81,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 const statusCls: Record<StockStatus, string> = {
   in_stock: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   low_stock: "bg-amber-50 text-amber-800 ring-amber-600/30",
-  out_of_stock: "bg-red-50 text-red-700 ring-red-600/20",
+  critical_stock: "bg-red-50 text-red-700 ring-red-600/20",
+  out_of_stock: "bg-slate-200 text-slate-700 ring-slate-500/30",
 };
-const dotCls: Record<StockStatus, string> = { in_stock: "bg-emerald-500", low_stock: "bg-amber-500", out_of_stock: "bg-red-500" };
+const dotCls: Record<StockStatus, string> = { in_stock: "bg-emerald-500", low_stock: "bg-amber-500", critical_stock: "bg-red-500", out_of_stock: "bg-slate-500" };
 export function StatusBadge({ status, className }: { status: StockStatus; className?: string }) {
   return (
     <span className={clsx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset", statusCls[status], className)}>

@@ -56,15 +56,15 @@ export default function ProductsPage() {
       <div className="mb-4 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, SKU, barcode, category, location…" className="h-12 pl-10 pr-12" type="search" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, barcode, part number, SKU, category, location…" className="h-12 pl-10 pr-12" type="search" />
           <Link href="/scan" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-brand-600 hover:bg-brand-50" aria-label="Scan"><ScanLine className="size-5" /></Link>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {[null, "in_stock", "low_stock", "out_of_stock"].map((s) => (
+          {[null, "in_stock", "low_stock", "critical_stock", "out_of_stock", "expiring"].map((s) => (
             <button key={s ?? "all"} onClick={() => { setStatus(s); setPage(0); }}
               className={clsx("rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset",
                 status === s ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300")}>
-              {s ? STATUS_LABEL[s as keyof typeof STATUS_LABEL] : "All"}
+              {s === "expiring" ? "Expiring soon" : s ? STATUS_LABEL[s as keyof typeof STATUS_LABEL] : "All"}
             </button>
           ))}
           <Select value={categoryId ?? ""} onChange={(e) => { setCategoryId(e.target.value || null); setPage(0); }} className="h-9 w-auto min-w-36 text-sm">

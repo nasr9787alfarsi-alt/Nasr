@@ -15,7 +15,7 @@ const KINDS: LocationKind[] = ["warehouse", "zone", "rack", "shelf", "bin"];
 const childKind = (k?: LocationKind): LocationKind => (k === "warehouse" ? "rack" : k === "zone" ? "rack" : k === "rack" ? "shelf" : k === "shelf" ? "bin" : "warehouse");
 
 export default function LocationsPage() {
-  const { can } = useAuth();
+  const { can, allowed } = useAuth();
   const qc = useQueryClient();
   const { data = [], isLoading } = useLocations();
   const [edit, setEdit] = useState<{ id?: string; parent_id: string | null; name: string; kind: LocationKind } | null>(null);
@@ -57,7 +57,7 @@ export default function LocationsPage() {
           <Link href={`/products?location=${l.id}`} className="font-medium hover:text-brand-700">{l.name}</Link>
           <span className="rounded bg-slate-100 px-1.5 text-[11px] font-semibold uppercase text-slate-500">{l.kind}</span>
           <div className="flex-1" />
-          {can("manager") && (
+          {allowed("locations.manage") && (
             <div className="flex gap-1">
               <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" title="Add inside" onClick={() => setEdit({ parent_id: l.id, name: "", kind: childKind(l.kind) })}><Plus className="size-4" /></button>
               <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" title="Edit" onClick={() => setEdit({ id: l.id, parent_id: l.parent_id, name: l.name, kind: l.kind })}><Pencil className="size-4" /></button>
@@ -72,7 +72,7 @@ export default function LocationsPage() {
   return (
     <div>
       <PageHeader title="Locations" subtitle="Warehouse → Rack → Shelf. Every product has a main location; stock can be split across locations."
-        actions={can("manager") && <>
+        actions={allowed("locations.manage") && <>
           <Button variant="secondary" icon={<Wand2 className="size-4" />} onClick={() => setWizard(true)}>Quick setup</Button>
           <Button icon={<Plus className="size-4" />} onClick={() => setEdit({ parent_id: null, name: "", kind: "warehouse" })}>Add location</Button>
         </>} />
@@ -80,7 +80,7 @@ export default function LocationsPage() {
         {isLoading ? <PageLoader /> : data.length === 0 ? (
           <EmptyState icon={<MapPin className="size-12" />} title="No locations yet"
             text="Create your warehouse layout. Quick setup builds racks and shelves in one step."
-            action={can("manager") && <Button icon={<Wand2 className="size-4" />} onClick={() => setWizard(true)}>Quick setup</Button>} />
+            action={allowed("locations.manage") && <Button icon={<Wand2 className="size-4" />} onClick={() => setWizard(true)}>Quick setup</Button>} />
         ) : <div>{render(null, 0)}</div>}
       </Card>
 

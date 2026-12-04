@@ -1,7 +1,7 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { RequireRole } from "@/components/AppShell";
+import { RequirePermission } from "@/components/AppShell";
 import { ProductForm, toProductPayload, valuesFromProduct } from "@/components/ProductForm";
 import { ErrorBox, PageHeader, PageLoader } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase/client";
@@ -15,7 +15,7 @@ export default function EditProductPage() {
   const { data: product, isLoading, error } = useProduct(id);
 
   return (
-    <RequireRole min="manager">
+    <RequirePermission perm="products.edit">
       {isLoading ? <PageLoader /> : error || !product ? <ErrorBox error={error ?? { message: "Not found" }} /> : (
         <div className="mx-auto max-w-4xl">
           <PageHeader title={`Edit: ${product.name}`} />
@@ -37,6 +37,6 @@ export default function EditProductPage() {
           </div>
         </div>
       )}
-    </RequireRole>
+    </RequirePermission>
   );
 }

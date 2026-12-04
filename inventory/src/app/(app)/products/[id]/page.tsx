@@ -18,7 +18,7 @@ import { useInvalidateStock, useMovements, useProduct, useStockLevels } from "@/
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { can, settings } = useAuth();
+  const { can, allowed, settings } = useAuth();
   const invalidate = useInvalidateStock();
   const { data: p, isLoading, error, refetch } = useProduct(id);
   const { data: levels = [] } = useStockLevels(id);
@@ -60,9 +60,9 @@ export default function ProductDetailPage() {
           <AlertTriangle className="size-6 text-amber-600" />
           <div className="flex-1">
             <div className="font-bold text-amber-900">Restock required</div>
-            <div className="text-sm text-amber-800">Current: {p.current_stock} · Minimum: {p.minimum_stock}</div>
+            <div className="text-sm text-amber-800">Current: {p.current_stock} · Minimum: {p.minimum_stock}{p.critical_stock > 0 && ` · Critical: ${p.critical_stock}`}</div>
           </div>
-          {can("manager") && <LinkButton href={`/restock/new?product=${p.id}`} variant="warning" icon={<Truck className="size-4" />}>CREATE RESTOCK</LinkButton>}
+          {allowed("restock.manage") && <LinkButton href={`/restock/new?product=${p.id}`} variant="warning" icon={<Truck className="size-4" />}>CREATE RESTOCK</LinkButton>}
         </div>
       )}
 
@@ -80,8 +80,11 @@ export default function ProductDetailPage() {
                 <Info label="Barcode" value={p.barcode ? <span className="font-mono">{p.barcode}</span> : "—"}
                   sub={p.barcode ? `${FORMAT_LABELS[p.barcode_format ?? ""] ?? "Unknown type"}${p.barcode_source === "internal" ? " · internal" : ""}` : undefined} />
                 <Info label="SKU" value={<span className="font-mono">{p.sku ?? "—"}</span>} />
+                <Info label="Part number" value={<span className="font-mono">{p.part_number ?? "—"}</span>} />
                 <Info label="Current stock" value={<span className="text-3xl font-bold tabular">{p.current_stock}</span>} sub={p.unit} />
-                <Info label="Minimum stock" value={<span className="text-3xl font-bold tabular text-slate-500">{p.minimum_stock}</span>} />
+                <Info label="Minimum / critical" value={<span className="text-3xl font-bold tabular text-slate-500">{p.minimum_stock}<span className="text-xl text-red-400"> / {p.critical_stock}</span></span>} />
+                {p.expiry_date && <Info label="Expiry date" value={<span className={p.days_to_expiry !== null && p.days_to_expiry <= (settings?.expiry_warning_days ?? 30) ? "font-bold text-red-700" : ""}>{p.expiry_date}</span>}
+                  sub={p.days_to_expiry === null ? undefined : p.days_to_expiry < 0 ? "Expired" : `${p.days_to_expiry} days left`} />}
                 <Info label="Location" value={p.location_label ?? "Unassigned"} />
                 <Info label="Category" value={p.category_name ?? "—"} />
                 <Info label="Supplier" value={p.supplier_name ?? "—"} />
@@ -97,15 +100,15 @@ export default function ProductDetailPage() {
             <div className="grid grid-cols-2 gap-2">
               <Button variant="success" size="lg" icon={<Plus className="size-5" />} onClick={() => setAction("add")}>ADD</Button>
               <Button variant="danger" size="lg" icon={<Minus className="size-5" />} onClick={() => setAction("remove")}>REMOVE</Button>
-              {can("manager") && <Button variant="secondary" size="lg" className="col-span-2" icon={<Repeat2 className="size-5" />} onClick={() => setAction("transfer")}>TRANSFER</Button>}
-              {can("admin") && <Button variant="secondary" className="col-span-2" icon={<SlidersHorizontal className="size-4" />} onClick={() => setAction("adjust")}>Stock adjustment</Button>}
+              {allowed("stock.transfer") && <Button variant="secondary" size="lg" className="col-span-2" icon={<Repeat2 className="size-5" />} onClick={() => setAction("transfer")}>TRANSFER</Button>}
+              {allowed("stock.adjust") && <Button variant="secondary" className="col-span-2" icon={<SlidersHorizontal className="size-4" />} onClick={() => setAction("adjust")}>Stock adjustment</Button>}
             </div>
-            {can("manager") && (
+            {allowed("products.edit") && (
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
                 <LinkButton href={`/products/${p.id}/edit`} size="sm" icon={<Pencil className="size-4" />}>Edit</LinkButton>
                 <LinkButton href={`/labels?ids=${p.id}`} size="sm" icon={<Tag className="size-4" />}>Print label</LinkButton>
                 {!p.barcode && <Button size="sm" variant="secondary" className="col-span-2" icon={<Barcode className="size-4" />} onClick={assignBarcode}>Generate internal barcode</Button>}
-                {can("admin") && (p.active
+                {allowed("products.delete") && (p.active
                   ? <Button size="sm" variant="ghost" className="col-span-2 text-red-600" icon={<Trash2 className="size-4" />} onClick={remove}>Delete / archive</Button>
                   : <Button size="sm" variant="ghost" className="col-span-2" icon={<ArchiveRestore className="size-4" />} onClick={restoreProduct}>Restore</Button>)}
               </div>

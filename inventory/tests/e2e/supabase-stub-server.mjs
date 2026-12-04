@@ -20,11 +20,15 @@ const send = (res, status, body, headers = {}) => {
 };
 const readBody = (req) => new Promise((r) => { let d = ""; req.on("data", (c) => (d += c)); req.on("end", () => r(d ? JSON.parse(d) : {})); });
 
+const SERVICE = "service"; // userId sentinel for the service-role key
+
 async function asUser(userId, fn) {
   const c = await pool.connect();
   try {
     await c.query("begin");
-    if (userId) {
+    if (userId === SERVICE) {
+      await c.query("set local role service_role");
+    } else if (userId) {
       await c.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
       await c.query("set local role authenticated");
     } else await c.query("set local role anon");
@@ -41,6 +45,7 @@ const pgErr = (res, e) => send(res, e.code === "42501" ? 403 : 400, { code: e.co
 
 // tokens are "tok-<uuid>"
 const userFromAuth = (req) => {
+  if ((req.headers.authorization ?? "") === `Bearer ${process.env.STUB_SERVICE_KEY ?? "service-role-test-key"}`) return SERVICE;
   const m = /Bearer tok-([0-9a-f-]{36})/.exec(req.headers.authorization ?? "");
   return m ? m[1] : null;
 };
@@ -58,6 +63,8 @@ function parseFilter(col, raw, params) {
     case "neq": return `${col} <> ${p()}`;
     case "gte": return `${col} >= ${p()}`;
     case "lt": return `${col} < ${p()}`;
+    case "gt": return `${col} > ${p()}`;
+    case "lte": return `${col} <= ${p()}`;
     case "ilike": params.push(val.replace(/\*/g, "%")); return `${col} ilike $${params.length}`;
     case "like": params.push(val.replace(/\*/g, "%")); return `${col} like $${params.length}`;
     case "is": return `${col} is ${val === "null" ? "null" : val === "true" ? "true" : "false"}`;
@@ -91,8 +98,18 @@ http.createServer(async (req, res) => {
     if (m && req.method === "POST") {
       const fn = m[1], args = await readBody(req);
       const names = Object.keys(args).filter((k) => IDENT.test(k));
-      const params = names.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k]));
-      const call = `public.${fn}(${names.map((k, i) => `${k} => $${i + 1}`).join(", ")})`;
+      const { rows: sigs } = await pool.query(
+        `select proargnames as names, array(select format_type(t, null) from unnest(proargtypes) t) as types
+           from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn]);
+      const sig = sigs.find((s) => names.every((n) => (s.names ?? []).includes(n))) ?? { names: [], types: [] };
+      const typeOf = (k) => sig.types[(sig.names ?? []).indexOf(k)];
+      const params = names.map((k) => {
+        const t = typeOf(k) ?? "";
+        if (args[k] === null || args[k] === undefined) return null;
+        if (t.endsWith("[]")) return args[k];
+        return typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k];
+      });
+      const call = `public.${fn}(${names.map((k, i) => `${k} => $${i + 1}${typeOf(k) ? `::${typeOf(k)}` : ""}`).join(", ")})`;
       const rows = await asUser(userId, async (c) => {
         const { rows: meta } = await c.query("select proretset from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace limit 1", [fn]);
         if (meta[0]?.proretset) return (await c.query(`select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) as r from ${call} t`, params)).rows[0].r;

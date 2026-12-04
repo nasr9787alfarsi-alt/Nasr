@@ -11,6 +11,9 @@ interface AuthState {
   settings: Settings | null;
   role: Role | null;
   can: (min: Role) => boolean;
+  /** Configurable permission (see Permissions page). Admins have all. */
+  allowed: (key: string) => boolean;
+  permissions: string[];
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -24,25 +27,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [permissions, setPermissions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadProfile = useCallback(async (s: Session | null) => {
-    if (!s) { setProfile(null); setSettings(null); return; }
+    if (!s) { setProfile(null); setSettings(null); setPermissions([]); return; }
     try {
-      const [{ data: p, error }, { data: st }] = await Promise.all([
+      const [{ data: p, error }, { data: st }, { data: perms }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", s.user.id).maybeSingle(),
-        supabase.from("settings").select("company_name,currency,allow_negative_stock,employees_can_create_products").eq("id", 1).maybeSingle(),
+        supabase.from("settings").select("company_name,currency,allow_negative_stock,employees_can_create_products,expiry_warning_days,backup_retention_days").eq("id", 1).maybeSingle(),
+        supabase.rpc("my_permissions"),
       ]);
       if (error) throw error;
       setProfile(p as Profile | null);
       setSettings((st as Settings) ?? null);
-      if (p) localStorage.setItem(PROFILE_CACHE, JSON.stringify({ p, st }));
+      setPermissions((perms as string[] | null) ?? []);
+      if (p) localStorage.setItem(PROFILE_CACHE, JSON.stringify({ p, st, perms }));
     } catch {
       // Offline: fall back to the last known profile so the app shell still works.
       const cached = localStorage.getItem(PROFILE_CACHE);
       if (cached) {
-        const { p, st } = JSON.parse(cached);
-        if (p?.id === s.user.id) { setProfile(p); setSettings(st); }
+        const { p, st, perms } = JSON.parse(cached);
+        if (p?.id === s.user.id) { setProfile(p); setSettings(st); setPermissions(perms ?? []); }
       }
     }
   }, [supabase]);
@@ -67,6 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       loading, session, profile, settings, role,
       can: (min) => !!role && RANK[role] >= RANK[min],
+      allowed: (key) => role === "admin" || (!!role && permissions.includes(key)),
+      permissions,
       refresh: () => loadProfile(session),
       signOut: async () => {
         localStorage.removeItem(PROFILE_CACHE);
@@ -74,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.location.href = "/login";
       },
     };
-  }, [loading, session, profile, settings, loadProfile, supabase]);
+  }, [loading, session, profile, settings, permissions, loadProfile, supabase]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -87,6 +95,6 @@ export function useAuth() {
 
 /** Can the current user create products (managers, or employees if enabled)? */
 export function useCanCreateProducts() {
-  const { can, settings } = useAuth();
-  return can("manager") || (can("employee") && !!settings?.employees_can_create_products);
+  const { allowed } = useAuth();
+  return allowed("products.create");
 }

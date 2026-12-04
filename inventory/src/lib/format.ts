@@ -35,6 +35,7 @@ export function timeAgo(iso: string) {
 export const STATUS_LABEL: Record<StockStatus, string> = {
   in_stock: "In Stock",
   low_stock: "Low Stock",
+  critical_stock: "Critical",
   out_of_stock: "Out of Stock",
 };
 
@@ -60,3 +61,5 @@ export function newRequestId() {
 }
 
 export const RESTOCK_COLOR = { draft: "slate", ordered: "blue", received: "green", cancelled: "red" } as const;
+
+export const SOURCE_LABEL: Record<string, string> = { app: "App", excel: "Excel", stock_count: "Stock-take", system: "System" };

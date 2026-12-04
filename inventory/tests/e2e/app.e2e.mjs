@@ -138,6 +138,50 @@ try {
   await dp.goto(`${APP}/products`); await dp.getByRole("link", { name: "Battery AA" }).waitFor(); await dp.screenshot({ path: `${SHOTS}/11-products-desktop.png` });
   await dp.goto(`${APP}/movements`); await dp.getByText("REMOVE").first().waitFor(); await dp.screenshot({ path: `${SHOTS}/12-movements-desktop.png` });
   await dp.goto(`${APP}/reports`); await dp.waitForTimeout(1200); await dp.screenshot({ path: `${SHOTS}/13-reports-desktop.png` });
+  // ---- advanced features (admin) ----
+  await dp.goto(`${APP}/`); await dp.getByText("Units in & out").waitFor();
+  ok(await dp.locator("svg").filter({ has: dp.locator("path, rect") }).count() > 0, "dashboard renders movement charts");
+
+  // Stock-take: start, count by typing, apply → adjustment recorded as source stock_count
+  const before = await stock();
+  await dp.goto(`${APP}/stock-takes`);
+  await dp.getByRole("button", { name: "New stock-take" }).click();
+  await dp.getByRole("button", { name: "Start stock-take" }).click();
+  await dp.waitForURL(/\/stock-takes\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  const cnt = dp.locator('input[aria-label="Counted Samsung Cable"]');
+  await cnt.fill(String(before - 2)); await cnt.press("Enter");
+  await dp.getByText("-2", { exact: true }).waitFor({ timeout: 10000 });
+  await dp.screenshot({ path: `${SHOTS}/14-stock-take.png` });
+  dp.once("dialog", (d) => d.accept());
+  await dp.getByRole("button", { name: /Apply differences/ }).click();
+  await dp.getByText(/Applied: \d+ adjustments/).waitFor({ timeout: 15000 });
+  const adj = (await db.query("select type, quantity, source, reference from stock_movements order by id desc limit 1")).rows[0];
+  ok((await stock()) === before - 2 && adj.type === "adjust" && adj.source === "stock_count" && /^SC-/.test(adj.reference),
+    `stock-take applied: ${before} → ${before - 2}, movement ${JSON.stringify(adj)}`);
+
+  // Permissions matrix: admin revokes "Add stock" for employees
+  await dp.goto(`${APP}/permissions`);
+  const box = dp.locator('input[aria-label="Add stock employee"]');
+  await box.waitFor(); ok(await box.isChecked(), "employees may add stock by default");
+  await box.uncheck();
+  await dp.getByRole("button", { name: /^Save/ }).click();
+  await dp.getByText(/Saved 1 change/).waitFor({ timeout: 10000 });
+  const rp = (await db.query("select allowed from role_permissions where role = 'employee' and permission = 'stock.add'")).rows[0];
+  ok(rp.allowed === false, "permission change stored in the database");
+  await dp.screenshot({ path: `${SHOTS}/15-permissions.png` });
+  await db.query("update role_permissions set allowed = true where role = 'employee' and permission = 'stock.add'");
+
+  // Restock recommendations & Excel page (Microsoft not configured in tests)
+  await dp.goto(`${APP}/restock?tab=recommendations`);
+  await dp.getByText(/Suggested quantity|Nothing to reorder/).first().waitFor({ timeout: 10000 });
+  ok(true, "restock recommendations render");
+  await dp.screenshot({ path: `${SHOTS}/16-recommendations.png` });
+  await dp.goto(`${APP}/excel`);
+  await dp.getByText("No workbook connected").waitFor({ timeout: 10000 });
+  ok(await dp.getByRole("button", { name: "Create sync workbook" }).isVisible(), "Excel page shows setup when no workbook is connected");
+  await dp.screenshot({ path: `${SHOTS}/17-excel.png` });
+  await dp.goto(`${APP}/backups`); await dp.getByText(/No backups yet|Back up now/).first().waitFor();
+  ok(true, "backups page renders");
   await desk.close();
 } catch (e) {
   failures++;

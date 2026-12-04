@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, PackageCheck, Send, Trash2, XCircle } from "lucide-react";
-import { RequireRole } from "@/components/AppShell";
+import { RequirePermission } from "@/components/AppShell";
 import { LocationSelect } from "@/components/LocationSelect";
 import { ProductPicker } from "@/components/ProductPicker";
 import { Badge, Button, Card, ErrorBox, Field, Input, PageHeader, PageLoader, Sheet } from "@/components/ui";
@@ -58,7 +58,7 @@ export default function RestockDetailPage() {
   }
 
   return (
-    <RequireRole min="manager">
+    <RequirePermission perm="restock.manage">
       <div className="mx-auto max-w-4xl space-y-4">
         <Link href="/restock" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500"><ChevronLeft className="size-4" />Restock</Link>
         <PageHeader title={<span className="font-mono">{o.reference}</span>}
@@ -108,7 +108,7 @@ export default function RestockDetailPage() {
           items={items.map((i) => ({ id: i.id, name: i.products?.name ?? "", remaining: i.quantity - i.received_quantity }))}
           onDone={() => { setReceiving(false); refresh(); invalidateStock(); }} />
       </div>
-    </RequireRole>
+    </RequirePermission>
   );
 }
 

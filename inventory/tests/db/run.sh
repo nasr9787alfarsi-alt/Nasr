@@ -25,6 +25,8 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   psql -q -v ON_ERROR_STOP=1 -f "$f"
 done
 echo "running SQL tests"
-psql -q -v ON_ERROR_STOP=1 -f "$HERE/tests.sql" 2>&1 | sed -e "s/^psql:[^ ]* NOTICE:  //"; test "${PIPESTATUS[0]}" = 0
+for t in tests.sql advanced.sql; do
+  psql -q -v ON_ERROR_STOP=1 -f "$HERE/$t" 2>&1 | sed -e "s/^psql:[^ ]* NOTICE:  //"; test "${PIPESTATUS[0]}" = 0
+done
 echo "running concurrency test"
 node "$HERE/concurrency.test.mjs"
