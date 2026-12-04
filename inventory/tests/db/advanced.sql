@@ -119,6 +119,27 @@ select test.fails($$select restock_recommendations()$$, 'FORBIDDEN', 'employee c
 reset role;
 
 -- ================================================================ Excel ====
+-- P2 default: Excel input is OFF and nobody has excel.submit.
+select test.ok(not (select inbox_enabled from excel_connection), 'Excel input is off by default');
+select test.ok(not exists (select 1 from role_permissions where permission = 'excel.submit' and allowed), 'excel.submit revoked from employees and managers');
+select set_config('request.jwt.claim.sub', '', false);
+set role service_role;
+select excel_register('44444444-0000-0000-0000-0000000000f0', 'stock',
+  '{"code":"RL-24-A","type":"ADD","quantity":10,"submitted_by":"ahmed@example.com"}', 'fp-off');
+select test.ok((excel_apply_stock('44444444-0000-0000-0000-0000000000f0')).message like 'Excel input is turned off%', 'Excel row rejected while input is off');
+select test.ok(not exists (select 1 from stock_movements where request_id = '44444444-0000-0000-0000-0000000000f0'), 'rejected Excel row created no movement');
+select test.fails($$select _excel_apply_stock_impl('44444444-0000-0000-0000-0000000000f0')$$, '42501', 'internal Excel apply not callable');
+reset role;
+select set_config('request.jwt.claim.sub', :manager, false); set role authenticated;
+select test.fails($$select excel_set_inbox(true)$$, 'FORBIDDEN', 'manager cannot turn Excel input on');
+reset role;
+select set_config('request.jwt.claim.sub', :admin, false); set role authenticated;
+select excel_set_inbox(true);
+reset role;
+select test.ok((select inbox_enabled from excel_connection), 'admin turned Excel input on (audited)');
+select test.ok(exists (select 1 from audit_log where entity = 'excel_connection' and summary like '%Excel input ON%'), 'input switch is audited');
+-- Legacy input tests below: an admin has enabled input and granted excel.submit.
+update role_permissions set allowed = true where role in ('employee', 'manager') and permission = 'excel.submit';
 select set_config('request.jwt.claim.sub', '', false);
 set role service_role;
 -- ADD from Excel, signed by the employee's email.

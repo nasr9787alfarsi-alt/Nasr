@@ -40,6 +40,10 @@ const stockOf = async (name) => (await one("select current_stock from products w
 const cable = "Samsung Cable";
 
 // ------------------------------------------------------------------ setup --
+// These tests cover the legacy Excel INPUT sheets, which are off by default
+// (P2). Here an admin has turned input on and granted excel.submit.
+await q("update excel_connection set inbox_enabled = true");
+await q("update role_permissions set allowed = true where permission = 'excel.submit' and role in ('employee', 'manager')");
 const item = await createWorkbook({ db, graph, path: "Inventory/Test.xlsx", companyName: "Test Co", authMode: "static" });
 ok(item.id && item.name === "Test.xlsx", "workbook uploaded from template");
 await q("update excel_connection set settle_seconds = 0");

@@ -13,15 +13,23 @@ PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done; "${RUNAS[@]}" "$PGBIN/pg_ctl" -D "$WORK/db" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT
 
-"${RUNAS[@]}" "$PGBIN/initdb" -D "$WORK/db" -U postgres -A trust >/dev/null
-"${RUNAS[@]}" "$PGBIN/pg_ctl" -D "$WORK/db" -o "-p $PORT -k $WORK -c listen_addresses='' -c max_connections=200" -l "$WORK/pg.log" -w start >/dev/null
-export PGHOST="$WORK" PGPORT="$PORT" PGUSER=postgres PGDATABASE=postgres
-psql -q -v ON_ERROR_STOP=1 -f "$ROOT/tests/db/supabase_stub.sql"
-for f in "$ROOT"/supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
-psql -q -v ON_ERROR_STOP=1 -f "$ROOT/tests/e2e/seed.sql" >/dev/null
+run_file() {
+  local file="$1"
+  "${RUNAS[@]}" "$PGBIN/pg_ctl" -D "$WORK/db" -m immediate stop >/dev/null 2>&1 || true
+  rm -rf "$WORK/db"
+  "${RUNAS[@]}" "$PGBIN/initdb" -D "$WORK/db" -U postgres -A trust >/dev/null
+  "${RUNAS[@]}" "$PGBIN/pg_ctl" -D "$WORK/db" -o "-p $PORT -k $WORK -c listen_addresses='' -c max_connections=200" -l "$WORK/pg.log" -w start >/dev/null
+  export PGHOST="$WORK" PGPORT="$PORT" PGUSER=postgres PGDATABASE=postgres
+  psql -q -v ON_ERROR_STOP=1 -f "$ROOT/tests/db/supabase_stub.sql"
+  for f in "$ROOT"/supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
+  psql -q -v ON_ERROR_STOP=1 -f "$ROOT/tests/e2e/seed.sql" >/dev/null
+  node "$ROOT/tests/e2e/supabase-stub-server.mjs" $API > "$WORK/api.log" 2>&1 & local stub=$!; PIDS+=($stub)
+  for i in $(seq 1 40); do curl -s -o /dev/null "http://localhost:$API/rest/v1/" && break; sleep 0.25; done
+  (cd "$ROOT" && SUPABASE_TEST_URL="http://localhost:$API" node "$file") || { echo "--- api log"; tail -30 "$WORK/api.log"; exit 1; }
+  kill $stub 2>/dev/null || true; wait $stub 2>/dev/null || true
+}
 
-node "$ROOT/tests/e2e/supabase-stub-server.mjs" $API > "$WORK/api.log" 2>&1 & PIDS+=($!)
-for i in $(seq 1 40); do curl -s -o /dev/null "http://localhost:$API/rest/v1/" && break; sleep 0.25; done
-
-cd "$ROOT"
-SUPABASE_TEST_URL="http://localhost:$API" node "${EXCEL_TEST_FILE:-$HERE/sync.test.mjs}" || { echo "--- api log"; tail -30 "$WORK/api.log"; exit 1; }
+if [ -n "${EXCEL_TEST_FILE:-}" ]; then run_file "$EXCEL_TEST_FILE"; else
+  run_file "$HERE/report.test.mjs"   # P2: reporting workbook (default mode)
+  run_file "$HERE/sync.test.mjs"     # legacy Excel input sheets (admin-enabled)
+fi

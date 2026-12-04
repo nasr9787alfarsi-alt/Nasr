@@ -230,18 +230,36 @@ All of these are enforced by PostgreSQL (RLS policies, column privileges, role c
 
 ---
 
+## 12a. Stores, accountability and Oman time
+
+* **Stores** are the top-level locations (Locations page → *Add store*); racks and shelves sit inside them.
+* **Access:** everyone can *see* stock in every store. Stock can only be added, removed, transferred, counted or undone in the
+  stores a user is assigned to.
+  * Admins assign stores on the Users page (*Stores*). Managers can assign stores to employees.
+  * *All stores* is for supervisors.
+  * Users who existed before the upgrade keep access to all stores until an admin restricts them.
+  * This is enforced inside PostgreSQL for every stock change, not only in the UI.
+* **Simple flow:** open the app → scan → ADD / REMOVE → quantity → confirm. The app records the signed-in user, the **server
+  time** and the active store (top bar), and picks the shelf inside that store.
+* **Item page:** *Last activity* (who last added / removed, quantity, store, Oman time) and *Stock by store*.
+* **Time:** all timestamps are the server's. They are displayed in **Oman time (Asia/Muscat)** on every device, whatever the
+  phone's clock or time zone. Override with `NEXT_PUBLIC_TIME_ZONE` if needed.
+* **History** (`stock_movements`) is append-only: rows can never be edited or deleted. Mistakes are corrected with *Undo*,
+  which adds a reversing movement.
+
 ## 13. Tests
 
 ```bash
 npm run typecheck      # TypeScript
 npm test               # unit tests (barcode rules)
 npm run test:barcode   # 88 decode checks: 7 symbologies × camera-like distortions
-npm run test:db        # 95 SQL checks + 8 concurrency checks on a throw-away PostgreSQL
-npm run test:excel     # 77 Excel-sync checks: real PostgreSQL + Graph MOCK (both directions, conflicts, loops, failures)
+npm run test:db        # SQL checks (core, advanced, stores & access, Excel input gate) + 8 concurrency checks
+npm run test:excel     # Excel: 54 report-workbook checks + 77 legacy input-sheet checks, real PostgreSQL + Graph MOCK
 npm run test:e2e       # browser E2E: login, camera scan, remove, quick scan, offline sync, permissions, create, duplicates,
-                       # dashboard charts, stock-take, permission matrix, recommendations, Excel & backups pages
+                       # dashboard charts, stock-take, permission matrix, recommendations, Excel & backups pages,
+                       # store access, technician flow on a phone in another time zone (Oman time shown)
 npm run test:all       # everything
-npm run excel:verify-live   # against a REAL Microsoft 365 workbook (needs MS_GRAPH_ACCESS_TOKEN) — section 16.8
+npm run excel:verify-live   # against your REAL Microsoft 365 tenant (Entra app env vars) — section 16.7
 ```
 `test:db` / `test:e2e` need PostgreSQL 15+ binaries (`initdb`, `pg_ctl`, `psql`) and `ffmpeg`; `test:e2e` also needs Playwright's Chromium. The E2E suite uses a small test-only stand-in for the Supabase HTTP API (`tests/e2e/supabase-stub-server.mjs`) backed by a real PostgreSQL with the real migrations, so RLS and stock functions run exactly as in production.
 
@@ -280,108 +298,124 @@ The schema already separates *locations* (multi-warehouse = several top-level wa
 
 ---
 
-## 16. Microsoft Excel integration
+## 16. Microsoft Excel workbook (central report)
 
-> **Status:** the sync engine is covered by 77 automated checks against a Microsoft Graph **mock**, and by a
-> live-verification script (`npm run excel:verify-live`) that runs the same scenarios against a **real**
-> Microsoft 365 workbook. See 16.8 for the live-verification status of this release.
+> **Status:** implemented and covered by automated tests against a Microsoft Graph **mock** (54 reporting + 77 legacy-input
+> checks) and a dry run of the live script. It is **not production-ready until `npm run excel:verify-live` passes against
+> your real Microsoft 365 tenant** (16.7). Until then treat Excel as *implemented, not verified on Microsoft 365*.
 
 ### 16.1 How it works
 
 ```
- Excel (OneDrive / SharePoint)                    Next.js server                     Supabase (source of truth)
- ┌───────────────────────────┐   Microsoft Graph   ┌──────────────────────┐   service role   ┌────────────────────────┐
- │ Dashboard  (KPIs, formulas)│ ◄────────────────► │ sync engine          │ ───────────────► │ excel_* tables          │
- │ Inventory  (app-managed)   │   read tables,     │  • lease (1 at a time)│   SQL functions  │ stock_add / stock_remove│
- │ Stock Transactions (inbox) │   write only       │  • claim → apply →    │   (same rules as │ product_create …        │
- │ New Products       (inbox) │   changed cells    │    write back status  │    the app)      │ stock_movements, audit  │
- │ Help, Lists (dropdowns)    │                    └──────────────────────┘                  └────────────────────────┘
- └───────────────────────────┘     triggers: app change (nudge) · Graph webhook · cron / worker · "Sync now"
+ Technician's phone ──scan → ADD/REMOVE──► Supabase (ONLY source of truth) ──one way──► Excel in SharePoint (report)
+                                            user, server time, store             sync engine (server, Entra app)
 ```
 
-* **Supabase stays the source of truth.** Excel is an input/output surface. Quantities in Excel are never read back as truth.
-* **Excel → app:** a row in *Stock Transactions* (Barcode or Part Number, ADD/REMOVE, Quantity, Location, Reference, Notes, Submitted By) is
-  1. *claimed*: a Transaction ID (UUID) is written into the row and read back to make sure it landed on that row;
-  2. registered in `excel_transactions` (the UUID is also the movement's idempotency key);
-  3. applied through the **same SQL functions as the app** (`stock_add` / `stock_remove`), **as the submitting user, with that user's permissions** (`excel.submit` + `stock.add`/`stock.remove`). Never negative, archived products refused, unknown codes refused;
-  4. answered in the row: ✅ applied (with before → after), ❌ rejected (with the reason), ⚠️ warnings.
-  A row is applied **once** — ever. Re-running, retries after a crash, copying a row with its Transaction ID, editing a processed row: none of them can apply it again (edits after processing are flagged ⚠️ and logged).
-* **New Products** rows create products (`product_create`, duplicate barcode / part-number checks, initial quantity as an INITIAL movement).
-* **App → Excel:** every product change bumps a version; the engine rewrites only the Inventory rows (and only the cells) that changed, adds rows for new products, removes rows of deleted ones. After a stock change in the app, the browser *nudges* the server, so Excel is updated within seconds.
-* **Inventory sheet protection:** typing over *Current Quantity* (or any app-managed column) is **reverted** at the next sync and logged as an issue — stock only changes through transactions. *Minimum / Critical Stock Level* may be edited in Excel (configurable); if both sides changed, the app wins and the conflict is logged.
-* **No loops:** the engine remembers exactly what it wrote; unchanged rows are never rewritten, and the Dashboard "last sync" cell is only written when something changed.
-* **Failures:** Graph throttling (429) and 5xx are retried with `Retry-After`/exponential back-off. A failed cycle keeps everything pending on both sides, backs off (15 s → 10 min), raises a notification after 3 failures (or at once for an authorization failure) and resumes automatically. Rows typed while the connection was down are processed afterwards, in order.
-* **Settle time:** a new row is only processed after it has been unchanged for *N* seconds (default 8) so half-typed rows are not applied; rows left incomplete for 90 s get ⚠️ "missing …".
+* **All stock movements happen in the app.** Technicians never type stock into Excel. The workbook is a **read-only report**,
+  shared as *view only* in SharePoint.
+* **Sheets:** *Dashboard* (totals, healthy / low / critical / out counts, stock per store) · *Inventory* (every item, total
+  quantity, thresholds, colour status, **Last Added** and **Last Removed** — who · quantity · store · Oman time) · *Stock by
+  Store* · *Low & Out of Stock* (most urgent first, with where stock is still available) · *Transaction History* (every movement
+  ever, append-only) · *Help* (English + Arabic).
+* **Colours:** 🟢 healthy · 🟡 low (≤ minimum) · 🔴 critical (≤ critical) · dark red = out of stock.
+* **Times:** server time of each movement, written as text `yyyy-mm-dd hh:mm` in **Oman time (Asia/Muscat)**. A phone's own
+  clock is only shown in *Recorded Offline At* for actions done offline.
+* **Reliability:**
+  * Every movement nudges the worker → the workbook is updated within seconds.
+  * *Transaction History* is keyed by **Movement ID**. Before appending, the engine checks the sheet's ID column against the
+    database. Appends are never blindly retried (a lost response could otherwise duplicate rows). Missing, extra, copied or
+    edited rows are repaired from the first difference.
+  * If Microsoft is unreachable or the credentials fail, the app keeps working. The cycle backs off (15 s → 10 min), notifies
+    admins, and the next healthy cycle **catches up everything** from the database.
+  * A full verification runs every 5 minutes (also on *Sync now*).
+  * Report tables are rewritten only when their content changes.
+  * Idle cycles make **no** Microsoft call.
+  * Quantities typed into Excel are restored from the database and never become movements.
+* **Excel input (legacy, off by default):** the old *Stock Transactions / New Products* input sheets exist only if an **admin**
+  turns *Excel input* on (Excel page). While it is off, the database rejects any Excel row without touching stock, and the
+  `excel.submit` permission is no longer granted to anyone by default.
 
-### 16.2 Microsoft requirements
+### 16.2 Microsoft Entra app registration (secure, no user tokens)
 
-You need a **Microsoft Entra ID app registration** (free) — <https://entra.microsoft.com> → *App registrations* → *New registration*.
+Use an **application** registration with **client credentials**. No user signs in, and nobody handles access tokens. The
+secret lives only in the server's environment variables, never in the repository or the database.
 
-| | **Delegated** (recommended, simplest) | **Application** (unattended, Microsoft 365 business only) |
-|---|---|---|
-| Works with | personal OneDrive **and** Microsoft 365 work/school | Microsoft 365 work/school (OneDrive for Business / SharePoint) |
-| Supported account types | "Accounts in any organizational directory and personal Microsoft accounts" (or your tenant only) | your tenant only |
-| Redirect URI | *Web*: `https://YOUR-APP/api/excel/callback` | — |
-| API permissions (Microsoft Graph) | **Delegated**: `Files.ReadWrite`, `offline_access`, `openid`, `profile`, `User.Read` | **Application**: `Files.ReadWrite.All` (or the narrower `Sites.Selected` + a grant to one site), **admin consent** |
-| Secret | *Certificates & secrets* → client secret | same |
-| Env | `MS_AUTH_MODE=delegated`, `MS_TENANT_ID=common` (or tenant id), `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `EXCEL_TOKEN_ENCRYPTION_KEY` | `MS_AUTH_MODE=app`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_DRIVE_ID` |
+1. <https://entra.microsoft.com> → *App registrations* → *New registration* → name "Inventory report sync", *Accounts in this
+   organizational directory only*. Note the **Application (client) ID** and **Directory (tenant) ID**.
+2. *Certificates & secrets* → *New client secret* (e.g. 12 months). Copy the value **straight into the server's environment
+   variable** `MS_CLIENT_SECRET`. Put a reminder in your calendar to rotate it before it expires.
+3. *API permissions* → *Microsoft Graph* → **Application permissions** → **`Sites.Selected`** → *Grant admin consent*.
+   (`Sites.Selected` gives the app access to **no** site until you grant one explicitly. Avoid `Files.ReadWrite.All`, which
+   would cover every file in the tenant.)
+4. Grant the app **write** access to the one SharePoint site that will hold the workbook (a SharePoint / Global admin does this
+   once, e.g. in Graph Explorer signed in as admin):
+   ```http
+   GET https://graph.microsoft.com/v1.0/sites/<tenant>.sharepoint.com:/sites/<site>        → copy "id"
+   POST https://graph.microsoft.com/v1.0/sites/<site-id>/permissions
+   { "roles": ["write"], "grantedToIdentities": [{ "application": { "id": "<client-id>", "displayName": "Inventory report sync" } }] }
+   ```
+5. Server env vars:
+   `MS_AUTH_MODE=app`, `MS_TENANT_ID=<tenant id>`, `MS_CLIENT_ID=<client id>`, `MS_CLIENT_SECRET=<secret>`,
+   `MS_SHAREPOINT_SITE=https://<tenant>.sharepoint.com/sites/<site>` (optional `MS_SHAREPOINT_LIBRARY`, default *Documents*),
+   `MS_WORKBOOK_PATH=Inventory/Inventory Report.xlsx`.
+   `MS_DRIVE_ID` still works instead of the site URL.
+6. In SharePoint, share the workbook with technicians and supervisors as **Can view**. Only the app writes to it.
 
-`EXCEL_TOKEN_ENCRYPTION_KEY`: `openssl rand -base64 32`. In delegated mode the Microsoft **refresh token is stored encrypted (AES-256-GCM)** in the database and never sent to the browser; the client secret only lives in server env vars. The connecting account should be a dedicated/service mailbox if possible — the workbook lives in its OneDrive and can be shared with staff from there.
-
-`MS_DRIVE_ID` (app mode): Graph Explorer → `GET https://graph.microsoft.com/v1.0/sites/{host}:/sites/{site}:/drive` → `id` (or `/users/{upn}/drive`).
+*(Delegated mode — an admin signs in with a Microsoft account from the Excel page — still exists for personal OneDrive, but app
+mode is the recommended production setup.)*
 
 ### 16.3 Set it up
 
-1. Apply the migrations (`…000005_advanced_inventory.sql`, `…000006_excel_sync.sql`), set the env vars above plus `SUPABASE_SERVICE_ROLE_KEY`, `APP_URL`, `CRON_SECRET`, deploy.
-2. Sign in as admin → **Excel Sync** → *Connect Microsoft account* (delegated mode) → *Create sync workbook* (choose the OneDrive path).
-   The workbook is created from the template and filled with the current inventory.
-3. Optional: *Run Excel rows as* — a default user for rows without *Submitted By*. Otherwise each row must carry the e-mail of an active app user with the `excel.submit` permission.
-4. Share the workbook with your staff from OneDrive / SharePoint (they do **not** need app accounts to *see* it; only rows signed with an app user's e-mail are accepted).
+1. Apply all migrations up to `…000008_excel_reporting.sql`. Set the env vars above plus `SUPABASE_SERVICE_ROLE_KEY`,
+   `APP_URL` and `CRON_SECRET`, then deploy.
+2. Run `npm run excel:verify-live` once on the server (16.7). It must pass before you rely on the workbook.
+3. Sign in as admin → **Excel workbook** → *Create report workbook*. It is created in the SharePoint library and filled with the
+   complete inventory and history.
+4. Keep the worker running (16.4).
 
-### 16.4 Keeping it running (latency)
+### 16.4 Keeping it running
 
-| Direction | Trigger | Typical delay |
-|---|---|---|
-| App → Excel | nudge after every stock change | **2–10 s** |
-| Excel → app | Graph change notification (needs public **https** `APP_URL`; auto-created and renewed) | ~10 s – 2 min (Microsoft batches drive notifications) |
-| Excel → app | polling: `npm run excel:worker` (every 15 s) **or** a scheduler calling `GET /api/excel/sync` with `Authorization: Bearer $CRON_SECRET` every minute | ≤ 1 min |
-| both | *Sync now* button | immediate |
+Run `node --env-file=.env.local scripts/excel-worker.mjs` as a service (systemd / pm2 / container). It polls every 15 s and reacts
+at once to the nudge every movement sends. Several copies are safe (a database lease allows one cycle at a time).
+Alternatively, a scheduler can call `GET /api/excel/sync` with `Authorization: Bearer $CRON_SECRET` every minute.
 
-`vercel.json` contains the nightly job only, because per-minute cron jobs need a paid Vercel plan. On Vercel Pro add
-`{ "path": "/api/excel/sync", "schedule": "* * * * *" }`; elsewhere run `node --env-file=.env.local scripts/excel-worker.mjs` (safe to run several copies — the database lease allows one cycle at a time) or use any external cron.
+### 16.5 Security notes
 
-### 16.5 Using the workbook
+* Credentials are server-only. Graph access is limited to one SharePoint site (`Sites.Selected`).
+* The sync engine's database functions are `service_role`-only.
+* Only admins can turn Excel input on (`excel_set_inbox`, audited).
+* Users see sync status only with `excel.manage`.
+* The workbook is not an input. Edits in it are reverted or ignored, so SharePoint "view only" sharing is the access control
+  for reading; the app's per-user store permissions are the access control for changing stock.
 
-* **Inventory** — one row per product: Product ID, name, barcode, part number, category, location, quantity, min, critical, unit, supplier, **Stock Status** (Excel formula) and last update. Colours: 🟢 healthy, 🟡 low, 🔴 critical, ⚫ out of stock (conditional formatting). Only the two level columns are editable.
-* **Stock Transactions** — type a row: barcode **or** part number **or** SKU, `ADD`/`REMOVE` (also `IN`/`OUT`, `إضافة`/`صرف`), whole quantity, optional location (dropdown), reference, notes, your e-mail in *Submitted By*. Leave *Processing Status*, *Transaction ID* and *Processed At* empty. To correct a ❌ row: fix it and clear its *Transaction ID* (or use *Retry* on the Excel page).
-* **New Products** — name (+ barcode / part number / category / location / initial quantity / levels / unit / supplier).
-* **Dashboard** — live KPIs calculated by Excel; **Help** — instructions in English and Arabic.
-
-### 16.6 Security notes
-
-* Graph credentials are server-only; the refresh token is encrypted at rest; OAuth uses PKCE + `state`; the webhook verifies a random `clientState` with a constant-time compare and never trusts notification content (it only triggers a re-read).
-* All engine database functions are `service_role`-only; users see sync tables only with `excel.manage`.
-* **Trust boundary:** Excel cannot prove who typed a row. *Submitted By* is checked against active app users and their permissions, but anyone who can edit the workbook can type a colleague's e-mail. Share the workbook only with people you would let record stock, keep OneDrive version history on, and review the *Recent rows* tab on the Excel page / audit log (every movement is tagged `source = excel` with the row's Transaction ID).
-
-### 16.7 Troubleshooting & recovery
+### 16.6 Troubleshooting
 
 | Symptom | What to do |
 |---|---|
-| "Microsoft authorization failed" | *Reconnect* on the Excel page (refresh token revoked/expired, password change, or consent removed). Pending rows are processed after reconnecting. |
-| "Workbook not found" | It was deleted or moved. *Create a new workbook* — already-processed rows are never applied twice. |
-| Inventory sheet damaged (rows deleted, sorted, columns moved) | *Repair Inventory sheet* rewrites it from the database. Tables are found by name, so renamed/moved sheets are fine; renamed **tables or headers** are reported as layout issues. |
-| Row stuck at ⏳ | It was claimed but the cycle was interrupted; the next cycle finishes it (idempotent). |
-| Many ❌ rows | See the *Rejected rows* tab — each has the exact reason; *Retry* after fixing. |
-| Excel shows a quantity you didn't expect | The database is right; the next sync rewrites the cell. The *Sync log* shows every cycle. |
+| "Microsoft authorization failed" | Secret expired or consent / site grant removed → new secret in the env var, restart, *Sync now*. Missed movements are caught up automatically. |
+| "Workbook not found" | It was deleted or moved → *Create a new workbook* (it receives the full history). |
+| A sheet or table renamed / deleted | Logged as a layout issue → *Create a new workbook*. |
+| History looks wrong | *Sync now* runs a full check and repairs it from the database. |
 
-### 16.8 Verifying against a real Microsoft 365 workbook
+### 16.7 Verifying against your real Microsoft 365 tenant
+
+Run this on the server that has the env vars (it does not touch your Supabase project; it uses a throw-away local PostgreSQL):
 
 ```bash
-MS_GRAPH_ACCESS_TOKEN=<Graph Explorer access token with Files.ReadWrite> npm run excel:verify-live
+node --env-file=.env.local scripts/excel-verify-live.mjs
 ```
-This uses a throw-away local PostgreSQL (your Supabase project is not touched), creates `Inventory Sync Tests/Inventory Sync live test <time>.xlsx` in that account's OneDrive and checks: tables recognized by Excel, Stock Status and Dashboard formulas calculated by Excel, ADD/REMOVE from Excel, negative-stock rejection, app → Excel updates, critical status, reverted quantity edits, minimum-level edits, product creation, idempotency, two concurrent workers, invalid-token failure and recovery, and ledger = Excel. The workbook is kept so you can open it.
 
-**This release:** the live verification has **not** been completed yet. The test environment could reach Microsoft Graph, but it had no valid access token, so no real workbook was created. Treat the Excel integration as *implemented and mock-tested, not yet verified on Microsoft 365* until `npm run excel:verify-live` passes with your account.
+It signs in with the Entra app, resolves the SharePoint site, creates
+`Inventory Report Tests/Inventory report live test <time>.xlsx`, and checks:
+* real Excel recognises the tables, and its formulas (Stock Status, Dashboard) calculate;
+* barcodes stay text, and Oman times read back unchanged;
+* app movements are appended to history exactly once, with Last Added / Removed;
+* stock by store, low / out of stock and store summary;
+* a typed quantity is reverted, and a duplicated history row is repaired;
+* 600-movement volume, two concurrent workers, and invalid-credential failure followed by catch-up.
+
+The workbook is kept for inspection. **Only when this prints `LIVE EXCEL VERIFICATION PASSED` is the Excel integration verified
+on Microsoft 365.**
 
 ---
 

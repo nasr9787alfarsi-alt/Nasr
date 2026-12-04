@@ -1,7 +1,8 @@
 // Microsoft identity: access tokens for Graph, server-side only.
-//   app        — client credentials (Entra app + secret), app permission
-//                Files.ReadWrite.All or Sites.Selected. Recommended for
-//                Microsoft 365 business tenants (no user sign-in to expire).
+//   app        — client credentials (Microsoft Entra app registration +
+//                client secret kept in server env vars only). Recommended:
+//                application permission Sites.Selected, granted on the one
+//                SharePoint site that holds the workbook (MS_SHAREPOINT_SITE).
 //   delegated  — an admin signs in once (OAuth code + PKCE); the refresh token
 //                is stored AES-256-GCM encrypted in the database. Works with
 //                personal OneDrive and business accounts.
@@ -40,14 +41,15 @@ export function authMode() {
   const m = process.env.MS_AUTH_MODE;
   if (m === "app" || m === "delegated" || m === "static") return m;
   if (process.env.MS_GRAPH_ACCESS_TOKEN) return "static";
-  if (process.env.MS_CLIENT_SECRET && process.env.MS_TENANT_ID && process.env.MS_DRIVE_ID) return "app";
+  if (process.env.MS_CLIENT_SECRET && process.env.MS_TENANT_ID && (process.env.MS_DRIVE_ID || process.env.MS_SHAREPOINT_SITE)) return "app";
   return "delegated";
 }
 
 export function msConfigured() {
   const mode = authMode();
   if (mode === "static") return Boolean(process.env.MS_GRAPH_ACCESS_TOKEN);
-  if (mode === "app") return Boolean(process.env.MS_TENANT_ID && process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && process.env.MS_DRIVE_ID);
+  if (mode === "app") return Boolean(process.env.MS_TENANT_ID && process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET
+    && (process.env.MS_DRIVE_ID || process.env.MS_SHAREPOINT_SITE));
   return Boolean(process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && process.env.EXCEL_TOKEN_ENCRYPTION_KEY);
 }
 

@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Verifies the Excel sync against a REAL Microsoft 365 / OneDrive workbook.
-// Needs a Microsoft Graph access token with Files.ReadWrite (e.g. from Graph
-// Explorer: https://developer.microsoft.com/graph/graph-explorer → Access token):
+// Verifies the Excel report workbook against a REAL Microsoft 365 tenant.
+// Run it on the server that holds the credentials (never paste them in chat
+// or commit them):
 //
-//   MS_GRAPH_ACCESS_TOKEN=eyJ0… npm run excel:verify-live
+//   node --env-file=.env.local scripts/excel-verify-live.mjs
 //
-// It starts a throwaway PostgreSQL with all migrations + test data, creates a
-// workbook "Inventory Sync Tests/Inventory Sync live test <time>.xlsx" in that
-// account's OneDrive, and runs add/remove/reject/edit/new-product/concurrency/
-// failure-recovery scenarios through the real sync engine. Your production
-// database is never touched.
+// Needs MS_AUTH_MODE=app, MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET and
+// MS_SHAREPOINT_SITE (or MS_DRIVE_ID) — see README section 16.2. It starts a
+// throw-away PostgreSQL with all migrations + test data, creates a workbook
+// "Inventory Report Tests/Inventory report live test <time>.xlsx" in the
+// SharePoint library and runs the scenarios in tests/excel/live.test.mjs
+// through the real sync engine. Your production database is never touched.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";

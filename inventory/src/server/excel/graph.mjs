@@ -147,8 +147,27 @@ export class Workbook {
     return this.graph.post(`${this.base}/worksheets/${q(sheet)}/range(address='${address}')/delete`, { shift: "Up" }, this.opts());
   }
 
+  /** Header row of a table: { sheet, startRow, startCol, width, headers }. */
+  async readHeader(table) {
+    const r = await this.graph.get(`${this.base}/tables/${q(table)}/headerRowRange?$select=address,values`, this.opts());
+    const { sheet, startRow, startCol } = parseAddress(r.address);
+    const headers = (r.values?.[0] ?? []).map((h) => String(h ?? "").trim());
+    return { sheet, startRow, startCol, width: headers.length, headers };
+  }
+
+  /** One column of a table, header included: values is a 1-D array. */
+  async readColumn(table, column) {
+    const r = await this.graph.get(`${this.base}/tables/${q(table)}/columns/${q(column)}/range?$select=address,values`, this.opts());
+    return (r.values ?? []).map((row) => row[0]);
+  }
+
+  /**
+   * Appending is NOT idempotent: after a timeout Excel may already have added
+   * the rows, so it is never retried here. The sync compares Movement IDs /
+   * Product IDs at the next cycle and repairs instead (no duplicates).
+   */
   async addRows(table, values) {
-    return this.graph.post(`${this.base}/tables/${q(table)}/rows/add`, { index: null, values }, this.opts());
+    return this.graph.post(`${this.base}/tables/${q(table)}/rows/add`, { index: null, values }, this.opts({ retry: false }));
   }
 }
 

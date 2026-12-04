@@ -1,25 +1,31 @@
-// Two-way sync between the database (source of truth) and the Excel workbook.
+// Database → Excel reporting sync (the database is the only source of truth).
 //
 // One cycle (guarded by a database lease so only one runs at a time):
-//   1. Stock Transactions: claim new rows by writing a Transaction ID, verify
-//      the claim, register + apply them exactly once (the ID is the movement's
-//      idempotency key), write ✅/❌ results back.
-//   2. New Products: same flow, creating products.
-//   3. Inventory: apply threshold edits made in Excel (app wins conflicts),
-//      revert forbidden edits (quantities etc.), push app changes, add/remove
-//      rows. Loop-safe: only values that differ from the last push count as
-//      user edits, and only cells that differ from the database are written.
-//   4. Lists: refresh dropdown values when they change.
-// Failures leave the database inbox intact; the next cycle resumes from it.
+//   0. Idle check in the database: nothing changed → no Microsoft call at all.
+//   1. (Only if an admin turned Excel input on) Stock Transactions / New
+//      Products: claim, apply exactly once, write ✅/❌ back.
+//   2. Inventory: push app changes incl. last added / last removed; revert
+//      edits typed into Excel (threshold edits only if allowed).
+//   3. Reports (store summary, stock by store, low & out of stock): rewritten
+//      only when their content changed (hash), verified on the full check.
+//   4. Transaction History: append-only by Movement ID. Duplicate-safe (the
+//      sheet's ID column is compared before writing) and self-repairing
+//      (missing / extra / out-of-order rows are rewritten from the first
+//      difference, e.g. after a failed cycle or a late-committing movement).
+// Any failure leaves the database untouched; the next cycle retries and
+// catches up from the database (with backoff).
 import crypto from "node:crypto";
 import { Workbook, GraphError, colLetter } from "./graph.mjs";
 import {
-  SHEETS, TABLES, INV, TX, NP, STATUS_FORMULA, MARK, LIST_ROWS,
+  SHEETS, TABLES, INV, INV_OPTIONAL, TX, NP, STATUS_FORMULA, MARK, LIST_ROWS, SUM, SBS, LOW, HIST, statusText,
 } from "./layout.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INCOMPLETE_AFTER_S = 90;
 const FULL_CHECK_EVERY_MS = 5 * 60 * 1000;
+const HISTORY_PAGE = 2000;
+const WRITE_CHUNK = 500;
+export const DEFAULT_TIME_ZONE = "Asia/Muscat";
 
 const KINDS = {
   stock: {
@@ -45,8 +51,13 @@ const KINDS = {
 export const cellText = (v) => (v === null || v === undefined ? "" : typeof v === "string" ? v.trim() : String(v));
 const fp = (obj) => crypto.createHash("sha1").update(JSON.stringify(obj)).digest("hex");
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
-/** Text that Excel would interpret as a formula is written as literal text. */
-const safeText = (s) => (typeof s === "string" && /^[=+\-@]/.test(s) ? `'${s}` : s);
+/**
+ * Strings Excel would reinterpret are written as literal text (leading
+ * apostrophe, which Excel does not store): formulas (= + - @), dates/times
+ * (kept as "yyyy-mm-dd hh:mm" Oman time, so they read back unchanged and sort
+ * correctly) and digit-only codes such as barcodes (leading zeros kept).
+ */
+const safeText = (s) => (typeof s === "string" && (/^[=+\-@]/.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s) || /^\d[\d\s]*$/.test(s)) ? `'${s}` : s);
 
 function must({ data, error }, what) {
   if (error) throw Object.assign(new Error(`${what}: ${error.message}`), { db: true });
@@ -107,7 +118,7 @@ export async function runSyncCycle(ctx) {
   const log = ctx.log ?? (() => {});
   const owner = ctx.owner ?? `sync-${process.pid}-${crypto.randomUUID().slice(0, 8)}`;
   const trigger = ctx.trigger ?? "manual";
-  const tz = ctx.timeZone ?? process.env.EXCEL_TIMEZONE ?? "UTC";
+  const tz = ctx.timeZone ?? process.env.EXCEL_TIMEZONE ?? DEFAULT_TIME_ZONE;
   const hook = ctx.hook ?? (() => {});
 
   const conn = must(await db.from("excel_connection").select("*").eq("id", 1).single(), "load connection");
@@ -115,12 +126,28 @@ export async function runSyncCycle(ctx) {
   if (!ctx.force && conn.next_attempt_at && new Date(conn.next_attempt_at) > new Date()) {
     return { skipped: "backoff", next_attempt_at: conn.next_attempt_at };
   }
+  const fullCheck = trigger === "manual" || trigger === "setup" || !conn.last_success_at ||
+    Date.now() - new Date(conn.last_full_check_at ?? 0).getTime() > FULL_CHECK_EVERY_MS;
+
+  // ---- 0. idle check: no Graph calls and no run record when nothing changed --
+  const work = must(await db.rpc("excel_pending_work"), "pending work");
+  const idle = !fullCheck && !conn.inbox_enabled && !conn.last_error && trigger !== "webhook"
+    && Number(work.dirty_products) === 0
+    && Number(work.max_movement_id) === Number(conn.history_cursor)
+    && Number(work.history_count_upto) === Number(conn.history_rows);
+  if (idle) {
+    const now = new Date().toISOString();
+    must(await db.from("excel_connection").update({ last_run_at: now, last_success_at: now }).eq("id", 1), "heartbeat");
+    return { ok: true, idle: true, stats: { graph_requests: 0 } };
+  }
+
   const leased = must(await db.rpc("excel_lease_acquire", { p_owner: owner, p_seconds: 180 }), "lease");
   if (!leased) return { skipped: "busy" };
 
   const run = must(await db.from("excel_sync_runs").insert({ trigger }).select().single(), "start run");
   const stats = { applied: 0, rejected: 0, claimed: 0, products_created: 0, pushed: 0, added_rows: 0, removed_rows: 0,
-    thresholds_applied: 0, reverted: 0, status_written: 0, issues: 0, graph_requests: 0 };
+    thresholds_applied: 0, reverted: 0, status_written: 0, issues: 0, graph_requests: 0,
+    reports_written: 0, history_appended: 0, history_repaired: 0 };
   const started = Date.now();
   const startRequests = graph.requests;
   const wb = new Workbook(graph, { driveId: conn.drive_id, itemId: conn.item_id });
@@ -131,24 +158,24 @@ export async function runSyncCycle(ctx) {
   try {
     await wb.openSession();
     await hook("session");
-    const fullCheck = trigger === "manual" || !conn.last_success_at ||
-      Date.now() - new Date(conn.last_full_check_at ?? 0).getTime() > FULL_CHECK_EVERY_MS;
-
-    for (const kind of ["stock", "product"]) {
-      try {
-        await processInbox({ db, wb, kind, conn, stats, issue, tz, hook, fullCheck, log });
-      } catch (e) {
-        if (!e.layout) throw e;
-        issue("layout", e.message, { severity: "error" });
+    const layoutGuard = async (fn) => {
+      try { await fn(); } catch (e) {
+        if (e.layout) return issue("layout", e.message, { severity: "error" });
+        if (e instanceof GraphError && e.status === 404 && /not ?found/i.test(e.code)) {
+          return issue("layout", `A sheet or table is missing from the workbook (${e.message}). Recreate the workbook from the Excel page.`, { severity: "error" });
+        }
+        throw e;
       }
+    };
+
+    if (conn.inbox_enabled) {
+      for (const kind of ["stock", "product"]) await layoutGuard(() => processInbox({ db, wb, kind, conn, stats, issue, tz, hook, fullCheck, log }));
     }
-    try {
-      await reconcileInventory({ db, wb, conn, stats, issue, tz, hook, log });
-    } catch (e) {
-      if (!e.layout) throw e;
-      issue("layout", e.message, { severity: "error" });
-    }
-    await syncLists({ db, wb, conn });
+    await layoutGuard(() => reconcileInventory({ db, wb, conn, stats, issue, tz, hook, log }));
+    const hashes = { ...(conn.report_hashes ?? {}) };
+    await layoutGuard(() => syncReports({ db, wb, conn, stats, tz, fullCheck, hashes, hook }));
+    await layoutGuard(() => syncHistory({ db, wb, conn, stats, tz, fullCheck, hook, log }));
+    if (conn.inbox_enabled) await layoutGuard(() => syncLists({ db, wb, conn }));
     await wb.closeSession();
 
     stats.graph_requests = graph.requests - startRequests;
@@ -360,12 +387,19 @@ async function processInbox({ db, wb, kind, conn, stats, issue, tz, hook, fullCh
 }
 
 // ----------------------------------------------------------- inventory ----
+/** "Ahmed · −2 pcs · Main Warehouse · 2026-12-04 18:52" (time in the workbook's zone). */
+export function activityText(a, sign, unit, tz) {
+  if (!a) return "";
+  return `${a.by || "Unknown"} · ${sign}${a.qty} ${unit} · ${a.store || "Unassigned"} · ${formatTime(a.at, tz).slice(0, 16)}`;
+}
+
 function desiredRow(p, tz) {
   const r = p.row;
   return {
     [INV.name]: r.name, [INV.barcode]: r.barcode, [INV.partNumber]: r.part_number, [INV.category]: r.category,
     [INV.location]: r.location, [INV.quantity]: r.quantity, [INV.minimum]: r.minimum_stock, [INV.critical]: r.critical_stock,
     [INV.unit]: r.unit, [INV.supplier]: r.supplier, [INV.updated]: formatTime(r.updated_at, tz).slice(0, 16), [INV.id]: p.product_id,
+    [INV.lastAdded]: activityText(r.last_added, "+", r.unit, tz), [INV.lastRemoved]: activityText(r.last_removed, "−", r.unit, tz),
   };
 }
 const NUMERIC = new Set([INV.quantity, INV.minimum, INV.critical]);
@@ -374,7 +408,8 @@ const same = (name, a, b) => (NUMERIC.has(name) ? Number(cellText(a)) === Number
 async function reconcileInventory({ db, wb, conn, stats, issue, tz, hook }) {
   const t = await wb.readTable(TABLES.inventory);
   const h = headerMap(t.values, TABLES.inventory);
-  const names = Object.values(INV);
+  // Columns added in later versions are optional, so older workbooks keep syncing.
+  const names = Object.values(INV).filter((n) => !INV_OPTIONAL.includes(n) || h.map.has(n));
   names.forEach((n) => h.col(n));
   const width = t.values[0].length;
   const cId = h.col(INV.id);
@@ -425,7 +460,8 @@ async function reconcileInventory({ db, wb, conn, stats, issue, tz, hook }) {
         { product_id: id, severity: "warning", details: { typed: sheet(INV.quantity), actual: p.row.quantity } });
       stats.reverted++;
     }
-    for (const n of [INV.name, INV.barcode, INV.partNumber, INV.category, INV.location, INV.unit, INV.supplier]) {
+    for (const n of [INV.name, INV.barcode, INV.partNumber, INV.category, INV.location, INV.unit, INV.supplier, ...INV_OPTIONAL]) {
+      if (!names.includes(n) || !(n in pushed)) continue;
       if (!same(n, sheet(n), pushed[n])) {
         issue("readonly_edited", `“${n}” of “${p.row.name}” was edited in Excel; it is managed in the app and was restored.`, { product_id: id, details: { column: n, typed: sheet(n) } });
         stats.reverted++;
@@ -503,6 +539,160 @@ async function reconcileInventory({ db, wb, conn, stats, issue, tz, hook }) {
     await wb.writeRange(SHEETS.dashboard, "C15", { values: [[formatTime(new Date(), tz) + (tz === "UTC" ? " UTC" : "")]] }).catch(() => {});
   }
   await hook("inventory:written");
+}
+
+// ------------------------------------------------- report table writing ---
+/**
+ * Makes data rows [from, …) of a table equal to `rows` (arrays in header
+ * order): overwrites existing rows in place, deletes surplus rows (a table
+ * always keeps one row, which is then cleared) and appends the rest.
+ * Every write sets absolute values, so retrying after a failure is safe.
+ */
+async function writeTail(wb, table, t, n, from, rows) {
+  const first = colLetter(t.startCol), last = colLetter(t.startCol + t.width - 1);
+  const rowAt = (i) => t.startRow + 1 + i; // sheet row of data index i
+  const overwrite = Math.max(0, Math.min(n - from, rows.length));
+  for (let i = 0; i < overwrite; i += WRITE_CHUNK) {
+    const part = rows.slice(i, Math.min(i + WRITE_CHUNK, overwrite));
+    await wb.writeRange(t.sheet, `${first}${rowAt(from + i)}:${last}${rowAt(from + i + part.length - 1)}`, { values: part });
+  }
+  const surplusFrom = from + rows.length;
+  if (surplusFrom < n) {
+    let start = surplusFrom;
+    if (start === 0) { // keep one (blank) row: Excel tables cannot be empty
+      await wb.clearRange(t.sheet, `${first}${rowAt(0)}:${last}${rowAt(0)}`);
+      start = 1;
+    }
+    if (start < n) await wb.deleteRange(t.sheet, `${first}${rowAt(start)}:${last}${rowAt(n - 1)}`);
+  }
+  for (let i = overwrite; i < rows.length; i += WRITE_CHUNK) {
+    await wb.addRows(table, rows.slice(i, i + WRITE_CHUNK));
+  }
+}
+
+/** Maps objects keyed by header name to arrays in the sheet's column order. */
+function toArrays(t, columns, objs, table) {
+  const idx = columns.map((name) => {
+    const i = t.headers.indexOf(name);
+    if (i < 0) throw Object.assign(new Error(`Column "${name}" is missing from table ${table}. Do not rename or delete header cells (or recreate the workbook).`), { layout: true });
+    return i;
+  });
+  return objs.map((o) => {
+    const arr = Array(t.width).fill("");
+    columns.forEach((name, k) => { const v = o[name]; arr[idx[k]] = typeof v === "string" ? safeText(v) : v ?? ""; });
+    return arr;
+  });
+}
+
+const sameRows = (a, b) => a.length === b.length && a.every((row, i) => row.every((v, j) => {
+  const w = b[i][j];
+  return typeof v === "number" || typeof w === "number" ? Number(cellText(v)) === Number(cellText(w)) && cellText(w) !== "" : cellText(v).replace(/^'/, "") === cellText(w);
+}));
+
+// -------------------------------------------------------------- reports ---
+function reportRows(rep, tz) {
+  const time = (v) => (v ? formatTime(v, tz).slice(0, 16) : "");
+  return {
+    storeSummary: { table: TABLES.storeSummary, columns: Object.values(SUM), objs: rep.store_summary.map((r) => ({
+      [SUM.store]: r.store, [SUM.items]: Number(r.items), [SUM.quantity]: Number(r.quantity), [SUM.lastMovement]: time(r.last_movement) })) },
+    storeStock: { table: TABLES.storeStock, columns: Object.values(SBS), objs: rep.store_stock.map((r) => ({
+      [SBS.store]: r.store, [SBS.name]: r.name, [SBS.barcode]: r.barcode, [SBS.partNumber]: r.part_number, [SBS.category]: r.category,
+      [SBS.quantity]: r.quantity, [SBS.unit]: r.unit, [SBS.total]: r.total, [SBS.status]: statusText(r.total, r.minimum, r.critical) })) },
+    lowStock: { table: TABLES.lowStock, columns: Object.values(LOW), objs: rep.low_stock.map((r) => ({
+      [LOW.status]: statusText(r.quantity, r.minimum, r.critical), [LOW.name]: r.name, [LOW.barcode]: r.barcode, [LOW.partNumber]: r.part_number,
+      [LOW.quantity]: r.quantity, [LOW.minimum]: r.minimum, [LOW.critical]: r.critical, [LOW.unit]: r.unit,
+      [LOW.stores]: r.stores || "None in any store", [LOW.lastRemoved]: activityText(r.last_removed, "−", r.unit, tz) })) },
+  };
+}
+
+async function syncReports({ db, wb, stats, tz, fullCheck, hashes, hook }) {
+  const rep = must(await db.rpc("excel_reports"), "reports");
+  for (const [key, def] of Object.entries(reportRows(rep, tz))) {
+    const hash = fp(def.objs);
+    if (!fullCheck && hashes[key] === hash) continue;
+    const cur = await wb.readTable(def.table);
+    const t = { sheet: cur.sheet, startRow: cur.startRow, startCol: cur.startCol, width: cur.values[0].length,
+      headers: cur.values[0].map((h) => cellText(h)) };
+    const want = toArrays(t, def.columns, def.objs, def.table);
+    const have = cur.values.slice(1).filter((r, i, all) => !(all.length === 1 && r.every((v) => cellText(v) === "")));
+    if (!sameRows(want, have)) {
+      await writeTail(wb, def.table, t, cur.values.length - 1, 0, want);
+      stats.reports_written++;
+    }
+    hashes[key] = hash;
+    must(await db.from("excel_connection").update({ report_hashes: hashes }).eq("id", 1), "report hash");
+    await hook(`report:${key}`);
+  }
+}
+
+// ---------------------------------------------------- transaction history --
+function historyObj(m, tz) {
+  const t = (v) => (v ? formatTime(v, tz).slice(0, 16) : "");
+  return {
+    [HIST.id]: Number(m.id), [HIST.at]: t(m.at), [HIST.type]: String(m.type).toUpperCase(), [HIST.name]: m.name,
+    [HIST.barcode]: m.barcode, [HIST.partNumber]: m.part_number, [HIST.quantity]: m.quantity, [HIST.change]: m.delta,
+    [HIST.before]: m.before, [HIST.after]: m.after, [HIST.unit]: m.unit,
+    [HIST.fromStore]: m.from_store, [HIST.fromLocation]: m.from_location, [HIST.toStore]: m.to_store, [HIST.toLocation]: m.to_location,
+    [HIST.user]: m.user, [HIST.reference]: m.reference, [HIST.notes]: m.notes, [HIST.source]: m.source,
+    [HIST.offline]: t(m.client_at), [HIST.undoOf]: m.reverses ? Number(m.reverses) : "",
+  };
+}
+
+async function loadHistory(db, after) {
+  const out = [];
+  for (;;) {
+    const page = must(await db.rpc("excel_history", { p_after: after, p_limit: HISTORY_PAGE }), "history");
+    out.push(...page);
+    if (page.length < HISTORY_PAGE) return out;
+    after = Number(page.at(-1).id);
+  }
+}
+
+async function syncHistory({ db, wb, conn, stats, tz, fullCheck, hook, log }) {
+  const t = await wb.readHeader(TABLES.history);
+  const columns = Object.values(HIST);
+  toArrays(t, columns, [], TABLES.history); // layout check
+  const idCol = await wb.readColumn(TABLES.history, HIST.id);
+  const cells = idCol.slice(1);
+  const n = cells.length;
+  // A brand-new table has one blank row.
+  const sheetIds = n === 1 && cellText(cells[0]) === "" ? [] : cells.map((v) => Number(cellText(v)) || 0);
+  const cursor = Number(conn.history_cursor);
+  const work = must(await db.rpc("excel_pending_work"), "pending work");
+
+  // Fast path: the sheet ends exactly where we stopped last time → append only.
+  const consistent = sheetIds.length === Number(conn.history_rows) && Number(work.history_count_upto) === sheetIds.length
+    && (sheetIds.length === 0 ? cursor === 0 || Number(work.history_count_upto) === 0 : sheetIds.at(-1) === cursor);
+  let from, rows, last;
+  if (consistent && !fullCheck) {
+    const fresh = await loadHistory(db, cursor);
+    if (!fresh.length) return;
+    from = sheetIds.length; rows = fresh;
+  } else {
+    // Compare every Movement ID with the database and rewrite from the first difference.
+    const upto = Number(work.max_movement_id);
+    const dbIds = must(await db.rpc("excel_history_ids", { p_upto: upto }), "history ids").map(Number);
+    let k = 0;
+    while (k < dbIds.length && k < sheetIds.length && dbIds[k] === sheetIds[k]) k++;
+    if (k === dbIds.length && k === sheetIds.length) {
+      if (cursor !== upto || Number(conn.history_rows) !== k) {
+        must(await db.from("excel_connection").update({ history_cursor: upto, history_rows: k }).eq("id", 1), "history cursor");
+      }
+      return;
+    }
+    if (k < sheetIds.length) {
+      stats.history_repaired += sheetIds.length - k;
+      log(`history: sheet differs from the database at row ${k + 1}; rewriting ${sheetIds.length - k} row(s)`);
+    }
+    from = k;
+    rows = k < dbIds.length ? await loadHistory(db, k === 0 ? 0 : dbIds[k - 1]) : [];
+  }
+  await hook("history:before-write");
+  await writeTail(wb, TABLES.history, t, sheetIds.length === 0 ? n : sheetIds.length, from, toArrays(t, columns, rows.map((m) => historyObj(m, tz)), TABLES.history));
+  last = rows.length ? Number(rows.at(-1).id) : (from > 0 ? sheetIds[from - 1] : 0);
+  stats.history_appended += rows.length;
+  must(await db.from("excel_connection").update({ history_cursor: last, history_rows: from + rows.length }).eq("id", 1), "history cursor");
+  await hook("history:written");
 }
 
 // --------------------------------------------------------------- lists ----

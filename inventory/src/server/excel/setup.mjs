@@ -12,13 +12,46 @@ function must({ data, error }, what) {
 const encodePath = (p) => p.split("/").filter(Boolean).map(encodeURIComponent).join("/");
 
 /**
+ * Finds the document library (drive) of a SharePoint site.
+ * siteUrl: "https://contoso.sharepoint.com/sites/Stores"; library: display
+ * name of the library (default: the site's default "Documents" library).
+ * Works with the Sites.Selected application permission once the site has
+ * been granted to the app.
+ */
+export async function resolveSharePointDrive(graph, siteUrl, library) {
+  let u;
+  try { u = new URL(siteUrl); } catch { throw new Error(`MS_SHAREPOINT_SITE is not a valid URL: ${siteUrl}`); }
+  if (u.protocol !== "https:" || !/\.sharepoint\.(com|us|cn|de)$/i.test(u.hostname)) {
+    throw new Error("MS_SHAREPOINT_SITE must look like https://<tenant>.sharepoint.com/sites/<site>");
+  }
+  const path = u.pathname.replace(/\/+$/, "");
+  const site = await graph.get(path && path !== "/" ? `/sites/${u.hostname}:${path}` : `/sites/${u.hostname}`);
+  if (!library) {
+    const d = await graph.get(`/sites/${encodeURIComponent(site.id)}/drive`);
+    return { driveId: d.id, siteId: site.id, siteName: site.displayName ?? site.name, library: d.name };
+  }
+  const list = await graph.get(`/sites/${encodeURIComponent(site.id)}/drives?$select=id,name`);
+  const d = (list.value ?? []).find((x) => x.name.toLowerCase() === library.toLowerCase());
+  if (!d) throw new Error(`Library "${library}" not found on ${siteUrl}. Available: ${(list.value ?? []).map((x) => x.name).join(", ") || "none"}`);
+  return { driveId: d.id, siteId: site.id, siteName: site.displayName ?? site.name, library: d.name };
+}
+
+/** Drive for app-only mode: MS_DRIVE_ID, or the SharePoint site's library. */
+export async function appDriveId(graph) {
+  if (process.env.MS_DRIVE_ID) return process.env.MS_DRIVE_ID;
+  if (process.env.MS_SHAREPOINT_SITE) return (await resolveSharePointDrive(graph, process.env.MS_SHAREPOINT_SITE, process.env.MS_SHAREPOINT_LIBRARY)).driveId;
+  throw new Error("Set MS_SHAREPOINT_SITE (recommended) or MS_DRIVE_ID for app-only Microsoft access.");
+}
+
+/**
  * Generates the template and uploads it (never overwrites: Graph renames on conflict).
- * @param {{ db: any, graph: import('./graph.mjs').GraphClient, path?: string, driveId?: string | null, companyName?: string, account?: string | null, authMode?: string }} o
+ * @param {{ db: any, graph: import('./graph.mjs').GraphClient, path?: string, driveId?: string | null, siteUrl?: string | null, inbox?: boolean, companyName?: string, account?: string | null, authMode?: string }} o
  */
 export async function createWorkbook(o) {
   const lists = must(await o.db.rpc("excel_lists"), "lists");
-  const buf = await buildTemplate({ companyName: o.companyName, lists });
-  const path = encodePath(o.path || "Inventory/Inventory Sync.xlsx");
+  const conn = must(await o.db.from("excel_connection").select("inbox_enabled").eq("id", 1).single(), "connection");
+  const buf = await buildTemplate({ companyName: o.companyName, lists, inbox: o.inbox ?? conn.inbox_enabled });
+  const path = encodePath(o.path || "Inventory/Inventory Report.xlsx");
   const base = o.driveId ? `/drives/${encodeURIComponent(o.driveId)}` : "/me/drive";
   const item = await o.graph.request("PUT", `${base}/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`, { raw: buf, contentType: XLSX });
   must(await o.db.from("excel_connection").update({
@@ -34,6 +67,10 @@ export async function createWorkbook(o) {
     consecutive_failures: 0,
     next_attempt_at: null,
     last_full_check_at: null,
+    history_cursor: 0,
+    history_rows: 0,
+    report_hashes: {},
+    site_url: o.siteUrl ?? null,
     subscription_id: null,
     subscription_expires_at: null,
     updated_at: new Date().toISOString(),

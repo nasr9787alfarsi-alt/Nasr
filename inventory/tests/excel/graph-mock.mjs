@@ -6,7 +6,8 @@
  * failure injection, simultaneous edits and disconnections.
  *
  * Emulated: file upload (xlsx parsed with exceljs, tables included),
- * workbook sessions, table range reads, worksheet range PATCH (values /
+ * SharePoint site / library lookup, workbook sessions, table range, header
+ * row and column reads, worksheet range PATCH (values /
  * formulas), range clear / delete (shift up), table rows/add, subscriptions.
  * Control API under /__mock/* simulates people typing in Excel.
  */
@@ -227,6 +228,7 @@ export function startGraphMock(port = 0) {
       const auth = req.headers.authorization ?? "";
       if (!auth.startsWith("Bearer ") || auth === "Bearer ") return gerr(res, 401, "InvalidAuthenticationToken", "Access token is empty.");
       if (auth === "Bearer expired") return gerr(res, 401, "InvalidAuthenticationToken", "Lifetime validation failed, the token is expired.");
+      if (auth === "Bearer invalid-token") return gerr(res, 401, "InvalidAuthenticationToken", "IDX14100: JWT is not well formed.");
       const f = takeFailure(req.method, path);
       if (f) {
         if (f.afterApply) { /* fall through, fail after doing the work */ } else {
@@ -253,6 +255,18 @@ export function startGraphMock(port = 0) {
         return reply(201, { id, name, webUrl: `https://mock.sharepoint.test/${encodeURIComponent(m[2])}`, parentReference: { driveId: m[1] ?? "mock-drive" } });
       }
 
+      // SharePoint site → document libraries (Sites.Selected flow)
+      m = /^\/sites\/([^/:]+):(\/.*)$/.exec(path);
+      if (m && req.method === "GET") {
+        if (!m[1].endsWith(".sharepoint.com")) return gerr(res, 404, "itemNotFound", "Site not found");
+        return reply(200, { id: `${m[1]},site-guid,web-guid`, name: m[2].split("/").at(-1), displayName: m[2].split("/").at(-1) });
+      }
+      m = /^\/sites\/([^/]+)\/(drive|drives)$/.exec(path);
+      if (m && req.method === "GET") {
+        const lib = { id: "mock-drive-docs", name: "Documents", driveType: "documentLibrary" };
+        return reply(200, m[2] === "drive" ? lib : { value: [lib, { id: "mock-drive-stores", name: "Stores Reports", driveType: "documentLibrary" }] });
+      }
+
       if (path.startsWith("/subscriptions")) {
         if (req.method === "POST") { const b = json(); return reply(201, { id: "sub-" + crypto.randomUUID().slice(0, 8), resource: b.resource, expirationDateTime: b.expirationDateTime }); }
         if (req.method === "PATCH") return reply(200, { id: path.split("/")[2], expirationDateTime: json().expirationDateTime });
@@ -275,6 +289,23 @@ export function startGraphMock(port = 0) {
         if (!t) return gerr(res, 404, "ItemNotFound", `Table ${m[1]} not found`);
         const addr = `${quoteSheet(t.sheet)}!${colLetter(t.startCol)}${t.startRow}:${colLetter(t.startCol + t.width - 1)}${t.startRow + t.rows}`;
         return reply(200, { address: addr, values: tableValues(book, t) });
+      }
+      m = /^tables\/([^/]+)\/headerRowRange$/.exec(rest);
+      if (m && req.method === "GET") {
+        const t = book.tables.get(m[1]);
+        if (!t) return gerr(res, 404, "ItemNotFound", `Table ${m[1]} not found`);
+        const addr = `${quoteSheet(t.sheet)}!${colLetter(t.startCol)}${t.startRow}:${colLetter(t.startCol + t.width - 1)}${t.startRow}`;
+        return reply(200, { address: addr, values: [tableValues(book, t)[0]] });
+      }
+      m = /^tables\/([^/]+)\/columns\/([^/]+)\/range$/.exec(rest);
+      if (m && req.method === "GET") {
+        const t = book.tables.get(m[1]);
+        if (!t) return gerr(res, 404, "ItemNotFound", `Table ${m[1]} not found`);
+        const v = tableValues(book, t);
+        const ci = v[0].indexOf(m[2]);
+        if (ci < 0) return gerr(res, 404, "ItemNotFound", `Column ${m[2]} not found`);
+        const L = colLetter(t.startCol + ci);
+        return reply(200, { address: `${quoteSheet(t.sheet)}!${L}${t.startRow}:${L}${t.startRow + t.rows}`, values: v.map((r) => [r[ci]]) });
       }
       m = /^tables\/([^/]+)\/rows\/add$/.exec(rest);
       if (m && req.method === "POST") {

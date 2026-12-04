@@ -180,7 +180,7 @@ try {
   await dp.screenshot({ path: `${SHOTS}/16-recommendations.png` });
   await dp.goto(`${APP}/excel`);
   await dp.getByText("No workbook connected").waitFor({ timeout: 10000 });
-  ok(await dp.getByRole("button", { name: "Create sync workbook" }).isVisible(), "Excel page shows setup when no workbook is connected");
+  ok(await dp.getByRole("button", { name: "Create report workbook" }).isVisible(), "Excel page shows setup when no workbook is connected");
   await dp.screenshot({ path: `${SHOTS}/17-excel.png` });
   await dp.goto(`${APP}/backups`); await dp.getByText(/No backups yet|Back up now/).first().waitFor();
   ok(true, "backups page renders");

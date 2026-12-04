@@ -260,6 +260,7 @@ export interface ExcelStatus {
   subscription_expires_at: string | null;
   settle_seconds: number;
   allow_threshold_edits: boolean;
+  inbox_enabled: boolean;
   default_user_id: string | null;
   syncing: boolean;
   last_run_at: string | null;
@@ -271,6 +272,8 @@ export interface ExcelStatus {
   pending: number;
   awaiting_writeback: number;
   products_to_push: number;
+  history_rows: number;
+  history_behind: number;
   applied_24h: number;
   rejected_24h: number;
   open_issues: number;

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Long-running Excel sync worker (alternative to per-minute cron on hosts
 // without it). Runs a cycle every EXCEL_POLL_SECONDS (default 15) and
-// immediately whenever the app asks for one (excel_connection.sync_requested_at).
+// immediately whenever the app asks for one (excel_connection.sync_requested_at,
+// set automatically by every stock movement). Idle cycles cost one database
+// query and no Microsoft Graph call.
 // Safe to run several copies: cycles are serialized by the database lease.
 //
 //   node --env-file=.env.local scripts/excel-worker.mjs
@@ -28,8 +30,9 @@ while (!stopping) {
       const r = await syncOnce(requested ? "nudge" : "poll", { log });
       if (r.ok) {
         const s = r.stats;
-        if (s.applied || s.rejected || s.pushed || s.products_created || s.thresholds_applied || s.reverted) {
-          log(`sync ok: applied ${s.applied}, rejected ${s.rejected}, new products ${s.products_created}, pushed ${s.pushed} rows (${s.duration_ms} ms, ${s.graph_requests} Graph calls)`);
+        if (!r.idle && (s.history_appended || s.history_repaired || s.pushed || s.added_rows || s.reports_written || s.applied || s.rejected || s.reverted)) {
+          log(`sync ok: ${s.history_appended} new movements${s.history_repaired ? `, ${s.history_repaired} history rows repaired` : ""}, ${s.pushed + s.added_rows} items, ${s.reports_written} report tables` +
+            `${s.applied || s.rejected ? `, Excel input ${s.applied} applied / ${s.rejected} rejected` : ""} (${s.duration_ms} ms, ${s.graph_requests} Graph calls)`);
         }
       } else if (r.skipped && r.skipped !== "busy" && r.skipped !== "not_configured") log(`skipped: ${r.skipped}`);
       else if (r.ok === false) log(`sync failed: ${r.error}`);

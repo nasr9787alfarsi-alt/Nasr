@@ -8,6 +8,7 @@ import {
   AlertTriangle, CheckCircle2, Download, ExternalLink, FileSpreadsheet, Link2, Link2Off, RefreshCw, RotateCcw, Wrench, XCircle,
 } from "lucide-react";
 import { RequirePermission } from "@/components/AppShell";
+import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, PageHeader, PageLoader, Select, Sheet } from "@/components/ui";
 import { api } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase/client";
@@ -38,9 +39,9 @@ function ExcelInner() {
   const qc = useQueryClient();
   const params = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
-  const [tab, setTab] = useState<"rejected" | "issues" | "recent" | "runs">("rejected");
+  const [tab, setTab] = useState<"rejected" | "issues" | "recent" | "runs">("issues");
   const [setupOpen, setSetupOpen] = useState(false);
-  const [path, setPath] = useState("Inventory/Inventory Sync.xlsx");
+  const [path, setPath] = useState("Inventory/Inventory Report.xlsx");
 
   useEffect(() => {
     if (params.get("connected")) toast.success("Microsoft account connected.");
@@ -60,7 +61,7 @@ function ExcelInner() {
     const r = await api<{ ok?: boolean; skipped?: string; error?: string; stats?: Record<string, number> }>("/api/excel/sync", { method: "POST" });
     if (r.skipped === "busy") toast.info("A sync is already running — it will pick up your changes.");
     else if (r.skipped) toast.info(`Sync skipped: ${r.skipped}`);
-    else if (r.ok) toast.success(`Synced: ${r.stats?.applied ?? 0} applied, ${r.stats?.rejected ?? 0} rejected, ${r.stats?.pushed ?? 0} rows updated in Excel.`);
+    else if (r.ok) toast.success(`Synced: ${r.stats?.history_appended ?? 0} new movements and ${r.stats?.pushed ?? 0} items updated in Excel.`);
   });
 
   if (status.isLoading) return <PageLoader />;
@@ -70,7 +71,7 @@ function ExcelInner() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Excel sync" subtitle="Two-way sync with a Microsoft Excel workbook in OneDrive / SharePoint. The database stays the source of truth."
+      <PageHeader title="Excel workbook" subtitle="Read-only report workbook in SharePoint / OneDrive, updated automatically from the app. Stock is changed only in the app; the database is the source of truth."
         actions={s.connected && <Button onClick={syncNow} loading={busy === "sync"} icon={<RefreshCw className="size-4" />}>Sync now</Button>} />
 
       {/* Status */}
@@ -100,17 +101,21 @@ function ExcelInner() {
               <div className="mt-3 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 <XCircle className="mt-0.5 size-4 shrink-0" />
                 <div><b>Sync failing</b> ({s.consecutive_failures}× since {fmtDateTime(s.last_error_at!)}): {s.last_error}
-                  <div className="mt-1 text-xs text-red-700">Pending changes are kept on both sides and will be applied automatically once the problem is fixed.</div></div>
+                  <div className="mt-1 text-xs text-red-700">Nothing is lost: the app keeps working, and the workbook catches up automatically (history, quantities, reports) once the problem is fixed.</div></div>
               </div>
             )}
           </div>
         </div>
         {s.connected && (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Mini label="Applied (24 h)" value={s.applied_24h} />
-            <Mini label="Rejected (24 h)" value={s.rejected_24h} tone={s.rejected_24h ? "red" : undefined} />
-            <Mini label="Waiting to write to Excel" value={s.awaiting_writeback + s.products_to_push} tone={s.awaiting_writeback + s.products_to_push ? "amber" : undefined} />
+            <Mini label="Movements in Excel history" value={s.history_rows} />
+            <Mini label="Movements not yet in Excel" value={s.history_behind} tone={s.history_behind ? "amber" : undefined} />
+            <Mini label="Items waiting to update" value={s.products_to_push + s.awaiting_writeback} tone={s.products_to_push + s.awaiting_writeback ? "amber" : undefined} />
             <Mini label="Open issues" value={s.open_issues} tone={s.open_issues ? "amber" : undefined} />
+            {s.inbox_enabled && <>
+              <Mini label="Excel rows applied (24 h)" value={s.applied_24h} />
+              <Mini label="Excel rows rejected (24 h)" value={s.rejected_24h} tone={s.rejected_24h ? "red" : undefined} />
+            </>}
           </div>
         )}
       </Card>
@@ -128,14 +133,14 @@ function ExcelInner() {
           )}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant={s.connected ? "secondary" : "primary"} icon={<FileSpreadsheet className="size-4" />} onClick={() => setSetupOpen(true)}>
-              {s.connected ? "Create a new workbook" : "Create sync workbook"}
+              {s.connected ? "Create a new workbook" : "Create report workbook"}
             </Button>
             <Button size="sm" variant="secondary" icon={<Download className="size-4" />} onClick={() => act("tpl", async () => {
               const { data } = await sb().auth.getSession();
               const res = await fetch("/api/excel/template", { headers: { Authorization: `Bearer ${data.session?.access_token}` } });
               if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Download failed");
               const url = URL.createObjectURL(await res.blob());
-              const a = document.createElement("a"); a.href = url; a.download = "Inventory Sync Template.xlsx"; a.click(); URL.revokeObjectURL(url);
+              const a = document.createElement("a"); a.href = url; a.download = "Inventory Report Template.xlsx"; a.click(); URL.revokeObjectURL(url);
             })} loading={busy === "tpl"}>Download template</Button>
             {s.connected && (
               <>
@@ -156,7 +161,8 @@ function ExcelInner() {
       {s.connected && (
         <Card padded={false}>
           <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 pt-3">
-            {([["rejected", `Rejected rows`], ["issues", `Issues (${s.open_issues})`], ["recent", "Recent rows"], ["runs", "Sync log"]] as const).map(([k, l]) => (
+            {(s.inbox_enabled ? [["rejected", `Rejected rows`], ["issues", `Issues (${s.open_issues})`], ["recent", "Recent rows"], ["runs", "Sync log"]] as const
+              : [["issues", `Issues (${s.open_issues})`], ["runs", "Sync log"]] as const).map(([k, l]) => (
               <button key={k} onClick={() => setTab(k)} className={clsx("whitespace-nowrap rounded-t-lg px-3 py-2 text-sm font-semibold", tab === k ? "border-b-2 border-brand-600 text-brand-700" : "text-slate-500")}>{l}</button>
             ))}
           </div>
@@ -167,14 +173,15 @@ function ExcelInner() {
         </Card>
       )}
 
-      <Sheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Create sync workbook"
+      <Sheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Create report workbook"
         footer={<Button block loading={busy === "setup"} onClick={() => act("setup", async () => {
           const r = await api<{ item: { name: string } }>("/api/excel/setup", { method: "POST", json: { path } });
           toast.success(`Created ${r.item.name} and filled it with your inventory.`); setSetupOpen(false);
         })}>Create workbook</Button>}>
         <div className="space-y-3 text-sm">
-          <p>A new workbook is created in {s.auth_mode === "app" ? "the configured drive" : "your OneDrive"} with the Dashboard, Inventory, Stock Transactions, New Products and Help sheets, and filled with the current inventory.</p>
-          {s.connected && <p className="rounded-xl bg-amber-50 p-3 text-amber-800">The current workbook stops syncing (it is not deleted). Rows already processed are never applied twice.</p>}
+          <p>A new workbook is created in {s.auth_mode === "app" ? "the configured SharePoint library" : "your OneDrive"} with the Dashboard, Inventory, Stock by Store, Low &amp; Out of Stock, Transaction History and Help sheets, and filled from the database.</p>
+          <p className="rounded-xl bg-slate-50 p-3 text-slate-700">Share it with technicians as <b>view only</b> in SharePoint. All stock changes are made in the app.</p>
+          {s.connected && <p className="rounded-xl bg-amber-50 p-3 text-amber-800">The current workbook stops updating (it is not deleted). The new one receives the complete history.</p>}
           <Field label="File path" hint="Folder/Name.xlsx — an existing file with that name is kept; a numbered copy is created."><Input value={path} onChange={(e) => setPath(e.target.value)} /></Field>
         </div>
       </Sheet>
@@ -193,6 +200,7 @@ function Mini({ label, value, tone }: { label: string; value: number; tone?: "re
 
 function SettingsCard({ s, onSaved }: { s: ExcelStatus; onSaved: () => void }) {
   const { data: profiles } = useProfiles();
+  const { can } = useAuth();
   const [v, setV] = useState({ enabled: s.enabled, settle_seconds: s.settle_seconds, allow_threshold_edits: s.allow_threshold_edits, default_user_id: s.default_user_id ?? "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => setV({ enabled: s.enabled, settle_seconds: s.settle_seconds, allow_threshold_edits: s.allow_threshold_edits, default_user_id: s.default_user_id ?? "" }),
@@ -204,28 +212,45 @@ function SettingsCard({ s, onSaved }: { s: ExcelStatus; onSaved: () => void }) {
     if (error) return toast.error(errorMessage(error));
     toast.success("Excel settings saved"); onSaved();
   }
+  async function setInbox(on: boolean) {
+    if (on && !confirm("Turn on Excel input? People with edit access to the workbook could then submit stock changes from Excel (after you also grant “Submit Excel transactions”). Recommended: keep it off — all stock changes in the app.")) return;
+    const { error } = await sb().rpc("excel_set_inbox", { p_enabled: on });
+    if (error) return toast.error(errorMessage(error));
+    toast.success(on ? "Excel input turned on — create a new workbook to get the input sheets." : "Excel input turned off"); onSaved();
+  }
   return (
-    <Card title="Sync settings">
+    <Card title="Settings">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 sm:col-span-2">
           <input type="checkbox" className="mt-1" checked={v.enabled} onChange={(e) => setV({ ...v, enabled: e.target.checked })} />
-          <span><b className="text-sm">Sync enabled</b><span className="block text-xs text-slate-500">Pause to stop reading and writing the workbook. Rows typed while paused are processed when you resume.</span></span>
+          <span><b className="text-sm">Updates enabled</b><span className="block text-xs text-slate-500">Pause to stop writing to the workbook. Everything missed is caught up when you resume.</span></span>
         </label>
-        <Field label="Wait before processing a new row (seconds)" hint="Gives people time to finish typing a row before it is applied.">
-          <Input type="number" min={0} max={600} value={v.settle_seconds} onChange={(e) => setV({ ...v, settle_seconds: Number(e.target.value) })} />
-        </Field>
-        <Field label="Run Excel rows as (when “Submitted By” is empty)" hint="Rows are applied with this user's permissions. Leave empty to require a valid Submitted By e-mail.">
-          <Select value={v.default_user_id} onChange={(e) => setV({ ...v, default_user_id: e.target.value })}>
-            <option value="">— require Submitted By —</option>
-            {profiles?.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name || p.email} ({p.role})</option>)}
-          </Select>
-        </Field>
         <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 sm:col-span-2">
           <input type="checkbox" className="mt-1" checked={v.allow_threshold_edits} onChange={(e) => setV({ ...v, allow_threshold_edits: e.target.checked })} />
-          <span><b className="text-sm">Allow editing Minimum / Critical levels in Excel</b><span className="block text-xs text-slate-500">Quantities can never be edited in the Inventory sheet — use Stock Transactions.</span></span>
+          <span><b className="text-sm">Allow editing Minimum / Critical levels in Excel</b><span className="block text-xs text-slate-500">Quantities can never be edited in Excel; typed quantities are restored from the database.</span></span>
         </label>
+        {s.inbox_enabled && <>
+          <Field label="Wait before processing a new row (seconds)" hint="Gives people time to finish typing a row before it is applied.">
+            <Input type="number" min={0} max={600} value={v.settle_seconds} onChange={(e) => setV({ ...v, settle_seconds: Number(e.target.value) })} />
+          </Field>
+          <Field label="Run Excel rows as (when “Submitted By” is empty)" hint="Rows are applied with this user's permissions. Leave empty to require a valid Submitted By e-mail.">
+            <Select value={v.default_user_id} onChange={(e) => setV({ ...v, default_user_id: e.target.value })}>
+              <option value="">— require Submitted By —</option>
+              {profiles?.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name || p.email} ({p.role})</option>)}
+            </Select>
+          </Field>
+        </>}
       </div>
-      <Button className="mt-4" loading={busy} onClick={save}>Save sync settings</Button>
+      <Button className="mt-4" loading={busy} onClick={save}>Save settings</Button>
+      {can("admin") && (
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 text-sm">
+          <div className="min-w-0 flex-1">
+            <b>Excel input</b> <Badge color={s.inbox_enabled ? "amber" : "slate"}>{s.inbox_enabled ? "On" : "Off (recommended)"}</Badge>
+            <div className="text-xs text-slate-500">Off: stock is changed only in the app; the workbook is a report. Admins only.</div>
+          </div>
+          <Button size="sm" variant="secondary" onClick={() => setInbox(!s.inbox_enabled)}>{s.inbox_enabled ? "Turn off" : "Turn on"}</Button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -306,7 +331,7 @@ function RunList() {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
-          <tr><th className="px-4 py-2">Started</th><th className="px-2 py-2">Trigger</th><th className="px-2 py-2">Result</th><th className="px-2 py-2 text-right">Applied</th><th className="px-2 py-2 text-right">Rejected</th><th className="px-2 py-2 text-right">Rows written</th><th className="px-4 py-2 text-right">Time</th></tr>
+          <tr><th className="px-4 py-2">Started</th><th className="px-2 py-2">Trigger</th><th className="px-2 py-2">Result</th><th className="px-2 py-2 text-right">New movements</th><th className="px-2 py-2 text-right">Repaired</th><th className="px-2 py-2 text-right">Rows written</th><th className="px-4 py-2 text-right">Time</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {q.data.map((r) => (
@@ -314,9 +339,9 @@ function RunList() {
               <td className="whitespace-nowrap px-4 py-2">{fmtDateTime(r.started_at)}</td>
               <td className="px-2 py-2">{r.trigger}</td>
               <td className="px-2 py-2">{r.ok === null ? <Badge color="blue">running</Badge> : r.ok ? <Badge color="green">ok</Badge> : <span title={r.error ?? ""}><Badge color="red">failed</Badge></span>}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{r.stats?.applied ?? "–"}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{r.stats?.rejected ?? "–"}</td>
-              <td className="px-2 py-2 text-right tabular-nums">{r.stats ? (r.stats.pushed ?? 0) + (r.stats.status_written ?? 0) : "–"}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{r.stats?.history_appended ?? "–"}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{r.stats?.history_repaired ?? "–"}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{r.stats ? (r.stats.pushed ?? 0) + (r.stats.added_rows ?? 0) + (r.stats.reports_written ?? 0) + (r.stats.status_written ?? 0) : "–"}</td>
               <td className="px-4 py-2 text-right tabular-nums">{r.stats?.duration_ms != null ? `${(r.stats.duration_ms / 1000).toFixed(1)} s` : "–"}</td>
             </tr>
           ))}

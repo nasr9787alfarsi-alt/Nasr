@@ -1,11 +1,14 @@
-// Generates the Excel workbook the sync connects to (tables, formulas,
-// conditional formatting, data validation, dropdown lists, help sheet).
+// Generates the Excel workbook the sync connects to: a read-only REPORTING
+// workbook (dashboard, inventory, stock by store, low & out of stock,
+// transaction history). The legacy input sheets (Stock Transactions, New
+// Products, Lists) are only included when an admin has turned Excel input on.
 // Microsoft Graph cannot create conditional formatting or data validation,
 // so they are baked into this template, which is uploaded to OneDrive /
 // SharePoint once during setup.
 import ExcelJS from "exceljs";
 import {
   SHEETS, TABLES, INV, INV_COLUMNS, INV_EDITABLE, TX, TX_COLUMNS, NP, NP_COLUMNS, COLORS, MARK, LIST_ROWS, STATUS_TEXT,
+  SUM, SBS, LOW, HIST, REPORT_COLUMNS,
 } from "./layout.mjs";
 
 const MAX_ROWS = 5000; // rows covered by validation / formatting rules
@@ -42,10 +45,45 @@ function statusRules(ws, range) {
   });
 }
 
+/** Colours a "Stock Status" text column: green / yellow / red / dark red. */
+function stockStatusRules(ws, range) {
+  ws.addConditionalFormatting({
+    ref: range,
+    rules: [
+      { type: "containsText", operator: "containsText", text: STATUS_TEXT.out, style: dxf(COLORS.darkRed, COLORS.darkRedText), priority: 1 },
+      { type: "containsText", operator: "containsText", text: STATUS_TEXT.critical, style: dxf(COLORS.red, COLORS.redText), priority: 2 },
+      { type: "containsText", operator: "containsText", text: STATUS_TEXT.low, style: dxf(COLORS.yellow, COLORS.yellowText), priority: 3 },
+      { type: "containsText", operator: "containsText", text: STATUS_TEXT.healthy, style: dxf(COLORS.green, COLORS.greenText), priority: 4 },
+    ],
+  });
+}
+
+/** A report table that only the app writes to. */
+function reportTable(ws, name, columns, { ref = "A1", widths = {}, text = [], theme = "TableStyleLight1" } = {}) {
+  ws.addTable({
+    name, ref, headerRow: true, totalsRow: false,
+    style: { theme, showRowStripes: true },
+    columns: columns.map((n) => ({ name: n, filterButton: true })),
+    rows: [columns.map(() => null)],
+  });
+  const first = ws.getCell(ref);
+  const r0 = Number(first.row), c0 = Number(first.col);
+  columns.forEach((n, i) => {
+    const c = ws.getCell(r0, c0 + i);
+    c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    c.alignment = { vertical: "middle", wrapText: true };
+    c.fill = fill(COLORS.header);
+    ws.getColumn(c0 + i).width = widths[n] ?? 14;
+    if (text.includes(n)) ws.getColumn(c0 + i).numFmt = "@";
+  });
+  ws.getRow(r0).height = 30;
+  return { r0, c0 };
+}
+
 const listRef = (letter) => `${SHEETS.lists}!$${letter}$2:$${letter}$${LIST_ROWS + 1}`;
 
 /**
- * @param {{ companyName?: string, lists?: { locations?: string[], categories?: string[], units?: string[], suppliers?: string[], users?: string[] } }} opts
+ * @param {{ companyName?: string, inbox?: boolean, lists?: { locations?: string[], categories?: string[], units?: string[], suppliers?: string[], users?: string[] } }} opts
  * @returns {Promise<Buffer>}
  */
 export async function buildTemplate(opts = {}) {
@@ -54,45 +92,42 @@ export async function buildTemplate(opts = {}) {
   wb.created = new Date();
   wb.calcProperties = { fullCalcOnLoad: true };
 
+  const inbox = opts.inbox === true;
   // ---------------------------------------------------------------- Dashboard
   const dash = wb.addWorksheet(SHEETS.dashboard, { properties: { tabColor: { argb: "FF2563EB" } }, views: [{ showGridLines: false }] });
-  dash.getColumn(1).width = 4; dash.getColumn(2).width = 34; dash.getColumn(3).width = 18; dash.getColumn(4).width = 60;
+  dash.getColumn(1).width = 4; dash.getColumn(2).width = 34; dash.getColumn(3).width = 18; dash.getColumn(4).width = 18; dash.getColumn(5).width = 26;
   dash.getCell("B2").value = `${opts.companyName ?? "Inventory"} — Stock Dashboard`;
   dash.getCell("B2").font = { bold: true, size: 18 };
-  dash.getCell("B3").value = "Live view of the inventory app. Supabase is the source of truth; this workbook is kept in sync automatically.";
+  dash.getCell("B3").value = "Report only — updated automatically by the inventory app. Stock is changed in the app (scan → ADD / REMOVE), never in this workbook. Times are Oman time.";
   dash.getCell("B3").font = { italic: true, color: { argb: "FF6B7280" } };
   const kpis = [
     ["Total products", `COUNTA(${TABLES.inventory}[${INV.id}])`, null],
-    ["Total quantity", `SUM(${TABLES.inventory}[${INV.quantity}])`, null],
+    ["Total quantity (all stores)", `SUM(${TABLES.inventory}[${INV.quantity}])`, null],
     ["Healthy", `COUNTIF(${TABLES.inventory}[${INV.status}],"${STATUS_TEXT.healthy}")`, [COLORS.green, COLORS.greenText]],
     ["Low stock", `COUNTIF(${TABLES.inventory}[${INV.status}],"${STATUS_TEXT.low}")`, [COLORS.yellow, COLORS.yellowText]],
     ["Critical stock", `COUNTIF(${TABLES.inventory}[${INV.status}],"${STATUS_TEXT.critical}")`, [COLORS.red, COLORS.redText]],
-    ["Out of stock", `COUNTIF(${TABLES.inventory}[${INV.status}],"${STATUS_TEXT.out}")`, [COLORS.grey, COLORS.greyText]],
-    ["Transactions applied", `COUNTIF(${TABLES.transactions}[${TX.status}],"${MARK.applied}*")`, null],
-    ["Transactions rejected (fix & resubmit)", `COUNTIF(${TABLES.transactions}[${TX.status}],"${MARK.rejected}*")`, null],
-    ["Transactions waiting for sync", `COUNTIFS(${TABLES.transactions}[${TX.code}],"<>",${TABLES.transactions}[${TX.id}],"")`, null],
+    ["Out of stock", `COUNTIF(${TABLES.inventory}[${INV.status}],"${STATUS_TEXT.out}")`, [COLORS.darkRed, COLORS.darkRedText]],
+    ...(inbox ? [
+      ["Excel rows applied", `COUNTIF(${TABLES.transactions}[${TX.status}],"${MARK.applied}*")`, null],
+      ["Excel rows rejected", `COUNTIF(${TABLES.transactions}[${TX.status}],"${MARK.rejected}*")`, null],
+    ] : []),
   ];
   kpis.forEach(([label, formula, colors], i) => {
     const r = 5 + i;
     dash.getCell(`B${r}`).value = label;
-    dash.getCell(`B${r}`).font = { bold: true };
+    dash.getCell(`B${r}`).font = { bold: true, color: colors ? { argb: colors[1] } : undefined };
     const v = dash.getCell(`C${r}`);
     v.value = { formula };
     v.font = { bold: true, size: 14, color: colors ? { argb: colors[1] } : undefined };
     v.alignment = { horizontal: "right" };
     if (colors) { v.fill = fill(colors[0]); dash.getCell(`B${r}`).fill = fill(colors[0]); }
   });
-  dash.getCell("B15").value = "Last change pushed by the app:";
+  dash.getCell("B15").value = "Last updated by the app (Oman time):";
   dash.getCell("C15").value = "—";
-  dash.getCell("B17").value = "How it works";
+  dash.getCell("B17").value = "Stock per store";
   dash.getCell("B17").font = { bold: true, size: 13 };
-  [
-    "• Inventory: read-only mirror of the app. You may edit Minimum / Critical Stock Level (blue headers). Quantities can only change through transactions.",
-    "• Stock Transactions: add a row (ADD or REMOVE). The sync validates it, applies it exactly once and writes the result in Processing Status.",
-    "• New Products: add a row to create a product in the app. It then appears in the Inventory sheet.",
-    "• Colours: green = healthy, yellow = low, red = critical, grey = out of stock.",
-    "• Never edit the grey system columns (Transaction ID, Processing Status, Processed At).",
-  ].forEach((t, i) => { dash.getCell(`B${18 + i}`).value = t; dash.mergeCells(`B${18 + i}:D${18 + i}`); });
+  reportTable(dash, TABLES.storeSummary, REPORT_COLUMNS.storeSummary, { ref: "B18",
+    widths: { [SUM.store]: 34, [SUM.items]: 18, [SUM.quantity]: 18, [SUM.lastMovement]: 26 } });
 
   // ---------------------------------------------------------------- Inventory
   const inv = wb.addWorksheet(SHEETS.inventory, { properties: { tabColor: { argb: "FF16A34A" } }, views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
@@ -104,7 +139,7 @@ export async function buildTemplate(opts = {}) {
   });
   header(inv, INV_COLUMNS, { editable: INV_EDITABLE, system: [INV.id] });
   const widths = { [INV.name]: 34, [INV.barcode]: 17, [INV.partNumber]: 16, [INV.category]: 16, [INV.location]: 30, [INV.quantity]: 11,
-    [INV.minimum]: 11, [INV.critical]: 11, [INV.unit]: 8, [INV.supplier]: 20, [INV.updated]: 18, [INV.status]: 14, [INV.id]: 38 };
+    [INV.minimum]: 11, [INV.critical]: 11, [INV.unit]: 8, [INV.supplier]: 20, [INV.updated]: 18, [INV.status]: 14, [INV.lastAdded]: 44, [INV.lastRemoved]: 44, [INV.id]: 38 };
   INV_COLUMNS.forEach((n, i) => { inv.getColumn(i + 1).width = widths[n] ?? 14; });
   for (const n of [INV.barcode, INV.partNumber, INV.id]) inv.getColumn(INV_COLUMNS.indexOf(n) + 1).numFmt = "@";
   for (const n of [INV.quantity, INV.minimum, INV.critical]) inv.getColumn(INV_COLUMNS.indexOf(n) + 1).numFmt = "0";
@@ -113,7 +148,7 @@ export async function buildTemplate(opts = {}) {
   inv.addConditionalFormatting({
     ref: `A2:${last}${MAX_ROWS}`,
     rules: [
-      { type: "expression", priority: 1, stopIfTrue: true, formulae: [`AND($${id}2<>"",$${q}2<=0)`], style: dxf(COLORS.grey, COLORS.greyText) },
+      { type: "expression", priority: 1, stopIfTrue: true, formulae: [`AND($${id}2<>"",$${q}2<=0)`], style: dxf(COLORS.darkRed, COLORS.darkRedText) },
       { type: "expression", priority: 2, stopIfTrue: true, formulae: [`AND($${id}2<>"",$${cr}2>0,$${q}2<=$${cr}2)`], style: dxf(COLORS.red, COLORS.redText) },
       { type: "expression", priority: 3, stopIfTrue: true, formulae: [`AND($${id}2<>"",$${mn}2>0,$${q}2<=$${mn}2)`], style: dxf(COLORS.yellow, COLORS.yellowText) },
       { type: "expression", priority: 4, stopIfTrue: true, formulae: [`$${id}2<>""`], style: dxf(COLORS.green, COLORS.greenText) },
@@ -126,9 +161,41 @@ export async function buildTemplate(opts = {}) {
       showInputMessage: true, promptTitle: n, prompt: "Editable here. Synced to the app within seconds.",
     });
   }
-  inv.getCell(1, INV_COLUMNS.indexOf(INV.quantity) + 1).note = "Read-only. Change stock with a row in the Stock Transactions sheet.";
+  inv.getCell(1, INV_COLUMNS.indexOf(INV.quantity) + 1).note = "Read-only. Total of all stores. Stock is changed only in the app.";
+  inv.getCell(1, INV_COLUMNS.indexOf(INV.lastAdded) + 1).note = "Who last added stock: name · quantity · store · date and time (Oman).";
+  inv.getCell(1, INV_COLUMNS.indexOf(INV.lastRemoved) + 1).note = "Who last removed stock: name · quantity · store · date and time (Oman).";
   inv.getCell(1, INV_COLUMNS.indexOf(INV.status) + 1).note = "Calculated: Out of Stock ≤ 0, Critical ≤ critical level, Low ≤ minimum level, otherwise Healthy.";
 
+  // ------------------------------------------------------------ Stock by Store
+  const sbs = wb.addWorksheet(SHEETS.storeStock, { properties: { tabColor: { argb: "FF0EA5E9" } }, views: [{ state: "frozen", ySplit: 1 }] });
+  reportTable(sbs, TABLES.storeStock, REPORT_COLUMNS.storeStock, { text: [SBS.barcode, SBS.partNumber],
+    widths: { [SBS.store]: 24, [SBS.name]: 34, [SBS.barcode]: 17, [SBS.partNumber]: 16, [SBS.category]: 16, [SBS.quantity]: 12, [SBS.unit]: 8, [SBS.total]: 12, [SBS.status]: 14 } });
+  { const c = col(REPORT_COLUMNS.storeStock, SBS.status); stockStatusRules(sbs, `${c}2:${c}${MAX_ROWS * 4}`); }
+
+  // -------------------------------------------------------- Low & Out of Stock
+  const low = wb.addWorksheet(SHEETS.lowStock, { properties: { tabColor: { argb: "FFDC2626" } }, views: [{ state: "frozen", ySplit: 1 }] });
+  reportTable(low, TABLES.lowStock, REPORT_COLUMNS.lowStock, { text: [LOW.barcode, LOW.partNumber],
+    widths: { [LOW.status]: 14, [LOW.name]: 34, [LOW.barcode]: 17, [LOW.partNumber]: 16, [LOW.quantity]: 12, [LOW.minimum]: 11, [LOW.critical]: 11,
+      [LOW.unit]: 8, [LOW.stores]: 36, [LOW.lastRemoved]: 44 } });
+  { const c = col(REPORT_COLUMNS.lowStock, LOW.status); stockStatusRules(low, `${c}2:${c}${MAX_ROWS}`); }
+
+  // ------------------------------------------------------- Transaction History
+  const hist = wb.addWorksheet(SHEETS.history, { properties: { tabColor: { argb: "FF475569" } }, views: [{ state: "frozen", ySplit: 1 }] });
+  reportTable(hist, TABLES.history, REPORT_COLUMNS.history, { text: [HIST.barcode, HIST.partNumber, HIST.reference],
+    widths: { [HIST.id]: 11, [HIST.at]: 17, [HIST.type]: 10, [HIST.name]: 30, [HIST.barcode]: 16, [HIST.partNumber]: 14, [HIST.quantity]: 9,
+      [HIST.change]: 9, [HIST.before]: 9, [HIST.after]: 9, [HIST.unit]: 7, [HIST.fromStore]: 18, [HIST.fromLocation]: 28, [HIST.toStore]: 18,
+      [HIST.toLocation]: 28, [HIST.user]: 18, [HIST.reference]: 16, [HIST.notes]: 30, [HIST.source]: 11, [HIST.offline]: 18, [HIST.undoOf]: 12 } });
+  {
+    const c = col(REPORT_COLUMNS.history, HIST.change);
+    hist.addConditionalFormatting({ ref: `${c}2:${c}1048576`, rules: [
+      { type: "cellIs", operator: "greaterThan", formulae: [0], style: dxf(COLORS.green, COLORS.greenText), priority: 1 },
+      { type: "cellIs", operator: "lessThan", formulae: [0], style: dxf(COLORS.red, COLORS.redText), priority: 2 },
+    ] });
+    hist.getCell(1, REPORT_COLUMNS.history.indexOf(HIST.at) + 1).note = "Server time of the movement, shown in Oman time (Asia/Muscat).";
+    hist.getCell(1, REPORT_COLUMNS.history.indexOf(HIST.offline) + 1).note = "Only for actions done offline on a phone: when the technician did it. The official time is Date & Time.";
+  }
+
+  if (inbox) {
   // ------------------------------------------------------- Stock Transactions
   const tx = wb.addWorksheet(SHEETS.transactions, { properties: { tabColor: { argb: "FFF59E0B" } }, views: [{ state: "frozen", ySplit: 1 }] });
   tx.addTable({
@@ -197,30 +264,39 @@ export async function buildTemplate(opts = {}) {
   put(1, L.locations); put(2, L.categories); put(3, L.units ?? ["pcs", "box", "set", "m", "kg", "l", "pack", "roll", "pair"]);
   put(4, ["ADD", "REMOVE"]); put(5, L.suppliers); put(6, L.users);
 
+  }
+
   // --------------------------------------------------------------------- Help
   const help = wb.addWorksheet(SHEETS.help, { views: [{ showGridLines: false }] });
   help.getColumn(1).width = 120;
   [
-    ["Inventory ↔ Excel — how to use this workbook", true],
+    ["Inventory workbook — how to read it", true],
     ["", false],
-    ["ADD or REMOVE stock", true],
-    ["1. Go to the 'Stock Transactions' sheet and type in the first empty row (the table grows automatically).", false],
-    ["2. Fill: Barcode or Part Number, Type (ADD / REMOVE), Quantity, and Submitted By (your app login email). Location, Reference, Notes and Date are optional.", false],
-    ["3. Within seconds the sync validates the row, applies it once and writes ✅ or ❌ with the reason in 'Processing Status'.", false],
-    ["4. A rejected row: correct it, then clear its Transaction ID cell to submit it again. Never copy Transaction IDs.", false],
-    ["5. Editing a row after it was applied does nothing (it is marked ⚠️). Add a new row to correct a mistake (e.g. an ADD to reverse a REMOVE).", false],
+    ["This workbook is a REPORT. The inventory app (database) is the only source of truth and updates it automatically.", false],
+    ["Stock is added or removed ONLY in the app: open the app → scan the barcode → ADD or REMOVE → quantity → confirm.", false],
+    ["The app records who did it, the server time and the store automatically. Changes typed into this workbook are not used.", false],
     ["", false],
-    ["Create products", true],
-    ["Use the 'New Products' sheet. Category, Location, Supplier and Submitted By must match the dropdown lists. Barcodes must be unique.", false],
+    ["Sheets", true],
+    ["Dashboard — totals, number of healthy / low / critical / out-of-stock items, and stock per store.", false],
+    ["Inventory — every item with its total quantity, thresholds, status and who last added / removed it (name · quantity · store · time).", false],
+    ["Stock by Store — quantity of each item in each store.", false],
+    ["Low & Out of Stock — items to reorder, most urgent first, with where stock is still available.", false],
+    ["Transaction History — every stock movement ever made, newest at the bottom. It is append-only and never deleted.", false],
     ["", false],
-    ["Thresholds and colours", true],
-    ["In 'Inventory' you may edit Minimum and Critical Stock Level. Colours and Stock Status update immediately; the app is updated at the next sync.", false],
-    ["Current Quantity and other columns are read-only: direct edits are reverted and reported to the administrator.", false],
+    ["Colours", true],
+    ["Green = healthy · Yellow = low (at or below minimum) · Red = critical (at or below critical level) · Dark red = out of stock.", false],
+    ["All dates and times are Oman time (Asia/Muscat).", false],
     ["", false],
-    ["طريقة الاستخدام (عربي)", true],
-    ["لإضافة أو سحب كمية: اكتب سطرًا جديدًا في ورقة Stock Transactions: الباركود أو رقم القطعة، النوع ADD أو REMOVE، الكمية، وبريدك في التطبيق.", false],
-    ["خلال ثوانٍ يتم التحقق من السطر وتنفيذه مرة واحدة فقط وتظهر النتيجة ✅ أو ❌ مع السبب في عمود Processing Status.", false],
-    ["لا تعدّل عمود الكمية في ورقة Inventory مباشرة؛ يمكن تعديل الحد الأدنى والحد الحرج فقط.", false],
+    ["طريقة القراءة (عربي)", true],
+    ["هذا الملف تقرير فقط ويتم تحديثه تلقائيًا من تطبيق المخزون. قاعدة البيانات هي المصدر الوحيد للبيانات.", false],
+    ["إضافة أو سحب المخزون تتم من التطبيق فقط: افتح التطبيق ← امسح الباركود ← إضافة أو سحب ← الكمية ← تأكيد.", false],
+    ["يسجل التطبيق اسم المستخدم ووقت الخادم والمخزن تلقائيًا. أي تعديل يُكتب في هذا الملف لا يُستخدم.", false],
+    ["الألوان: أخضر = جيد، أصفر = منخفض، أحمر = حرج، أحمر داكن = نفد المخزون. جميع الأوقات بتوقيت عُمان.", false],
+    ...(inbox ? [
+      ["", false],
+      ["Excel input (turned on by an admin)", true],
+      ["The 'Stock Transactions' and 'New Products' sheets are accepted while an admin keeps Excel input turned on. Each row is validated and applied once; the result appears in 'Processing Status'.", false],
+    ] : []),
   ].forEach(([t, bold], i) => {
     const c = help.getCell(i + 1, 1);
     c.value = t; c.font = { bold, size: bold ? 13 : 11 }; c.alignment = { wrapText: true };
