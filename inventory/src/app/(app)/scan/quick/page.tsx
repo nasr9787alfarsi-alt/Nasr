@@ -11,7 +11,8 @@ import { useAuth } from "@/lib/auth";
 import { findByCode, useInvalidateStock } from "@/lib/queries";
 import { runStockOp, stockUndo } from "@/lib/stock";
 import { enqueue } from "@/lib/offline";
-import { newRequestId } from "@/lib/format";
+import { fmtTime, newRequestId } from "@/lib/format";
+import { useActiveStore } from "@/lib/stores";
 import type { AppError } from "@/lib/errors";
 
 interface LogEntry {
@@ -31,6 +32,7 @@ interface LogEntry {
 export default function QuickScanPage() {
   const { profile } = useAuth();
   const invalidate = useInvalidateStock();
+  const { active } = useActiveStore();
   const [mode, setMode] = useState<"remove" | "add">("remove");
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ export default function QuickScanPage() {
         toast.error(`Unknown barcode ${code}`);
         return;
       }
-      const op = { kind: mode, productId: product.id, quantity: qty, requestId } as const;
+      const op = { kind: mode, productId: product.id, quantity: qty, requestId, storeId: active?.id ?? null } as const;
       if (fromCache) {
         await enqueue({ ...op, productName: product.name, queuedAt: new Date().toISOString(), userId: profile!.id });
         push({ id: requestId, at: new Date(), code, name: product.name, kind: mode, qty, status: "queued" });
@@ -77,7 +79,7 @@ export default function QuickScanPage() {
     } finally {
       busyRef.current = false; setBusy(false);
     }
-  }, [mode, qty, profile, invalidate]);
+  }, [mode, qty, profile, invalidate, active?.id]);
 
   async function undo(entry: LogEntry) {
     if (!entry.movementId) return;
@@ -149,7 +151,7 @@ export default function QuickScanPage() {
                 <StatusIcon s={l.status} small />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium" dir="auto">{l.name ?? l.code}</div>
-                  <div className="text-xs text-slate-500">{l.at.toLocaleTimeString()} · {l.kind === "remove" ? "−" : "+"}{l.qty}{l.after !== undefined && ` · now ${l.after}`}{l.status === "undone" && " · undone"}</div>
+                  <div className="text-xs text-slate-500">{fmtTime(l.at.toISOString())} · {l.kind === "remove" ? "−" : "+"}{l.qty}{l.after !== undefined && ` · now ${l.after}`}{l.status === "undone" && " · undone"}</div>
                 </div>
                 {l.status === "ok" && l.movementId && (
                   <button onClick={() => undo(l)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 active:bg-slate-100">

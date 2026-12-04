@@ -62,7 +62,7 @@ export async function syncQueue(currentUserId: string | undefined): Promise<{ sy
         continue;
       }
       try {
-        await runStockOp(op);
+        await runStockOp({ ...op, clientTime: op.queuedAt });
         synced++;
       } catch (e) {
         const err = e as { offline?: boolean; message?: string };

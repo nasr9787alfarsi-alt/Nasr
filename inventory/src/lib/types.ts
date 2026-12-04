@@ -11,6 +11,7 @@ export interface Profile {
   role: Role;
   active: boolean;
   created_at: string;
+  all_stores?: boolean;
 }
 
 export interface Settings {
@@ -95,6 +96,12 @@ export interface Movement {
   product_barcode?: string | null;
   from_location?: string | null;
   to_location?: string | null;
+  from_store_id?: string | null;
+  to_store_id?: string | null;
+  store_name?: string | null;
+  from_store_name?: string | null;
+  to_store_name?: string | null;
+  client_recorded_at?: string | null;
 }
 
 export interface StockLevel {
@@ -104,6 +111,16 @@ export interface StockLevel {
   quantity: number;
   location_label: string;
   location_path: string | null;
+  store_id: string | null;
+  store_name: string | null;
+}
+
+export interface Store { id: string; name: string; code: string | null; can_transact: boolean }
+
+export interface LastActivity {
+  product_id: string;
+  last_added_by: string | null; last_added_qty: number | null; last_added_store: string | null; last_added_at: string | null;
+  last_removed_by: string | null; last_removed_qty: number | null; last_removed_store: string | null; last_removed_at: string | null;
 }
 
 export interface MovementResult extends Movement {

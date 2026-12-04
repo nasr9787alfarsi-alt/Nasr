@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase/client";
+import { useActiveStore } from "@/lib/stores";
+import { Store as StoreIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useNotifications, refreshCatalog, useInvalidateStock } from "@/lib/queries";
 import { getFailed, getQueue, onQueueChange, syncQueue } from "@/lib/offline";
@@ -138,12 +140,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         {/* Top bar */}
         <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur no-print">
-          <div className="flex h-14 items-center gap-3 px-4">
-            <Link href="/" className="flex items-center gap-2 md:hidden">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white"><Boxes className="size-4" /></div>
-              <span className="max-w-[40vw] truncate font-bold">{settings?.company_name ?? "Inventory"}</span>
+          <div className="flex h-14 min-w-0 items-center gap-2 px-4 sm:gap-3">
+            <Link href="/" className="flex min-w-0 shrink items-center gap-2 md:hidden">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white"><Boxes className="size-4" /></div>
+              <span className="min-w-0 truncate font-bold">{settings?.company_name ?? "Inventory"}</span>
             </Link>
             <div className="flex-1" />
+            <StorePicker />
             {(queued > 0 || failed > 0) && (
               <Link href="/alerts" className={clsx("rounded-full px-2.5 py-1 text-xs font-semibold", failed ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800")}>
                 {queued > 0 && `${queued} pending sync`}{queued > 0 && failed > 0 && " · "}{failed > 0 && `${failed} rejected`}
@@ -215,6 +218,24 @@ function BottomLink({ href, label, icon, active, badge }: { href: string; label:
       {icon}{label}
       {!!badge && <span className="absolute right-[22%] top-0 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{badge > 9 ? "9+" : badge}</span>}
     </Link>
+  );
+}
+
+/** The store this phone works in (stock add/remove happen here). */
+function StorePicker() {
+  const { usable, active, setActive, loading } = useActiveStore();
+  if (loading) return null;
+  if (!usable.length) return <span className="truncate rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800" title="Ask an admin to assign your store">No store assigned</span>;
+  return (
+    <label className="flex min-w-0 max-w-[45vw] shrink items-center gap-1 rounded-full bg-slate-100 py-1 pl-2.5 pr-1 text-xs font-semibold text-slate-700">
+      <StoreIcon className="size-4 shrink-0" />
+      {usable.length === 1 ? <span className="truncate pr-1.5">{active?.name}</span> : (
+        <select aria-label="Active store" value={active?.id ?? ""} onChange={(e) => setActive(e.target.value)}
+          className="min-w-0 truncate bg-transparent pr-1 font-semibold outline-none">
+          {usable.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      )}
+    </label>
   );
 }
 

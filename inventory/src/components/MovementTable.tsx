@@ -16,6 +16,14 @@ export function SourceBadge({ m, className }: { m: Movement; className?: string 
   return <Badge color={m.source === "excel" ? "green" : "violet"} className={className}>{m.source === "excel" ? "EXCEL" : "COUNT"}{m.reference ? ` · ${m.reference}` : ""}</Badge>;
 }
 
+/** "Store B · Bin B1" (location labels omit the store name). */
+const place = (store?: string | null, loc?: string | null) => (store && loc && loc !== store ? `${store} · ${loc}` : store ?? loc ?? null);
+
+function OfflineNote({ m }: { m: Movement }) {
+  if (!m.client_recorded_at) return null;
+  return <div className="text-xs text-amber-700">Done offline at {fmtDate(m.client_recorded_at).slice(0, 6)} {fmtTime(m.client_recorded_at)}, synced later</div>;
+}
+
 export function MovementTable({ rows, showProduct = true }: { rows: Movement[]; showProduct?: boolean }) {
   return (
     <>
@@ -27,8 +35,9 @@ export function MovementTable({ rows, showProduct = true }: { rows: Movement[]; 
               <div className="flex items-center gap-2"><MovementBadge type={m.type} />{m.reverses_id && <Badge>UNDO</Badge>}<SourceBadge m={m} /></div>
               {showProduct && <Link href={`/products/${m.product_id}`} className="mt-1 block truncate font-semibold" dir="auto">{m.product_name}</Link>}
               <div className="text-xs text-slate-500">
-                {m.user_name ?? "System"}{(m.from_location || m.to_location) && ` · ${m.from_location ?? ""}${m.from_location && m.to_location ? " → " : ""}${m.to_location ?? ""}`}
+                <b className="font-semibold text-slate-700">{m.user_name ?? "System"}</b>{(m.from_location || m.to_location) && ` · ${place(m.from_store_name, m.from_location) ?? ""}${m.from_location && m.to_location ? " → " : ""}${place(m.to_store_name, m.to_location) ?? ""}`}
               </div>
+              <OfflineNote m={m} />
               {(m.reason || m.notes) && <div className="text-xs text-slate-600" dir="auto">{[m.reason, m.notes].filter(Boolean).join(" — ")}</div>}
             </div>
             <div className="text-right">
@@ -60,9 +69,9 @@ export function MovementTable({ rows, showProduct = true }: { rows: Movement[]; 
                 <td className="py-2 pr-3"><MovementBadge type={m.type} />{m.reverses_id && <Badge className="ml-1">UNDO</Badge>}<SourceBadge m={m} className="ml-1" /></td>
                 <td className={clsx("py-2 pr-3 text-right font-bold tabular", m.delta > 0 ? "text-emerald-600" : m.delta < 0 ? "text-red-600" : "text-violet-600")}>{signedQty(m.type, m.quantity, m.delta)}</td>
                 <td className="whitespace-nowrap py-2 pr-3 text-right tabular text-slate-500">{m.stock_before} → {m.stock_after}</td>
-                <td className="py-2 pr-3 text-slate-600">{m.from_location ?? "—"}</td>
-                <td className="py-2 pr-3 text-slate-600">{m.to_location ?? "—"}</td>
-                <td className="py-2 pr-3">{m.user_name ?? "System"}</td>
+                <td className="py-2 pr-3 text-slate-600">{place(m.from_store_name, m.from_location) ?? "—"}</td>
+                <td className="py-2 pr-3 text-slate-600">{place(m.to_store_name, m.to_location) ?? "—"}</td>
+                <td className="py-2 pr-3">{m.user_name ?? "System"}<OfflineNote m={m} /></td>
                 <td className="py-2 text-slate-600" dir="auto">{[m.reason, m.notes].filter(Boolean).join(" — ") || ""}</td>
               </tr>
             ))}

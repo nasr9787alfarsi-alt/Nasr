@@ -1,5 +1,6 @@
 "use client";
 /** CSV / Excel / PDF(print) export helpers. */
+import { fmtDateTime } from "./format";
 export interface ExportColumn<T> { header: string; value: (row: T) => string | number | boolean | null | undefined; width?: number }
 
 function download(blob: Blob, fileName: string) {
@@ -54,7 +55,7 @@ export function printReport<T>(title: string, columns: ExportColumn<T>[], rows: 
   th{background:#f1f5f9;font-size:11px;text-transform:uppercase;letter-spacing:.03em} tr{page-break-inside:avoid}
   @page{margin:14mm}
 </style></head><body>
-<h1>${html(title)}</h1><div class="sub">${html(subtitle)} · Generated ${html(new Date().toLocaleString())}</div>
+<h1>${html(title)}</h1><div class="sub">${html(subtitle)} · Generated ${html(fmtDateTime(new Date().toISOString()))} (Oman time)</div>
 ${summary.length ? `<div class="sum">${summary.map(([k, v]) => `<div>${html(k)}<b>${html(v)}</b></div>`).join("")}</div>` : ""}
 <table><thead><tr>${columns.map((c) => `<th>${html(c.header)}</th>`).join("")}</tr></thead>
 <tbody>${rows.map((r) => `<tr>${columns.map((c) => `<td dir="auto">${html(c.value(r))}</td>`).join("")}</tr>`).join("")}</tbody></table>

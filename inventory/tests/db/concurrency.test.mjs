@@ -18,7 +18,9 @@ async function client(userId) {
 
 const admin = await client(ADMIN);
 const { rows } = await admin.query(
-  `select (product_create(jsonb_build_object('name','Battery AA','barcode','96385074','barcode_format','ean_8','minimum_stock',5), 40) -> 'product' ->> 'id') as id`);
+  `select (product_create(jsonb_build_object('name','Battery AA','barcode','96385074','barcode_format','ean_8','minimum_stock',5,
+     'location_id', (select id from locations where name = 'Main Warehouse' and parent_id is null)), 40) -> 'product' ->> 'id') as id`);
+// The employee is restricted to Main Warehouse by stores.sql: the race below runs with store checks on.
 const productId = rows[0].id;
 const stock = async () => (await admin.query("select current_stock from products where id=$1", [productId])).rows[0].current_stock;
 

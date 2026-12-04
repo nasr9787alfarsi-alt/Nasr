@@ -59,6 +59,7 @@ select test.ok((select role = 'employee' and not active from profiles where emai
 select set_config('request.jwt.claim.sub', :admin, false); set role authenticated;
 update profiles set role = 'manager', active = true where id = :manager;
 update profiles set active = true where id = :employee;
+select set_user_stores(:manager, true, null), set_user_stores(:employee, true, null);  -- pre-store-access behaviour; restrictions are tested in stores.sql
 select test.ok((select role from profiles where id = :manager) = 'manager', 'admin can promote to manager');
 select test.fails($$update profiles set role = 'employee' where id = '00000000-0000-0000-0000-00000000000a'$$, 'LAST_ADMIN', 'last admin cannot be demoted');
 reset role;

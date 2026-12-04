@@ -10,7 +10,7 @@ import { Card, EmptyState, PageHeader, PageLoader, Stat, StatusBadge } from "@/c
 import { useAuth } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/client";
 import { toAppError } from "@/lib/errors";
-import { MOVEMENT_LABEL, STATUS_LABEL, fmtDate, fmtInt, fmtMoney, fmtTime } from "@/lib/format";
+import { MOVEMENT_LABEL, STATUS_LABEL, fmtDate, fmtInt, fmtMoney, fmtTime, zonedDayStartISO } from "@/lib/format";
 import { fetchAllMovements, searchAllProducts, useDashboard, useMovements } from "@/lib/queries";
 import type { Movement, Product } from "@/lib/types";
 
@@ -105,7 +105,7 @@ function LowStockReport() {
 function MovementReport() {
   const { settings } = useAuth();
   const [days, setDays] = useState(7);
-  const from = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1)); return d.toISOString(); }, [days]);
+  const from = useMemo(() => zonedDayStartISO(days - 1), [days]);
   const { data, isLoading } = useMovements({ from, limit: 100 });
   return (
     <Card title="Movement report" actions={<>
@@ -137,7 +137,7 @@ interface TopRow { product_id: string; name: string; sku: string | null; barcode
 function ActivityReport() {
   const { settings } = useAuth();
   const [days, setDays] = useState<1 | 7 | 30>(7);
-  const since = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (days - 1)); return d.toISOString(); }, [days]);
+  const since = useMemo(() => zonedDayStartISO(days - 1), [days]);
   const { data = [], isLoading } = useQuery({
     queryKey: ["reports", "top", since],
     queryFn: async () => {

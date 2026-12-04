@@ -142,6 +142,7 @@ export function useProfiles() {
 // ----------------------------------------------------------- movements -----
 export interface MovementFilters {
   productId?: string; type?: string | null; from?: string | null; to?: string | null; userId?: string | null; source?: string | null;
+  storeId?: string | null;
   q?: string; limit?: number; offset?: number;
 }
 export async function fetchMovements(f: MovementFilters): Promise<{ rows: Movement[]; count: number }> {
@@ -150,6 +151,7 @@ export async function fetchMovements(f: MovementFilters): Promise<{ rows: Moveme
   if (f.type) q = q.eq("type", f.type);
   if (f.userId) q = q.eq("user_id", f.userId);
   if (f.source) q = q.eq("source", f.source);
+  if (f.storeId) q = q.or(`from_store_id.eq.${f.storeId},to_store_id.eq.${f.storeId}`);
   if (f.from) q = q.gte("created_at", f.from);
   if (f.to) q = q.lt("created_at", f.to);
   if (f.q) {

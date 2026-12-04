@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { ArrowRight, CheckCircle2, CloudOff } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { newRequestId } from "@/lib/format";
-import { useInvalidateStock, useStockLevels } from "@/lib/queries";
+import { useInvalidateStock, useLocations, useStockLevels } from "@/lib/queries";
+import { useActiveStore } from "@/lib/stores";
 import { stockAdd, stockAdjust, stockRemove, stockTransfer } from "@/lib/stock";
 import { enqueue } from "@/lib/offline";
 import type { AppError } from "@/lib/errors";
@@ -36,7 +37,23 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
   // One request id per opened dialog: double taps / retries are idempotent.
   const [requestId, setRequestId] = useState(newRequestId);
 
-  const withStock = useMemo(() => levels.filter((l) => l.quantity > 0), [levels]);
+  const { active, usable, setActive } = useActiveStore();
+  const { data: allLocations = [] } = useLocations();
+  const usableStoreIds = useMemo(() => new Set(usable.map((s) => s.id)), [usable]);
+  // Only locations in stores the user may change are offered (the database enforces it too).
+  const usableLocIds = useMemo(() => allLocations.filter((l) => usableStoreIds.has(l.root_id)).map((l) => l.id), [allLocations, usableStoreIds]);
+  const storeLocIds = useMemo(() => allLocations.filter((l) => l.root_id === active?.id).map((l) => l.id), [allLocations, active?.id]);
+  const withStock = useMemo(() => levels.filter((l) => l.quantity > 0 && (!l.location_id || usableLocIds.includes(l.location_id))), [levels, usableLocIds]);
+  const storeLevels = useMemo(() => levels.filter((l) => active && l.store_id === active.id), [levels, active]);
+  const storeWithStock = useMemo(() => storeLevels.filter((l) => l.quantity > 0)
+    .sort((a, b) => Number(b.location_id === product.location_id) - Number(a.location_id === product.location_id) || b.quantity - a.quantity), [storeLevels, product.location_id]);
+  const storeQty = storeLevels.reduce((n, l) => n + l.quantity, 0);
+  const otherStores = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of levels) if (l.quantity > 0 && l.store_id !== active?.id) m.set(l.store_name ?? "Unassigned", (m.get(l.store_name ?? "Unassigned") ?? 0) + l.quantity);
+    return [...m];
+  }, [levels, active?.id]);
+  const simple = action === "add" || action === "remove";
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +62,20 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
     setLocation(null); setToLocation(null);
   }, [open, action, product.id, defaultQty]);
 
-  // Sensible default source location for remove/transfer/adjust.
+  // Add / remove: the location is chosen automatically inside the active store.
+  useEffect(() => {
+    if (!open || !simple || !active) return;
+    if (action === "add") {
+      const inStore = product.location_id && storeLocIds.includes(product.location_id) ? product.location_id
+        : storeLevels.find((l) => l.location_id)?.location_id ?? active.id;
+      setLocation(inStore);
+    } else {
+      setLocation((storeWithStock.find((l) => l.quantity >= qty) ?? storeWithStock[0])?.location_id ?? null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, simple, action, active?.id, storeLocIds.length, levels]);
+
+  // Sensible default source location for transfer.
   useEffect(() => {
     if (!open || location !== null || !levels.length) return;
     if (action === "transfer") {
@@ -65,7 +95,8 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
     if (action === "adjust") return cur + adjustDelta;
     return cur;
   })();
-  const insufficient = (action === "remove" && !settings?.allow_negative_stock && qty > product.current_stock)
+  // With no location picked, the database chooses one inside the active store.
+  const insufficient = (action === "remove" && !settings?.allow_negative_stock && qty > (location === null ? storeQty : levelQty(location)))
     || (action === "transfer" && location !== undefined && qty > levelQty(location));
 
   async function confirm() {
@@ -73,8 +104,8 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
     setBusy(true); setError(null);
     try {
       let r: MovementResult;
-      if (action === "add") r = await stockAdd({ productId: product.id, quantity: qty, locationId: location, notes, requestId });
-      else if (action === "remove") r = await stockRemove({ productId: product.id, quantity: qty, locationId: location, notes, requestId });
+      if (action === "add") r = await stockAdd({ productId: product.id, quantity: qty, locationId: location, storeId: active?.id, notes, requestId });
+      else if (action === "remove") r = await stockRemove({ productId: product.id, quantity: qty, locationId: location, storeId: active?.id, notes, requestId });
       else if (action === "transfer") r = await stockTransfer({ productId: product.id, from: location, to: toLocation, quantity: qty, notes, requestId });
       else r = await stockAdjust({ productId: product.id, delta: adjustDelta, reason, locationId: adjustLoc, notes, requestId });
       setResult(r);
@@ -86,7 +117,7 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
     } catch (e) {
       const err = e as AppError;
       if (err.offline && (action === "add" || action === "remove") && profile) {
-        await enqueue({ kind: action, productId: product.id, quantity: qty, locationId: location, notes, requestId,
+        await enqueue({ kind: action, productId: product.id, quantity: qty, locationId: location, storeId: active?.id, notes, requestId,
           productName: product.name, queuedAt: new Date().toISOString(), userId: profile.id });
         toast.info("Offline — action queued. It will sync and be verified when you're back online.", { icon: <CloudOff className="size-4" /> });
         onDone?.(null);
@@ -99,7 +130,8 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
     }
   }
 
-  const canConfirm = !busy && (action !== "transfer" || (location !== toLocation)) && (action !== "adjust" || (counted !== "" && adjustDelta !== 0 && reason.trim().length > 0));
+  const canConfirm = !busy && (!simple || (!!active && (action === "add" || !insufficient)))
+    && (action !== "transfer" || (location !== toLocation)) && (action !== "adjust" || (counted !== "" && adjustDelta !== 0 && reason.trim().length > 0));
 
   return (
     <Sheet open={open} onClose={onClose} title={result ? "Done" : `${TITLES[action]}`}
@@ -113,7 +145,10 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
       )}>
       <div className="mb-4">
         <div className="text-lg font-bold leading-tight" dir="auto">{product.name}</div>
-        <div className="text-sm text-slate-500">Current stock: <b className="tabular text-slate-800">{product.current_stock}</b> {product.unit}</div>
+        <div className="text-sm text-slate-500">
+          {simple && active ? <>In {active.name}: <b className="tabular text-slate-800">{storeQty}</b> {product.unit} · all stores: {product.current_stock}</>
+            : <>Current stock: <b className="tabular text-slate-800">{product.current_stock}</b> {product.unit}</>}
+        </div>
       </div>
 
       {result ? (
@@ -127,11 +162,31 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
               <span className={result.stock_after <= 0 ? "text-red-600" : result.stock_after <= (result.minimum_stock ?? 0) ? "text-amber-600" : "text-emerald-600"}>{result.stock_after}</span>
             </div>
           )}
+          {active && simple && <p className="text-sm text-slate-500">{active.name} · recorded as {profile?.name || profile?.email}</p>}
           {result.duplicate && <p className="text-xs text-slate-500">This action had already been recorded — not applied twice.</p>}
         </div>
       ) : (
         <div className="space-y-4">
           {error && <ErrorBox error={error} />}
+
+          {simple && (
+            usable.length === 0 ? (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+                You are not assigned to any store yet. Ask an admin to give you access to your store.
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold uppercase text-slate-500">Store</div>
+                  {usable.length > 1 ? (
+                    <Select aria-label="Store" value={active?.id ?? ""} onChange={(e) => setActive(e.target.value)} className="mt-1 h-10">
+                      {usable.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+                    </Select>
+                  ) : <div className="font-bold">{active?.name}</div>}
+                </div>
+              </div>
+            )
+          )}
 
           {action !== "adjust" && (
             <Field label="Quantity">
@@ -139,19 +194,25 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
             </Field>
           )}
 
-          {action === "add" && (
-            <Field label="Location" hint="Default: the product's location">
-              <LocationSelect value={location} onChange={setLocation} emptyLabel={`Default (${product.location_label ?? "Unassigned"})`} />
+          {action === "add" && active && storeLocIds.length > 1 && (
+            <Field label="Put on">
+              <LocationSelect value={location} onChange={(v) => setLocation(v ?? active.id)} allowEmpty={false} onlyIds={storeLocIds} />
             </Field>
           )}
 
-          {action === "remove" && withStock.length > 1 && (
-            <Field label="Take from" hint="Automatic: the product's main location first">
+          {action === "remove" && active && storeWithStock.length > 1 && (
+            <Field label="Take from">
               <Select value={location ?? ""} onChange={(e) => setLocation(e.target.value || null)}>
-                <option value="">Automatic</option>
-                {withStock.map((l) => <option key={l.id} value={l.location_id ?? ""} disabled={!l.location_id}>{l.location_label} — {l.quantity}</option>)}
+                {storeWithStock.map((l) => <option key={l.id} value={l.location_id ?? ""}>{l.location_label} — {l.quantity}</option>)}
               </Select>
             </Field>
+          )}
+
+          {action === "remove" && active && storeQty === 0 && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <b>None in {active.name}.</b>
+              {otherStores.length > 0 && <> Available in: {otherStores.map(([n, q]) => `${n} (${q})`).join(", ")}.</>}
+            </div>
           )}
 
           {action === "transfer" && (
@@ -163,7 +224,7 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
                 </Select>
               </Field>
               <Field label="To">
-                <LocationSelect value={toLocation} onChange={setToLocation} emptyLabel="Unassigned" exclude={[location]} />
+                <LocationSelect value={toLocation} onChange={setToLocation} emptyLabel="Unassigned" exclude={[location]} onlyIds={usableLocIds} />
               </Field>
             </>
           )}
@@ -171,7 +232,7 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
           {action === "adjust" && (
             <>
               <Field label="Location">
-                <LocationSelect value={adjustLoc} onChange={setLocation} emptyLabel="Unassigned" />
+                <LocationSelect value={adjustLoc} onChange={setLocation} emptyLabel="Unassigned" onlyIds={usableLocIds} />
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="System stock (here)"><Input value={levelQty(adjustLoc)} disabled /></Field>
@@ -194,7 +255,14 @@ export function StockActionSheet({ product, action, open, onClose, onDone, defau
             <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={action === "remove" ? "e.g. job number, customer" : ""} />
           </Field>
 
-          {action !== "transfer" && (
+          {simple && active && (
+            <div className="flex items-center justify-center gap-3 rounded-xl bg-slate-50 py-3 text-2xl font-bold tabular">
+              <span className="text-slate-500">{storeQty}</span><ArrowRight className="size-5 text-slate-400" />
+              <span className={storeQty + (action === "add" ? qty : -qty) < 0 ? "text-red-600" : "text-slate-900"}>{storeQty + (action === "add" ? qty : -qty)}</span>
+              <span className="text-sm font-medium text-slate-500">in {active.name}</span>
+            </div>
+          )}
+          {action === "adjust" && (
             <div className="flex items-center justify-center gap-3 rounded-xl bg-slate-50 py-3 text-2xl font-bold tabular">
               <span className="text-slate-500">{product.current_stock}</span><ArrowRight className="size-5 text-slate-400" />
               <span className={preview < 0 ? "text-red-600" : "text-slate-900"}>{preview}</span>

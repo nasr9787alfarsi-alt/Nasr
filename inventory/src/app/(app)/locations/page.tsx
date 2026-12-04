@@ -55,7 +55,7 @@ export default function LocationsPage() {
           {depth > 0 && <ChevronRight className="size-4 text-slate-300" />}
           <MapPin className={`size-4 ${l.kind === "warehouse" ? "text-brand-600" : "text-slate-400"}`} />
           <Link href={`/products?location=${l.id}`} className="font-medium hover:text-brand-700">{l.name}</Link>
-          <span className="rounded bg-slate-100 px-1.5 text-[11px] font-semibold uppercase text-slate-500">{l.kind}</span>
+          <span className={`rounded px-1.5 text-[11px] font-semibold uppercase ${depth === 0 ? "bg-brand-100 text-brand-700" : "bg-slate-100 text-slate-500"}`}>{depth === 0 ? "store" : l.kind}</span>
           <div className="flex-1" />
           {allowed("locations.manage") && (
             <div className="flex gap-1">
@@ -71,10 +71,10 @@ export default function LocationsPage() {
 
   return (
     <div>
-      <PageHeader title="Locations" subtitle="Warehouse → Rack → Shelf. Every product has a main location; stock can be split across locations."
+      <PageHeader title="Locations" subtitle="Store → Rack → Shelf. Each top-level location is a STORE: stock is counted per store, and technicians can only change stock in the stores assigned to them (Users page)."
         actions={allowed("locations.manage") && <>
           <Button variant="secondary" icon={<Wand2 className="size-4" />} onClick={() => setWizard(true)}>Quick setup</Button>
-          <Button icon={<Plus className="size-4" />} onClick={() => setEdit({ parent_id: null, name: "", kind: "warehouse" })}>Add location</Button>
+          <Button icon={<Plus className="size-4" />} onClick={() => setEdit({ parent_id: null, name: "", kind: "warehouse" })}>Add store</Button>
         </>} />
       <Card padded={false}>
         {isLoading ? <PageLoader /> : data.length === 0 ? (
@@ -155,7 +155,7 @@ function QuickSetup({ open, onClose, onDone, existing }: { open: boolean; onClos
     <Sheet open={open} onClose={onClose} title="Quick setup"
       footer={<Button block size="lg" loading={busy} disabled={!warehouse.trim() || !rackNames.length} onClick={run}>Create {rackNames.length} racks × {shelves} shelves</Button>}>
       <div className="space-y-4">
-        <Field label="Warehouse name"><Input value={warehouse} onChange={(e) => setWarehouse(e.target.value)} /></Field>
+        <Field label="Store name"><Input value={warehouse} onChange={(e) => setWarehouse(e.target.value)} /></Field>
         <Field label="Racks" hint='Range "A-D", "1-10", or a list "A, B, Cold room"'><Input value={racks} onChange={(e) => setRacks(e.target.value)} /></Field>
         <Field label="Shelves per rack"><Input type="number" min={1} max={50} value={shelves} onChange={(e) => setShelves(Math.max(1, Math.min(50, +e.target.value || 1)))} /></Field>
         <p className="text-sm text-slate-500">Preview: {warehouse} → Rack {rackNames[0] ?? "?"} → Shelf 01 … Shelf {String(shelves).padStart(2, "0")}. Existing locations are kept.</p>

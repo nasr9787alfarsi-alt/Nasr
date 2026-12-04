@@ -4,6 +4,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000c', 'ahmed@example.com', '{"name":"Ahmed"}');
 update profiles set active = true where email = 'ahmed@example.com';
+update profiles set all_stores = true where email = 'ahmed@example.com';
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 set role authenticated;

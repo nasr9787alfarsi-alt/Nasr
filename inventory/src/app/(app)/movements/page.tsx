@@ -8,19 +8,22 @@ import { Card, EmptyState, ErrorBox, Input, PageHeader, PageLoader, Select } fro
 import { useAuth } from "@/lib/auth";
 import { MOVEMENT_LABEL, fmtDate, fmtTime, SOURCE_LABEL } from "@/lib/format";
 import { fetchAllMovements, useMovements, useProfiles } from "@/lib/queries";
+import { zonedDate, zonedDateInputISO, zonedDayStartISO, zonedMidnight } from "@/lib/format";
+import { useStores } from "@/lib/stores";
 import type { Movement } from "@/lib/types";
 
 type Range = "today" | "week" | "month" | "all" | "custom";
 
 function rangeBounds(r: Range, from: string, to: string): { from: string | null; to: string | null } {
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  if (r === "today") return { from: d.toISOString(), to: null };
-  if (r === "week") { const w = new Date(d); w.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return { from: w.toISOString(), to: null }; }
-  if (r === "month") return { from: new Date(d.getFullYear(), d.getMonth(), 1).toISOString(), to: null };
+  // Day / week / month boundaries in Oman time (TIME_ZONE), not the phone's.
+  const t = zonedDate();
+  if (r === "today") return { from: zonedDayStartISO(0), to: null };
+  if (r === "week") return { from: zonedDayStartISO((t.weekday + 6) % 7), to: null };
+  if (r === "month") return { from: zonedMidnight(t.y, t.m, 1).toISOString(), to: null };
   if (r === "custom") {
-    const f = from ? new Date(from + "T00:00:00").toISOString() : null;
-    const t = to ? new Date(new Date(to + "T00:00:00").getTime() + 86_400_000).toISOString() : null;
-    return { from: f, to: t };
+    const f = from ? zonedDateInputISO(from) : null;
+    const tt = to ? new Date(new Date(zonedDateInputISO(to)).getTime() + 86_400_000).toISOString() : null;
+    return { from: f, to: tt };
   }
   return { from: null, to: null };
 }
@@ -31,6 +34,8 @@ export default function MovementsPage() {
   const [type, setType] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [source, setSource] = useState<string | null>(null);
+  const [storeId, setStoreId] = useState<string | null>(null);
+  const { data: stores = [] } = useStores();
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   const [page, setPage] = useState(0);
@@ -38,12 +43,12 @@ export default function MovementsPage() {
   useEffect(() => { const t = setTimeout(() => { setDq(q); setPage(0); }, 250); return () => clearTimeout(t); }, [q]);
 
   const bounds = useMemo(() => rangeBounds(range, from, to), [range, from, to]);
-  const filters = { ...bounds, type, userId, source, q: dq };
+  const filters = { ...bounds, type, userId, source, storeId, q: dq };
   const { data, isLoading, error, refetch } = useMovements({ ...filters, limit: 50, offset: page * 50 });
 
   return (
     <div>
-      <PageHeader title="Stock movements" subtitle="Every stock change, who made it and when"
+      <PageHeader title="Stock movements" subtitle="Every stock change: who, when (Oman time), which store. History cannot be edited or deleted."
         actions={allowed("reports.view") && (
           <ExportMenu<Movement> name="movements" title="Movement Report" subtitle={settings?.company_name}
             load={() => fetchAllMovements(filters)}
@@ -53,9 +58,11 @@ export default function MovementsPage() {
               { header: "Barcode", value: (m) => m.product_barcode, width: 16 }, { header: "Action", value: (m) => MOVEMENT_LABEL[m.type] },
               { header: "Quantity", value: (m) => (m.type === "transfer" ? m.quantity : m.delta), width: 9 },
               { header: "Stock before", value: (m) => m.stock_before, width: 9 }, { header: "Stock after", value: (m) => m.stock_after, width: 9 },
-              { header: "From", value: (m) => m.from_location }, { header: "To", value: (m) => m.to_location },
+              { header: "From store", value: (m) => m.from_store_name }, { header: "From", value: (m) => m.from_location },
+              { header: "To store", value: (m) => m.to_store_name }, { header: "To", value: (m) => m.to_location },
               { header: "User", value: (m) => m.user_name }, { header: "Source", value: (m) => SOURCE_LABEL[m.source ?? "app"], width: 10 },
               { header: "Reference", value: (m) => m.reference }, { header: "Reason", value: (m) => m.reason }, { header: "Notes", value: (m) => m.notes, width: 30 },
+              { header: "Done offline at", value: (m) => (m.client_recorded_at ? `${fmtDate(m.client_recorded_at)} ${fmtTime(m.client_recorded_at)}` : ""), width: 18 },
             ]} />
         )} />
 
@@ -84,11 +91,15 @@ export default function MovementsPage() {
               </button>
             ))}
           </div>
-          <div className="grid gap-2 sm:grid-cols-[1fr_180px_220px]">
+          <div className="grid gap-2 sm:grid-cols-[1fr_180px_180px_220px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Product, barcode, part no., user, reference…" className="pl-9" />
             </div>
+            <Select value={storeId ?? ""} onChange={(e) => { setStoreId(e.target.value || null); setPage(0); }} aria-label="Store">
+              <option value="">All stores</option>
+              {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
             <Select value={source ?? ""} onChange={(e) => { setSource(e.target.value || null); setPage(0); }} aria-label="Source">
               <option value="">All sources</option>
               {Object.entries(SOURCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

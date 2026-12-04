@@ -104,7 +104,7 @@ export function MovementChart({ series }: { series: { day: string; added: number
   const path = (k: "added" | "removed") => series.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join("");
   const ticks = [0, max / 2, max];
   const labelEvery = Math.ceil(series.length / Math.max(2, Math.floor((w - padL - padR) / 70)));
-  const fmtDay = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const fmtDay = (s: string) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   const last = series.length - 1;
   const endA = series[last]?.added ?? 0, endR = series[last]?.removed ?? 0;
   const tooClose = Math.abs(y(endA) - y(endR)) < 14;

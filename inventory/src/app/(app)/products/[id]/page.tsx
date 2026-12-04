@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ArchiveRestore, Barcode, ChevronLeft, Minus, Pencil, Plus, Repeat2, SlidersHorizontal, Tag, Trash2, Truck } from "lucide-react";
 import { MovementTable } from "@/components/MovementTable";
 import { ProductImage } from "@/components/ProductImage";
+import { LastActivity, StoreStockList } from "@/components/StoreStock";
 import { StockActionSheet, type StockAction } from "@/components/StockActionSheet";
 import { Button, Card, EmptyState, ErrorBox, LinkButton, PageLoader, StatusBadge } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -81,11 +82,11 @@ export default function ProductDetailPage() {
                   sub={p.barcode ? `${FORMAT_LABELS[p.barcode_format ?? ""] ?? "Unknown type"}${p.barcode_source === "internal" ? " · internal" : ""}` : undefined} />
                 <Info label="SKU" value={<span className="font-mono">{p.sku ?? "—"}</span>} />
                 <Info label="Part number" value={<span className="font-mono">{p.part_number ?? "—"}</span>} />
-                <Info label="Current stock" value={<span className="text-3xl font-bold tabular">{p.current_stock}</span>} sub={p.unit} />
+                <Info label="Total stock (all stores)" value={<span className="text-3xl font-bold tabular">{p.current_stock}</span>} sub={p.unit} />
                 <Info label="Minimum / critical" value={<span className="text-3xl font-bold tabular text-slate-500">{p.minimum_stock}<span className="text-xl text-red-400"> / {p.critical_stock}</span></span>} />
                 {p.expiry_date && <Info label="Expiry date" value={<span className={p.days_to_expiry !== null && p.days_to_expiry <= (settings?.expiry_warning_days ?? 30) ? "font-bold text-red-700" : ""}>{p.expiry_date}</span>}
                   sub={p.days_to_expiry === null ? undefined : p.days_to_expiry < 0 ? "Expired" : `${p.days_to_expiry} days left`} />}
-                <Info label="Location" value={p.location_label ?? "Unassigned"} />
+                <Info label="Main location" value={p.location_path ?? "Unassigned"} />
                 <Info label="Category" value={p.category_name ?? "—"} />
                 <Info label="Supplier" value={p.supplier_name ?? "—"} />
                 {can("manager") && <Info label="Purchase / selling" value={`${fmtMoney(p.purchase_price, currency)} / ${fmtMoney(p.selling_price, currency)}`} />}
@@ -114,17 +115,11 @@ export default function ProductDetailPage() {
               </div>
             )}
           </Card>
-          <Card title="Stock by location" padded={false}>
-            {levels.filter((l) => l.quantity !== 0).length === 0 ? <p className="p-4 text-sm text-slate-500">No stock.</p> : (
-              <ul className="divide-y divide-slate-100">
-                {levels.filter((l) => l.quantity !== 0).map((l) => (
-                  <li key={l.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                    <span>{l.location_path ?? "Unassigned"}{l.location_id === p.location_id && <span className="ml-2 text-xs text-slate-400">main</span>}</span>
-                    <span className="font-bold tabular">{l.quantity}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <Card title="Last activity" padded={false}>
+            <LastActivity productId={p.id} unit={p.unit} />
+          </Card>
+          <Card title="Stock by store" padded={false}>
+            <StoreStockList levels={levels} unit={p.unit} />
           </Card>
         </div>
       </div>

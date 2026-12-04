@@ -18,7 +18,7 @@ await db.connect();
 const stock = async () => (await db.query("select current_stock from products where sku = 'CAB-001'")).rows[0].current_stock;
 
 let failures = 0;
-const ok = (c, label) => { console.log(`${c ? "PASS" : "FAIL"}: ${label}`); if (!c) failures++; };
+const ok = (c, label, extra) => { console.log(`${c ? "PASS" : "FAIL"}: ${label}${!c && extra !== undefined ? ` — ${JSON.stringify(extra)}` : ""}`); if (!c) failures++; };
 
 const browser = await chromium.launch({
   args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${process.env.CAMERA}`],
@@ -42,6 +42,8 @@ try {
   ok(true, "employee signs in and sees dashboard");
   await page.screenshot({ path: `${SHOTS}/01-dashboard-mobile.png` });
 
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(overflow <= 0, "mobile page fits the screen width (no sideways scrolling)", `overflow ${overflow}px`);
   ok((await stock()) === 24, "starting stock 24");
   await page.goto(`${APP}/scan`);
   const t0 = Date.now();
@@ -182,10 +184,75 @@ try {
   await dp.screenshot({ path: `${SHOTS}/17-excel.png` });
   await dp.goto(`${APP}/backups`); await dp.getByText(/No backups yet|Back up now/).first().waitFor();
   ok(true, "backups page renders");
+
+  // ---- P1: stores & accountability ----
+  // Store B with 5 cables, added by the admin.
+  const storeB = (await db.query("insert into locations (name, kind) values ('Store B', 'warehouse') returning id")).rows[0].id;
+  const cableId = (await db.query("select id from products where sku = 'CAB-001'")).rows[0].id;
+  await db.query(`begin; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true);
+    select stock_add('${cableId}', 5, '${storeB}'); commit;`); // added by Nasr (admin)
+  // Admin restricts Ahmed to Main Warehouse on the Users page.
+  await dp.goto(`${APP}/users`);
+  await dp.locator("li", { hasText: "ahmed@example.com" }).getByRole("button", { name: "Stores" }).click();
+  await dp.locator('input[aria-label="All stores"]').uncheck();
+  await dp.locator('input[aria-label="Store Main Warehouse"]').check();
+  await dp.getByRole("button", { name: "Save" }).click();
+  await dp.getByText("Store access saved").waitFor();
+  const acc = (await db.query("select p.all_stores, array_agg(l.name) stores from profiles p join user_stores us on us.user_id = p.id join locations l on l.id = us.store_id where p.email = 'ahmed@example.com' group by 1")).rows[0];
+  ok(acc && acc.all_stores === false && acc.stores.join() === "Main Warehouse", "admin restricts Ahmed to Main Warehouse (Users page)", acc);
+  await dp.screenshot({ path: `${SHOTS}/18-users-stores.png` });
+
+  // Ahmed on his phone (phone clock set to New York — the app must still show Oman time).
+  const tech = await browser.newContext({ ...devices["iPhone 13"], timezoneId: "America/New_York" });
+  const tp = await tech.newPage();
+  await tp.goto(`${APP}/login`);
+  await tp.fill('input[type="email"]', "ahmed@example.com"); await tp.fill('input[type="password"]', "test-password");
+  await tp.click('button[type="submit"]'); await tp.waitForURL(`${APP}/`, { timeout: 15000 });
+  ok(await tp.locator("header").getByText("Main Warehouse").waitFor({ timeout: 10000 }).then(() => true, () => false), "active store shown in the top bar");
+  // 1 open app, 2 scan (manual entry = same path as camera), 3 REMOVE, 4 quantity, 5 confirm
+  await tp.goto(`${APP}/scan`);
+  await tp.fill('input[aria-label="Manual barcode input"]', "6291041500213");
+  await tp.press('input[aria-label="Manual barcode input"]', "Enter");
+  await tp.getByText("Other stores").waitFor({ timeout: 15000 });
+  ok(await tp.getByText("Store B: 5").isVisible(), "scan card shows stock in other stores (Store B: 5)");
+  await tp.screenshot({ path: `${SHOTS}/19-scan-store.png` });
+  const techBefore = await stock();
+  await tp.getByRole("button", { name: "REMOVE" }).click();
+  await tp.getByRole("button", { name: "Increase" }).click();           // quantity 2
+  await tp.screenshot({ path: `${SHOTS}/20-remove-store.png` });
+  await tp.getByRole("button", { name: /CONFIRM −2/ }).click();
+  await tp.getByText("Done").waitFor();
+  const tmv = (await db.query(`select m.user_name, m.quantity, s.name store, m.created_at from stock_movements m
+    left join locations s on s.id = m.from_store_id order by m.id desc limit 1`)).rows[0];
+  ok((await stock()) === techBefore - 2 && tmv.user_name === "Ahmed" && tmv.store === "Main Warehouse",
+    `remove recorded automatically: user ${tmv.user_name}, store ${tmv.store}, server time`);
+  await tp.getByRole("button", { name: "OK" }).click();
+  // Item page: last activity in Oman time
+  await tp.goto(`${APP}/products/${cableId}`);
+  const la = tp.getByTestId("last-activity");
+  await la.getByText(/Last removed/i).waitFor();
+  const omanTime = new Date(tmv.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Muscat" });
+  const laText = await la.innerText();
+  ok(/Last removed\s+Ahmed · −2 pcs · Main Warehouse/i.test(laText) && laText.includes(omanTime), `last removal shown with Oman time ${omanTime}`, laText);
+  ok(/Last added\s+Nasr · \+5 pcs · Store B/i.test(laText), "last addition shown (user, qty, store)", laText);
+  await la.scrollIntoViewIfNeeded();
+  await tp.screenshot({ path: `${SHOTS}/21-last-activity.png`, fullPage: true });
+  // Store B is view-only for Ahmed: switch is impossible and removing there is refused by the database.
+  ok(await tp.locator('select[aria-label="Active store"]').count() === 0, "Ahmed has a single store: no store switch");
+  await db.query("update products set location_id = $1 where id = $2", [storeB, cableId]); // make Store B the main location
+  await tp.goto(`${APP}/scan`);
+  await tp.fill('input[aria-label="Manual barcode input"]', "6291041500213");
+  await tp.press('input[aria-label="Manual barcode input"]', "Enter");
+  await tp.getByRole("button", { name: "ADD STOCK" }).click();
+  await tp.getByRole("button", { name: /CONFIRM \+1/ }).click();
+  await tp.getByText("Done").waitFor();
+  const add = (await db.query("select s.name store from stock_movements m left join locations s on s.id = m.to_store_id order by m.id desc limit 1")).rows[0];
+  ok(add.store === "Main Warehouse", "ADD goes to the technician's store even when the item's main location is in another store");
+  await tech.close();
   await desk.close();
 } catch (e) {
   failures++;
-  console.log("FAIL: exception", e.message);
+  console.log("FAIL: exception", e.message.split("\n").slice(0, 25).join("\n"));
   await page.screenshot({ path: `${SHOTS}/error.png` }).catch(() => {});
 } finally {
   await browser.close();

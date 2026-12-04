@@ -36,19 +36,23 @@ export interface StockOp {
   locationId?: string | null;
   notes?: string | null;
   requestId: string;
+  /** When the technician did it (offline replays only). Stored for information; the server time is authoritative. */
+  clientTime?: string | null;
+  /** Technician's active store: without an explicit location, the database picks one inside this store. */
+  storeId?: string | null;
 }
 
 export async function stockAdd(op: Omit<StockOp, "kind">): Promise<MovementResult> {
   return call("stock_add", {
     p_product_id: op.productId, p_quantity: op.quantity, p_location_id: op.locationId ?? null,
-    p_notes: op.notes ?? null, p_request_id: op.requestId,
+    p_notes: op.notes ?? null, p_request_id: op.requestId, p_client_time: op.clientTime ?? null, p_store_id: op.storeId ?? null,
   });
 }
 
 export async function stockRemove(op: Omit<StockOp, "kind">): Promise<MovementResult> {
   return call("stock_remove", {
     p_product_id: op.productId, p_quantity: op.quantity, p_location_id: op.locationId ?? null,
-    p_notes: op.notes ?? null, p_request_id: op.requestId,
+    p_notes: op.notes ?? null, p_request_id: op.requestId, p_client_time: op.clientTime ?? null, p_store_id: op.storeId ?? null,
   });
 }
 
