@@ -138,6 +138,7 @@ def build_timing(steps, name2id, textsp):
 
 TRANS = {
     'fade': '<p:transition xmlns:p="{p}" spd="med"><p:fade/></p:transition>',
+    'fadeBlack': '<p:transition xmlns:p="{p}" spd="slow"><p:fade thruBlk="1"/></p:transition>',
     'push': '<p:transition xmlns:p="{p}" spd="slow"><p:push dir="u"/></p:transition>',
     'morph': ('<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">'
               '<mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159">'
@@ -149,6 +150,7 @@ zin = zipfile.ZipFile(src)
 zout = zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED)
 report = []
 for item in zin.infolist():
+    if item.filename.endswith('/'): continue
     data = zin.read(item.filename)
     m = re.fullmatch(r'ppt/slides/slide(\d+)\.xml', item.filename)
     if m and m.group(1) in ANIM:
@@ -164,6 +166,14 @@ for item in zin.infolist():
             sp = el.getparent().getparent()
             if sp.tag == P + 'sp' and sp.find(P + 'txBody') is not None:
                 textsp.add(el.get('id'))
+        for el in doc.iter(P + 'cNvPr'):
+            if el.get('name') == 'Title':
+                nv = el.getparent()
+                c = nv.find(P + 'cNvSpPr')
+                if c is not None and 'txBox' in c.attrib: del c.attrib['txBox']
+                nvpr = nv.find(P + 'nvPr')
+                for ch in list(nvpr): nvpr.remove(ch)
+                etree.SubElement(nvpr, P + 'ph', type='title')
         animated = {name2id[nm] for st in spec['steps'] for nm in st['names'] if not st['fx'].startswith('spin')}
         textsp_used = textsp & animated
         # remove any existing transition/timing

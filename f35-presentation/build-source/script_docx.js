@@ -3,7 +3,7 @@ const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, Tab
 const S = require('./script.js');
 const OUT = process.argv[2] || 'script.docx';
 
-const GREEN = '00B477', TEAL = '089AA2', DARK = '1E2B29', MUTED = '6B7F7B';
+const GREEN = 'E0480F', TEAL = '4F5A60', DARK = '121518', MUTED = '6E777C';
 const FONT = 'Segoe UI';
 const words = t => t.replace(/\[CLICK\]/g, '').split(/\s+/).filter(Boolean).length;
 const secs = t => Math.max(25, Math.round(words(t) / 130 * 60 / 5) * 5);
@@ -23,7 +23,7 @@ function paraRuns(line) {
 
 const children = [];
 children.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: 'F-35 Lightning II', font: FONT })] }));
-children.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Presentation script · English · 15 slides', font: FONT, size: 24, color: TEAL })] }));
+children.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Presentation script · English · 17 slides · “Low Observable” edition', font: FONT, size: 24, color: TEAL })] }));
 
 const total = S.reduce((a, x) => a + secs(x.text), 0);
 const totalWords = S.reduce((a, x) => a + words(x.text), 0);
@@ -37,7 +37,7 @@ children.push(new Paragraph({ spacing: { after: 80 }, children: [
   new TextRun({ text: '▶ CLICK', bold: true, color: GREEN, font: FONT, size: 20 }),
   new TextRun({ text: ', press the clicker once to reveal the next part, then say the words that follow. After the last cue on a slide, the next click moves to the next slide. The same text is in the PowerPoint speaker notes.', font: FONT, size: 22, color: MUTED }),
 ] }));
-children.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'D5E3E0', space: 6 } }, spacing: { after: 200 }, children: [] }));
+children.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'C9CFD1', space: 6 } }, spacing: { after: 200 }, children: [] }));
 
 let elapsed = 0;
 S.forEach((x, i) => {
@@ -56,9 +56,9 @@ children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: 
 const W = [900, 5300, 1500, 1325];
 const cell = (t, w, opt = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, shading: opt.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: opt.fill } : undefined, margins: { top: 60, bottom: 60, left: 100, right: 100 },
   children: [new Paragraph({ alignment: opt.align, children: [new TextRun({ text: t, font: FONT, size: 20, bold: !!opt.bold, color: opt.color || DARK })] })] });
-const rows = [new TableRow({ tableHeader: true, children: ['Slide', 'Topic', 'Time', 'Clicks'].map((t, k) => cell(t, W[k], { bold: true, fill: GREEN, color: 'FFFFFF', align: k > 1 ? AlignmentType.CENTER : undefined })) })];
+const rows = [new TableRow({ tableHeader: true, children: ['Slide', 'Topic', 'Time', 'Clicks'].map((t, k) => cell(t, W[k], { bold: true, fill: '121518', color: 'FFFFFF', align: k > 1 ? AlignmentType.CENTER : undefined })) })];
 S.forEach((x, i) => rows.push(new TableRow({ children: [cell(String(i + 1), W[0]), cell(x.t, W[1]), cell(`${secs(x.text)} s`, W[2], { align: AlignmentType.CENTER }), cell(String(clicks(x.text)), W[3], { align: AlignmentType.CENTER })].map((c) => c) })));
-rows.push(new TableRow({ children: [cell('', W[0], { fill: 'EAF5F1' }), cell('Total', W[1], { bold: true, fill: 'EAF5F1' }), cell(fmt(total) + ' min', W[2], { bold: true, fill: 'EAF5F1', align: AlignmentType.CENTER }), cell(String(S.reduce((a, x) => a + clicks(x.text), 0)), W[3], { bold: true, fill: 'EAF5F1', align: AlignmentType.CENTER })] }));
+rows.push(new TableRow({ children: [cell('', W[0], { fill: 'F1F2EF' }), cell('Total', W[1], { bold: true, fill: 'F1F2EF' }), cell(fmt(total) + ' min', W[2], { bold: true, fill: 'F1F2EF', align: AlignmentType.CENTER }), cell(String(S.reduce((a, x) => a + clicks(x.text), 0)), W[3], { bold: true, fill: 'F1F2EF', align: AlignmentType.CENTER })] }));
 children.push(new Table({ width: { size: W.reduce((a, b) => a + b), type: WidthType.DXA }, columnWidths: W, rows }));
 children.push(new Paragraph({ spacing: { before: 200 }, children: [new TextRun({ text: 'Source: Al Daheeh, “The Greatest Warplane” (Arabic). Figures checked against US GAO, US Air Force, Lockheed Martin, Pratt & Whitney and Northrop Grumman/RTX public information. Radar cross-section comparisons are published estimates; real values are classified.', font: FONT, size: 18, color: MUTED, italics: true })] }));
 
