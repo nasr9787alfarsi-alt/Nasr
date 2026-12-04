@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env
+.env.local
+.env*.local
+public/wasm/
+*.tsbuildinfo
+next-env.d.ts
+test-results
+playwright-report
+.vercel
