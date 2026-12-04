@@ -26,7 +26,7 @@ export function ProductScanCard({ product, onAction, fromCache }: { product: Pro
       <dl className="grid grid-cols-2 gap-px border-y border-slate-100 bg-slate-100 text-sm">
         <Cell label="Current stock" value={<span className="text-2xl font-bold tabular">{product.current_stock} <span className="text-sm font-medium text-slate-500">{product.unit}</span></span>} />
         <Cell label="Minimum stock" value={<span className="text-2xl font-bold tabular text-slate-600">{product.minimum_stock}</span>} />
-        <Cell label="Barcode" value={<span className="font-mono">{product.barcode ?? "—"}{product.barcode_format && <span className="ml-1 text-xs text-slate-400">{FORMAT_LABELS[product.barcode_format] ?? product.barcode_format}</span>}</span>} />
+        <Cell label="Barcode" value={<span className="font-mono">{product.barcode ?? "—"}{product.barcode_format && <span className="block font-sans text-xs text-slate-400">{FORMAT_LABELS[product.barcode_format] ?? product.barcode_format}</span>}</span>} />
         <Cell label="SKU" value={<span className="font-mono">{product.sku ?? "—"}</span>} />
         <Cell label="Location" value={product.location_label ?? "Unassigned"} wide />
       </dl>

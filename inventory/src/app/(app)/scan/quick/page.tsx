@@ -99,7 +99,7 @@ export default function QuickScanPage() {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Link href="/scan" className="rounded-full p-2 hover:bg-slate-100" aria-label="Back"><ArrowLeft className="size-5" /></Link>
-        <h1 className="flex-1 text-xl font-bold">QUICK SCAN MODE</h1>
+        <h1 className="flex-1 text-lg font-bold leading-tight sm:text-xl">QUICK SCAN</h1>
         <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white tabular">{ok.length} scans · {units} units</span>
       </div>
 
@@ -111,9 +111,9 @@ export default function QuickScanPage() {
           <Plus className="size-5" /> ADD
         </button>
       </div>
-      <div className="flex items-center gap-3">
-        <span className="text-sm font-semibold text-slate-600">Qty per scan</span>
-        <div className="flex-1"><QtyStepper value={qty} onChange={setQty} /></div>
+      <div>
+        <span className="mb-1 block text-sm font-semibold text-slate-600">Quantity per scan</span>
+        <QtyStepper value={qty} onChange={setQty} />
       </div>
 
       <BarcodeScanner continuous paused={busy} onDetected={(d) => handle(d.rawValue, d.format)}

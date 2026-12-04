@@ -171,9 +171,7 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
       </div>
       <Field label="Notes"><Textarea value={v.notes} onChange={(e) => set("notes", e.target.value)} dir="auto" /></Field>
 
-      <div className="sticky bottom-20 z-10 md:bottom-4">
-        <Button type="submit" size="xl" block loading={busy} disabled={!!dup || uploading || !v.name.trim()}>{submitLabel}</Button>
-      </div>
+      <Button type="submit" size="xl" block loading={busy} disabled={!!dup || uploading || !v.name.trim()}>{submitLabel}</Button>
     </form>
   );
 }

@@ -320,9 +320,11 @@ export function BarcodeScanner({ onDetected, paused = false, continuous = false,
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-16 pt-10 text-center text-sm font-medium text-white">
-        {state === "starting" ? "Starting camera…" : paused ? "Paused" : hint ?? "Point camera at barcode"}
-      </div>
+      {!paused && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-14 pt-10 text-center text-sm font-medium text-white">
+          {state === "starting" ? "Starting camera…" : hint ?? "Point camera at barcode"}
+        </div>
+      )}
 
       {/* Controls */}
       <div className="absolute right-3 top-3 flex flex-col gap-2">
