@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-wasm.mjs",
     "test": "vitest run",
