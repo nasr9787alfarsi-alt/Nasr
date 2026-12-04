@@ -1,161 +1,195 @@
-// Speaker script v2 (17 slides). [CLICK] marks on-click reveals.
+// THE DISTANCE: presenter script. One entry per physical slide, in deck order.
+// [CLICK] marks a click cue. `pause` = extra seconds of deliberate silence/animation time.
+// src: source trace. N = video narration (mm:ss), V = on-screen graphic in the video (mm:ss),
+//      P = presenter framing (no new facts), E = external (verification only; never adds facts to the speech).
 module.exports = [
-  { t: "Opening", text:
-`Good morning, everyone. This is the F-35 Lightning II: the most expensive weapons programme in history, and one of the most talked-about aircraft ever built.
+  { id: 'open', t: 'Cold open: The Distance', pause: 10, text:
+`A radar is searching the sky, and it finds almost nothing. Just a tiny dot.
 
-Over the next thirteen minutes, I want to answer one simple question. How did a fighter that is not the fastest, not the most agile and not the most heavily armed become the aircraft so many air forces want?
+But that dot is a fifteen-metre fighter jet, carrying missiles. This is the F-35.
 
-To answer it, let's start with one short flight.` },
+This talk follows one idea from Al Daheeh's Arabic documentary: the real story of air warfare is the story of distance.`,
+    src: ['V 21:42: "15 m" aircraft length graphic', 'N 20:54–21:45: on radar it looks like a small object; golf ball', 'N 27:51: "the evolution of distance"'] },
 
-  { t: "14 July 2011", text:
-`14 July 2011. Fort Worth, Texas. Lieutenant Colonel Eric Smith climbs into the first production F-35A for the US Air Force's training wing. His job sounds simple: fly it for about ninety minutes to Eglin Air Force Base in Florida.
+  { id: 'hub0', t: 'Mission map', hub: 0, text:
+`Here is our map: six stops, from metres to a screen. But first, one smile.`,
+    src: ['P: navigation slide; chapter labels paraphrase N 27:51–28:15'] },
 
-But he's nervous, and for good reason. Any small mistake would be in the headlines by the evening, and it could shake a programme worth billions.
+  { id: 'smile', t: 'The smile', text:
+`July 2011. Lieutenant Colonel Eric Smith takes off from a Lockheed Martin hangar in Texas, to deliver a new F-35 to a base in Florida. He is nervous: billions of dollars in sales depend on this aircraft.
 
-Look at the numbers at the bottom. The US government estimates the jet will cost over two trillion dollars to buy, fly and maintain over its lifetime. Nearly thirteen hundred have been delivered, and twenty countries are part of the programme.
+He lands, and he climbs out smiling.
 
-He landed safely, and he landed smiling. Remember that smile. We'll come back to it.` },
+Fighter pilots normally come back exhausted and shaking. An Air Force official was quoted saying: "I've never seen a pilot come back from his first sortie without a huge smile on his face. Programs like this only come around every thirty years or so."
 
-  { t: "A century of air combat", text:
-`To understand why this jet matters, let's zoom out.
+Why was he smiling? To answer that, we have to go back more than a century.`,
+    src: ['N 2:18–3:05: July 2011, lieutenant colonel Eric Smith, Lockheed hangar in Texas, base in Florida, nervous, billions in sales', 'N 3:38–4:10: climbs out smiling; pilots normally exhausted and shaking', 'V 4:27: Eglin AFB article (24 Sep 2013): quote attributed to Renbarger', 'N 4:19: programmes like this come every ~30 years'] },
 
-In 1903, the Wright brothers made the first powered flight. Just eight years later, in 1911, an Italian pilot over Libya dropped small bombs out of his aircraft by hand. It was the first air attack in history.
+  { id: 'hub1', t: 'Mission map: Duel', hub: 1, text:
+`First stop: the duel. Here, the distance is measured in metres.`, src: ['P'] },
 
-In the First World War, pilots fought one-on-one duels, the famous dogfights. In the Second World War, speed and agility decided everything.
+  { id: 'duel', t: 'The duel', text:
+`In 1903, the Wright brothers flew for the first time. By 1907, the US Army had a division for "air machines".
 
-By the 1960s, the F-4 Phantom could fly at more than twice the speed of sound. Then, in 1973, radar-guided missiles changed the rules. And in 2006, the F-35 flew for the first time.
+In 1911, Italy was at war with the Ottomans in Libya. An Italian pilot, Giulio Gavotti, flew an Etrich Taube over enemy positions and dropped four small bombs. By hand.
 
-Each step answered the same question in a new way: how do you win in the air?` },
+In the First World War, aircraft became a weapon in their own right. They bombed, supported troops, and pilots fought each other in close dogfights. They were called the knights of the sky. The documentary tells of a German pilot who landed beside the British pilot he had shot down, and shared a coffee with him.
 
-  { t: "On paper, it should lose", text:
-`Now here's the surprise. If we judge the F-35 the traditional way, it should lose.
+That was the duel. You could see your enemy.`,
+    src: ['N 4:56: Wright brothers 1903', 'N 5:11 + V 5:18: 1 Aug 1907, Aeronautical Division, "air machines"', 'N 5:33–6:20 + V 5:42, 5:54: 1911, Italy v. Ottomans in Libya, Gavotti, Etrich Taube, 4 bombs by hand', 'N 6:23–7:50 + V 6:42: WWI roles, dogfights, "knights of the sky", coffee anecdote'] },
 
-Top speed: the F-4 Phantom from the 1960s reached Mach 2.2. The F-35 tops out at Mach 1.6.
+  { id: 'evolution', t: 'Faster, tighter, braver', text:
+`For decades, the rules stayed the same: be faster and more agile than the other pilot.
 
-Agility: engineers use wing loading, the weight each square metre of wing has to carry. Lower means tighter turns. The French Rafale is around 310 kilograms per square metre and the Russian Su-35 around 410. The F-35 is over 500.
+[CLICK] The British Spitfire had a powerful engine and elliptical wings that turned beautifully.
 
-Weapons: in its stealth configuration, the F-35 carries four missiles inside its body. The Su-35 can carry up to twelve under its wings.
+[CLICK] The Japanese Zero was light, made almost impossible turns, and stayed in the air for a long time.
 
-It's also more expensive to buy and to maintain. So why are air forces lining up for it? Because the rules of the game had changed.` },
+[CLICK] Then came the American F-4 Phantom. On the fourteenth of October 1973, according to Egypt's account, around 120 Israeli aircraft attacked the airfields of Mansoura and Tanta. Egypt's MiG-21s were weaker than the Phantom, but the pilots' skill made the difference. The battle lasted 53 minutes, which the documentary calls the longest air battle in history, and in Egypt's account it ended with the attackers withdrawing.
 
-  { t: "1973: the sky becomes a screen", text:
-`The turning point was radar. The idea is simple.
+Speed, agility and skill. That was how you won in the air.`,
+    src: ['N 7:53–8:14 + V 7:54: Spitfire engine, elliptical wings; Zero light, turns, endurance', 'N 8:15–9:03 + V 8:18, 8:54: F-4 Phantom; 14 Oct 1973; ~120 aircraft; Mansoura & Tanta; MiG-21; skill; 53 minutes; longest air battle; withdrawal (Egyptian account, attributed)'] },
 
-[CLICK] A radar sends out radio waves.
-[CLICK] The waves hit the aircraft and bounce back.
-[CLICK] That echo guides a missile, fired from the ground, straight to the aircraft.
+  { id: 'paradox', t: 'The F-35 paradox', text:
+`So, by those rules, how does the F-35 score?
 
-In the 1973 war, ground-based missiles shot down large numbers of what were then the most advanced jets in the world. A relatively cheap missile could destroy a multi-million-dollar aircraft and its pilot.
+[CLICK] Speed. The old Phantom reaches Mach 2.2: about one and a half times faster than the F-35, says the documentary. But, as in motor racing, the corners matter too.
 
-Air combat moved from the sky onto screens. As the documentary puts it: the age of the samurai, who faces his enemy head-on, was over. The age of the ninja had begun. Now the winner is the one who is never seen.` },
+[CLICK] Turning. Wing loading is the weight each square metre of wing must carry; lower means more agile. Roughly 300 kilograms for the Rafale, 400 for the Su-35, and about 500 for the F-35.
 
-  { t: "1962: the Soviet equation", text:
-`But how do you hide something the size of a building, full of fuel and metal, with a red-hot engine?
+[CLICK] Weapons. Four air-to-air missiles inside the body, up to ten in total, and a 25-millimetre gun. Russian fighters carry ten to fourteen missiles and a 30-millimetre gun.
 
-Surprisingly, the key came from the Soviet Union. In 1962, physicist Pyotr Ufimtsev published equations showing that radar echoes come mostly from edges and from surfaces facing the radar. Lockheed's engineers read that paper very carefully.
+[CLICK] Cost. In 2011, Bloomberg reported that its operating costs could reach one trillion dollars.
 
-They built a faceted model, put it in front of a radar, and the radar could barely see it. That work led to the F-117 Nighthawk, which in the 1991 Gulf War struck Iraq's air defences first.
+Slower, less agile, fewer weapons, more expensive. Yet most NATO countries are buying it. Why? Because the rules of war had already changed.`,
+    src: ['N 9:04–9:39 + V 9:15: Phantom Mach 2.2; "1.5x faster than the F-35"; racing analogy', 'N 9:40–10:20 + V 9:42, 10:00, 10:03: wing loading; F-35 ~500, Su-35S 400, Rafale 300 kg/m²', 'N 10:24–10:58 + V 10:48, 10:51: 4 internal AAMs, up to 10, 25 mm; Russian 10–14 missiles, 30 mm', 'V 3:30: Bloomberg 21 Apr 2011 "operating costs may reach $1 trillion" (narration at 3:28 says "development"; the on-screen operating-cost wording is used)', 'N 11:02–11:46: costlier; most NATO countries buy it', 'N 11:47: the rules of war changed'] },
 
-The F-35 is the descendant of that idea.` },
+  { id: 'hub2', t: 'Mission map: Bomber', hub: 2, text:
+`Second stop: the bomber. Now the distance is about ten kilometres.`, src: ['N 13:28–13:50: bomber above 10 km'] },
 
-  { t: "Designed to disappear", text:
-`So let's look at the F-35 through a radar's eyes. Every line on this aircraft has a job.
+  { id: 'doctrine', t: 'The theory: break the morale', text:
+`It started with an idea. An Italian officer, Giulio Douhet, wrote a book called The Command of the Air. His theory: to force an enemy nation to surrender, don't just fight its army. Bomb its population, and break its morale.
 
-[CLICK] First, aligned edges. The wings and tails share the same few angles, so reflections are concentrated into a few narrow beams, pointed away from the radar.
-[CLICK] Second, the twin tails are tilted. A vertical tail on a flat wing creates a corner, and corners reflect radar straight back.
-[CLICK] Third, sawtooth edges on doors and panels scatter the waves.
-[CLICK] Fourth, the weapons ride inside the body, not under the wings.
-[CLICK] Fifth, curved air intakes hide the engine's spinning fan, which would otherwise shine on radar.
-[CLICK] And finally, a radar-absorbing coating soaks up part of the energy that does arrive.` },
+[CLICK] In 1937, around thirty Italian and Nazi aircraft dropped about forty tonnes of bombs on the town of Guernica, and destroyed around seventy percent of its buildings.
 
-  { t: "A golf ball on radar", text:
-`Put all of this together and you shrink what engineers call the radar cross-section: how big an object looks to a radar, which is not the same as its real size.
+[CLICK] Later, at Dresden, more than eleven hundred aircraft dropped more than three thousand nine hundred tonnes. This became known as carpet bombing.`,
+    src: ['N 11:58–12:40 + V 12:00, 12:33: Douhet, The Command of the Air, morale of the population', 'N 12:42–13:00 + V 12:42: Guernica 1937, ~30 aircraft, ~40 t, 70% of buildings', 'N 13:01–13:27: Dresden >1,100 aircraft, >3,900 t, carpet bombing (a later garbled "120" in the narration is ignored)'] },
 
-A conventional fighter can look as big as a car door, or bigger.
+  { id: 'b29', t: 'Ten kilometres up', text:
+`And then, Hiroshima. One bomb, weighing about four and a half tonnes. To drop it safely, the aircraft had to fly higher than ten kilometres.
 
-[CLICK] According to published estimates, the F-35 looks about the size of a golf ball, and the F-22 even smaller, closer to a marble. The real figures are classified, so treat these as approximate.
+[CLICK] The aircraft was the B-29: thirty metres long, with a forty-two-metre wingspan. The bomb and the aircraft were developed together, as part of the Manhattan Project.
 
-But the point is clear. A jet almost sixteen metres long can look like a four-centimetre ball. To a radar operator it may look like a bird, and nobody starts a war over a bird.` },
+From ten kilometres up, a city is just a shape on a map.`,
+    src: ['N 13:28–14:30 + V 13:51, 14:18, 14:24: one bomb ~4.5 t, >10 km altitude, B-29 30 m x 42 m, designed together, Manhattan Project, Silverplate', 'Omitted: the death toll (narration says "hundreds of thousands"; not verifiable from the video)', 'P: last sentence is presenter framing of N 27:51–28:15'] },
 
-  { t: "Under the skin", text:
-`Of course, stealth means nothing if you can't fly the mission. So let's look under the skin.
+  { id: 'hub3', t: 'Mission map: Radar', hub: 3, text:
+`Third stop: radar. The enemy is now beyond what the eye can see.`, src: ['P'] },
 
-What you see here is a real 3D model of the F-35B, the short take-off version. Watch what happens when we take it apart.` },
+  { id: 'radar', t: 'The sky becomes a screen', text:
+`Back to October 1973. The Phantom was the best aircraft of its time. Yet in eighteen days, Israel lost 102 aircraft, almost all shot down from the ground, according to a Times of Israel report shown in the video.
 
-  { t: "Exploded view", text:
-`At the top is the canopy, and below it the cockpit, where everything comes together in front of the pilot.
+Egypt used ground-based missiles guided by radar. Here is how radar works.
 
-Then the outer skin. It's shaped for stealth and covered with that radar-absorbing coating.
+[CLICK] It sends out a wave.
+[CLICK] The wave hits the aircraft and reflects back.
+[CLICK] And that echo guides the missile to the aircraft.
 
-And underneath is the machine itself: the internal weapons bays, the fuel, the lift fan behind the cockpit on this B model, and at the back, the heart of the aircraft, the engine.` },
+A cheap missile could now destroy an expensive aircraft and its pilot. The fight moved from the sky to information, to screens.`,
+    src: ['N 15:05–15:28 + V 15:18: Phantoms best; 102 lost in 18 days; Times of Israel: 326 aircraft at start, 102 shot down, almost all by anti-aircraft fire incl. SAMs', 'N 15:29–15:54 + V 15:30, 16:24: radar transmitted/reflected waves; radar-guided ground missiles', 'N 15:55–16:26: cheap missile vs expensive aircraft and pilot; conflict moved to information and screens'] },
 
-  { t: "The heart: F135 engine", text:
-`The engine is the Pratt & Whitney F135, the most powerful engine ever fitted to a fighter. Let's follow the air through it.
+  { id: 'ninja', t: 'Samurai to ninja', text:
+`Dogfights became rare. Unlike the aces of the First World War, a modern Maverick hardly ever fights a duel.
 
-[CLICK] A three-stage fan pulls the air in.
-[CLICK] Six compressor stages squeeze it hard.
-[CLICK] In the combustor, fuel burns continuously.
-[CLICK] The hot gas spins three turbine stages, which drive the fan and the compressor.
-[CLICK] For extra power, the afterburner sprays more fuel into the exhaust,
-[CLICK] and the nozzle shapes the final jet.
+The winner was now the one who could sneak in without being seen. In the documentary's words: the age of the samurai was over. [CLICK] The age of the ninja had begun.`,
+    src: ['N 16:27–16:51 + V 16:36: Top Gun Maverick vs WWI ace (the ace\'s kill count is unclear in the audio and is omitted)', 'N 16:52–17:19: winner sneaks in unseen; samurai → ninja'] },
 
-The result is about 43,000 pounds of thrust, roughly the force of nineteen tonnes. It was derived from the engine of the F-22.` },
+  { id: 'hub4', t: 'Mission map: Ghost', hub: 4, text:
+`Fourth stop: the ghost. Now the goal is to be invisible.`, src: ['P'] },
 
-  { t: "Eyes everywhere", text:
-`Hiding is only half the story. The other half is seeing.
+  { id: 'ghost', t: 'How to hide a building', text:
+`How do you hide an aircraft the size of a building, full of missiles, with an engine hot enough to melt its own body?
 
-In the nose is the APG-81 radar, built by Northrop Grumman. It can track aircraft and ground targets at the same time, and even draw detailed maps of the ground.
+[CLICK] The key came from a Soviet scientist, Pyotr Ufimtsev. He studied how radar waves scatter from edges, and published it openly. Lockheed's engineers read it.
 
-Around the jet are six infrared cameras, called the Distributed Aperture System. Together they see in every direction, day and night, and can detect a missile launch.
+[CLICK] They built a model made of flat facets, put it on a test pole in front of a radar… and the radar saw nothing.
 
-Under the nose is a targeting camera with a laser that guides weapons.
+[CLICK] That work produced the F-117 Nighthawk. Slower than sound, it went in first in the Gulf War and destroyed Iraq's air defences, so the bombers could follow.`,
+    src: ['N 17:20–17:57: hide a building-sized aircraft, missiles, guns, engine heat', 'N 18:54–20:00 + V 19:30–19:36: Ufimtsev diffraction research published openly; Lockheed read it; faceted model; test pole; radar saw nothing', 'N 20:01–20:27 + V 20:06: F-117, subsonic, Gulf War, air defences first then bombers'] },
 
-And all of this appears in the pilot's helmet. When the pilot looks down, the helmet shows the camera view through the floor of the aircraft, as if the jet were transparent.` },
+  { id: 'geometry', t: 'Designed to disappear', text:
+`The F-35 is the more advanced descendant of that idea. Look at it from the front.
 
-  { t: "The brain: the playmaker", text:
-`Many fighters have good sensors. What makes the F-35 different is that everything works together.
+[CLICK] A passenger jet has one tall, straight tail. The F-35 has two, tilted outwards, so that radar waves are not sent straight back.
 
-All the data flows into more than eight million lines of code, which merge it into one simple picture for the pilot. Then, through a data link that is very hard to detect, the F-35 shares that picture with other aircraft, ships and ground forces, without giving away its position.
+[CLICK] Now the edges. Cockpit, panels, exhaust, weapon-bay doors: broken, zigzag lines everywhere, like a gaming PC, jokes the documentary. Each line helps send radar waves away from the receiver.
 
-In football terms, the F-35 is the number-ten playmaker. It reads the whole pitch, then passes the ball so that a teammate can score.
+[CLICK] And the surface has a radar-absorbing coating that soaks up part of the energy.`,
+    src: ['N 20:28: F-35 the more advanced version', 'N 17:58–18:23 + V 18:06: canted twin tails vs airliner vertical tail', 'N 18:24–18:53: broken lines (gaming PC / RGB joke): cockpit, panels, exhaust, weapon-bay doors', 'N 20:36–20:53 + V 20:36, 21:00: radar-absorbing material (RAM)'] },
 
-And this is why the pilot from 2011 came back smiling. He wasn't fighting a desperate duel. He was managing the battle from a screen.` },
+  { id: 'rcs', t: 'A golf ball on radar', text:
+`The result is measured as radar cross-section: how big an object looks to a radar, not how big it really is.
 
-  { t: "By the numbers", text:
-`Here's the F-35A at a glance.
+These are the estimates shown in the video; the real values are secret. A Su-35 might look like one to three square metres. A Rafale, 0.1 to 1.
 
-A top speed of Mach 1.6. It can pull nine g. A service ceiling of fifty thousand feet, and a combat radius of over a thousand kilometres on internal fuel. Forty-three thousand pounds of thrust, and a 25-millimetre, four-barrel cannon built into the body.
+[CLICK] And the F-35: 0.001 to 0.005 square metres. A fifteen-metre aircraft that looks, according to these sources, like a golf ball. The F-22 even smaller: a marble.
 
-Solid numbers, but notice that none of them is a world record. The real advantage is the system as a whole.` },
+To a radar, that is a small bird. And would you start a war over a bird?`,
+    src: ['N 20:54–21:57 + V 21:24, 21:42: RCS explained; estimates not precise and secret; F-35 0.001–0.005 m² "golf ball"; Rafale 0.1–1; Su-35 1–3; 15 m', 'N 21:58: F-22 = small marble', 'N 20:54: "a small bird… would you start a war over a bird?"'] },
 
-  { t: "One design, three missions", text:
-`The F-35 is actually a family of three.
+  { id: 'hub5', t: 'Mission map: Gamer', hub: 5, text:
+`Fifth stop: the gamer. The battlefield becomes a screen.`, src: ['N 25:32: "the age of gamers"'] },
 
-The F-35A is the conventional version for air forces, the one we've been looking at.
+  { id: 'helmet', t: 'Why he smiled: the helmet', text:
+`Now we can answer our question. Why did Eric Smith come back smiling? The answer is in his helmet.
 
-[CLICK] The F-35B is the most famous. A lift fan behind the cockpit and a nozzle that swivels downward let it take off from very short runways and land vertically, like a helicopter. That means it can operate from small ships.
+[CLICK] In the nose, the APG-81 radar by Northrop Grumman tracks targets in the air and on the ground, and maps the ground in high detail.
 
-[CLICK] The F-35C is built for aircraft carriers. It has larger, folding wings and stronger landing gear, for catapult launches and arrested landings.
+[CLICK] Around the aircraft are six infrared sensors.
 
-One design, three missions.` },
+[CLICK] Under the nose, a camera, with a laser that guides missiles.
 
-  { t: "The price and the questions", text:
-`Of course, all this power comes with a price, and with questions.
+Other fighters have sensors like these. Here, they all work together through software, and the result appears inside the pilot's helmet.
 
-Cost: over two trillion dollars across its lifetime, and expensive to maintain.
+[CLICK] He sees targets he cannot see with his own eyes. It is like playing a video game. They call it the eye of God.`,
+    src: ['N 22:26: why did the pilot smile → the helmet (V 22:54 helmets)', 'N 23:14–23:46 + V 23:18, 23:30, 23:42: APG-81 (Northrop Grumman), air & ground tracking, high-resolution ground mapping; six IR sensors; nose camera with laser', 'N 23:47–24:02: others have sensors; here everything works together via software, shown in the helmet', 'N 24:03–24:53: targets he does not see with his eyes; VR / game; "the eye of God"'] },
 
-Readiness: in 2023, the US Government Accountability Office reported that the fleet was mission-capable only about 55 percent of the time.
+  { id: 'playmaker', t: 'The playmaker', text:
+`And it shares that picture. Its real job is not dogfighting. The documentary compares it to a football team's number ten, the playmaker, like Abou Trika: it sees the whole pitch, and passes the ball.
 
-Control: the United States keeps the keys to the software and the data, so partner countries depend on it. The notable exception is Israel's F-35I "Adir", which was allowed significant national modifications.
+[CLICK] Its data goes to the rest of the force: the eye of the army.
 
-[CLICK] And there's a deeper question the documentary leaves us with. The F-35's greatest leap may be distance: the distance between the one who strikes and the one who is struck. When the enemy is a dot on a screen, war starts to feel like a game.` },
+[CLICK] Older radio data links could give away an aircraft's position, so stealth fighters like the F-22 had to stay isolated. The F-35 uses a link that is very hard to detect.
 
-  { t: "Closing", text:
-`So, back to our question. For a century, the fastest and most agile aircraft won.
+The age of the ninja ended too. Welcome to the age of the gamer: a relaxed, happy pilot. That was the smile.`,
+    src: ['N 23:01–23:13: role is the army\'s No. 10 playmaker (Abou Trika)', 'N 24:54–25:31 + V 25:18: data to the rest of the army, "eye of the army"; old radio links reveal position; F-22 isolated; hard-to-detect link (MADL, Eglin Dec 2016 graphic)', 'N 25:32–26:14: ninja era ends; age of gamers; relaxed happy pilot vs WWI pilots'] },
 
-The F-35 shows a new rule: the side that sees first, and is seen last, wins.
+  { id: 'keys', t: 'Who holds the keys', text:
+`Who controls this aircraft? Its greatest asset is its brain, the software: the US military's secret recipe, like KFC's, says the documentary. [CLICK] Reuters reported that the United States would keep the F-35's software code to itself. So allies stay tied to American databases.
 
-It's a remarkable piece of engineering, and a reminder that every leap in technology raises questions about how we use it.
+[CLICK] There is one exception: Israel. Its version, the F-35I "Adir", has Israeli components and changes to the software.
 
-Thank you. I'm happy to take your questions.` },
+[CLICK] And there are three versions: A, B and C. The B is the famous one. Its engine turns downward, so it can take off vertically, like a helicopter, and operate from small ships.`,
+    src: ['N 26:15–26:45 + V 26:30: software is the "brain", "KFC secret recipe"; allies tied to US databases; Reuters "U.S. to withhold F-35 fighter software code"', 'N 26:46–26:57 + V 27:12: F-35I Adir, Israeli components and software changes', 'N 26:58–27:25 + V 27:00: A, B, C; B engine rotates for vertical take-off, small ships'] },
+
+  { id: 'hub6', t: 'Mission map: The question', hub: 6, text:
+`Final stop. Not a chapter, but a question.`, src: ['P'] },
+
+  { id: 'distance', t: 'The distance', pause: 3, text:
+`The F-35 has been used over Yemen, Syria and Iran. And, most notably, over Gaza: the most advanced jets in the world, over an area with no air defence.
+
+[CLICK] The documentary's final thought: maybe the F-35's evolution is, at heart, an evolution of distance. The distance between the one who kills and the one who is killed. Metres, in a duel. Ten kilometres, for a bomber. Beyond sight, with radar. Invisible, with stealth. And now, a screen, where the gamer sees only dots.
+
+[CLICK] Douhet's theory is still being applied, although international law says civilians must be protected. And, in the documentary's words, the fighter of this era does not see the lives he takes.
+
+So it asks: can we still call this a war?`,
+    src: ['N 27:26–27:50 + V 27:30: used on Yemen, Syria, Iran; most importantly Gaza; no air defence', 'N 27:51–28:17: evolution of distance between killer and killed; gamer at 10 km sees dots', 'N 28:18–29:22: Douhet still applied; international law protects civilians (Dresden/Gaza tonnage comparison omitted: disputed figure)', 'N 29:23: "can we call this a war?"', 'N 29:59: "the fighter of this era does not see the souls he reaps"'] },
+
+  { id: 'close', t: 'Closing', pause: 6, text:
+`Flight was invented as a dream of freedom. Yet its fastest progress came in killing.
+
+The documentary closes with an old saying: from the moment the pistol was invented, the brave and the coward became equal.
+
+Thank you.`,
+    src: ['N 30:02–30:30: flight invented for freedom; fastest evolution in killing', 'N 30:31–30:37: pistol saying; brave and coward became equal (the final clause is garbled in the audio and is not used)'] },
 ];
