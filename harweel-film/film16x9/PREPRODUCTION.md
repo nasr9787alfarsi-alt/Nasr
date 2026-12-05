@@ -71,7 +71,7 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 |---|---|---|
 | **Sc 06 / 08 map** | A reliable map showing Harweel, Zalzala, Rabab, Marmul, Salalah, Raysut and the gas lines. The source map is schematic, and the concept-image maps are wrong. | Coastline and terrain from public-domain geographic data (Natural Earth / SRTM). Sites and routes shown as **"approximate"** markers and schematic links until you send a route map. |
 | **Company vehicle** (if wanted) | Front, side, rear and roof photos of the 2024 Land Cruiser with PDO livery and the roof number | The vehicle is left out. The new blueprint does not require it. |
-| **Final logo** | A high-resolution or vector PDO logo. The supplied file is 551×180 px. | The supplied file is used unmodified, scaled no larger than looks sharp. |
+| **Final logo** | The **official PDO logo master file** (SVG/EPS/AI/PDF, or PNG with real transparency ≥1600 px) and the brand guidelines. See `brand/BRAND_RULES.md`: the 835×191 file has a baked-in checkerboard background, and the 551×180 file is a co-branded "For Oman" lockup. | **No logo is used** until the clean official file arrives. |
 | **Sc 07 plant** | More photos of Rabab Harweel (ground level, the compressor area, the flare) | The plant is built from the 4 aerial photos in the source and is **illustrative, not the actual layout**. |
 | **Sc 02 history** | Any approved 1997-era imagery | The "earlier period" is suggested only by light, colour and an empty landscape. No discovery operation is invented. |
 
