@@ -132,6 +132,14 @@ def strands(P, axis_c, up=(0, 0, 1), count=90, depth=0.0016, wobble=0.004, seed=
     return depth * np.sin(ang * count + w) + 0.6 * depth * noise(P, 70, 2, seed + 3)
 
 
+def streaks(P, freq=60, depth=0.0012, stretch=0.18, flow=(0, 0, 1), seed=0):
+    """Hair clumps: noise stretched along the flow direction (irregular strands, not regular grooves)."""
+    f = np.asarray(flow, float); f = f / np.linalg.norm(f)
+    along = (P @ f)[:, None] * f[None, :]
+    Q = (P - along) + along * stretch
+    return depth * (0.7 * noise(Q, freq, 2, seed) + 0.3 * noise(Q, freq * 2.7, 1, seed + 5))
+
+
 # ------------------------------------------------------------------ meshing
 
 

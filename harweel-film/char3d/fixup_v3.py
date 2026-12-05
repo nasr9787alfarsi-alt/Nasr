@@ -1,0 +1,99 @@
+"""Post-build pass on a final V3 .blend: smoother garment skinning, book attached to the hand, lens materials,
+polygon budget for rigid/accessory meshes. Usage: python3 fixup_v3.py BLEND"""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import rigkit as K, rig_v3 as R
+
+path = sys.argv[1]
+bpy.ops.wm.open_mainfile(filepath=path)
+arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+kind = arm["kind"]
+for pb in arm.pose.bones:
+    pb.location = (0, 0, 0); pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+for k in R.FACE_KEYS:
+    arm.pose.bones["Face"][k] = 0.0
+bpy.context.view_layer.update()
+
+# 1. book follows the right hand
+for nm in ("Teacher_Book", "Teacher_BookPages"):
+    ob = bpy.data.objects.get(nm)
+    if ob is not None and ob.parent is None:
+        K.rigid(ob, arm, "Wrist.R")
+
+# 2. lenses: clear (teacher) / dark tinted see-through sunglasses (engineer), no refraction darkening
+for mn, col, alpha in (("T_GlassLens", (0.85, 0.88, 0.92), 0.035), ("E_GlassLens", (0.015, 0.017, 0.02), 0.86)):
+    m = bpy.data.materials.get(mn)
+    if m:
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Transmission Weight"].default_value = 0.0
+        b.inputs["Base Color"].default_value = (*col, 1)
+        b.inputs["Alpha"].default_value = alpha
+        b.inputs["Roughness"].default_value = 0.03
+        b.inputs["Coat Weight"].default_value = 0.0 if mn.startswith("T_") else 1.0
+        b.inputs["Specular IOR Level"].default_value = 0.35 if mn.startswith("T_") else 0.6
+
+# 3. polygon budget for non-deforming / accessory meshes (decimate before skinning data is used)
+for ob in list(bpy.data.objects):
+    if ob.type != "MESH" or ob.data.shape_keys:
+        continue
+    n = len(ob.data.polygons)
+    cap = 60000 if any(t in ob.name for t in ("Coverall", "Jacket", "Head")) else 30000
+    quads = all(len(p.vertices) == 4 for p in ob.data.polygons)     # retopologised meshes keep their quad layout
+    if n > cap and not quads:
+        m = ob.modifiers.new("dec", "DECIMATE"); m.ratio = cap / n
+        while ob.modifiers.find("dec") > 0:
+            with bpy.context.temp_override(object=ob):
+                bpy.ops.object.modifier_move_up(modifier="dec")
+        with bpy.context.temp_override(object=ob, active_object=ob):
+            bpy.ops.object.modifier_apply(modifier="dec")
+        print("decimated", ob.name, n, "->", len(ob.data.polygons))
+
+# 4. smoother garment weights (wider, Laplacian-smoothed transitions at shoulders, armpits, hips)
+for nm in ("Teacher_Jacket", "Teacher_Shirt", "Teacher_Trousers", "Teacher_ShirtCuffs", "Engineer_Coverall",
+           "Engineer_ReflectiveStrips"):
+    ob = bpy.data.objects.get(nm)
+    if ob is None:
+        continue
+    for m in [m for m in ob.modifiers if m.type == "ARMATURE"]:
+        ob.modifiers.remove(m)
+    ob.vertex_groups.clear()
+    Mw = ob.matrix_world.copy(); ob.parent = None; ob.matrix_world = Mw
+    R.skin(ob, arm, R.DEFORM_BODY, power=4.0, top=3, smooth=20, masks=R.limb_masks(arm))
+    print("reskinned", nm)
+# 5. decals take their weights from the nearest coverall vertex, so they ride exactly on the fabric
+import numpy as np
+from scipy.spatial import cKDTree
+cov = bpy.data.objects.get("Engineer_Coverall")
+if cov is not None:
+    cco = np.array([cov.matrix_world @ v.co for v in cov.data.vertices])
+    tree = cKDTree(cco)
+    gnames = [g.name for g in cov.vertex_groups]
+    W = np.zeros((len(cco), len(gnames)))
+    for v in cov.data.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    for nm in ("Engineer_ChestEmblem", "Engineer_OmanFlag"):
+        ob = bpy.data.objects.get(nm)
+        if ob is None:
+            continue
+        for m in [m for m in ob.modifiers if m.type == "ARMATURE"]:
+            ob.modifiers.remove(m)
+        ob.vertex_groups.clear()
+        Mw = ob.matrix_world.copy(); ob.parent = None; ob.matrix_world = Mw
+        dco = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
+        dist, idx = tree.query(dco, k=4)
+        wts = 1.0 / (dist + 1e-6); wts /= wts.sum(1, keepdims=True)
+        Wd = (W[idx] * wts[:, :, None]).sum(1)
+        for j, gn in enumerate(gnames):
+            col = Wd[:, j]
+            if col.max() < 0.002:
+                continue
+            g = ob.vertex_groups.new(name=gn)
+            for i in np.nonzero(col > 0.002)[0]:
+                g.add([int(i)], float(col[i]), "REPLACE")
+        K.skin_to(ob, arm)
+        print("decal weights from coverall", nm)
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
+print("fixed", path)

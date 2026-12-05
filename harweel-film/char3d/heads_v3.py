@@ -69,9 +69,9 @@ def eye_material(name, iris, ring=(0.05, 0.03, 0.02), r=1.0):
     nt.links.new(nrm.outputs[0], ns.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB"); cr = ramp.color_ramp
     cr.interpolation = "EASE"
-    els = [(0.0, (0.93, 0.91, 0.88)), (0.62, (0.96, 0.95, 0.93)), (0.805, (0.92, 0.9, 0.88)),
-           (0.82, srgb(ring)), (0.835, srgb(iris)), (0.93, srgb(tuple(min(1, c * 1.6) for c in iris))),
-           (0.955, srgb(tuple(c * 0.6 for c in iris))), (0.962, (0.01, 0.01, 0.01)), (1.0, (0.0, 0.0, 0.0))]
+    els = [(0.0, (0.86, 0.82, 0.8)), (0.62, (0.95, 0.94, 0.92)), (0.875, (0.93, 0.92, 0.9)),
+           (0.888, srgb(ring)), (0.9, srgb(iris)), (0.95, srgb(tuple(min(1, c * 1.6) for c in iris))),
+           (0.968, srgb(tuple(c * 0.6 for c in iris))), (0.973, (0.01, 0.01, 0.01)), (1.0, (0.0, 0.0, 0.0))]
     cr.elements[0].position, cr.elements[0].color = els[0][0], (*els[0][1], 1)
     cr.elements[1].position, cr.elements[1].color = els[-1][0], (*els[-1][1], 1)
     for p, c in els[1:-1]:
@@ -186,167 +186,263 @@ def mouth_interior(name, c, w, coll, mats):
     return [cav, up, lo, tg]
 
 
-# ------------------------------------------------------------------ TEACHER
-TEACHER_EYES = Eyes(0.039, -0.083, 0.012, 0.0158, up=0.24, low=0.40, tilt=0.12, corner=0.42)
-ENGINEER_EYES = Eyes(0.036, -0.088, 0.016, 0.0148, up=0.30, low=0.36, tilt=-0.04, corner=0.36)
+# ------------------------------------------------------------------ surface probing (features are placed ON the sculpted surface)
+
+
+def surf_y(fn, x, z, y0=-0.26, y1=0.02, n=2800):
+    """Front-most surface point (y) of an SDF along a ray in +Y at (x, z)."""
+    ys = np.linspace(y0, y1, n)
+    d = fn(np.stack([np.full(n, x), ys, np.full(n, z)], 1))
+    i = int(np.argmax(d < 0))
+    return float(ys[i]) if d[i] < 0 else None
+
+
+def surf_x(fn, y, z, n=2800):
+    xs = np.linspace(0.26, 0.0, n)
+    d = fn(np.stack([xs, np.full(n, y), np.full(n, z)], 1))
+    i = int(np.argmax(d < 0))
+    return float(xs[i]) if d[i] < 0 else None
+
+
+def wrinkles(P, zs, w=0.0026, depth=0.0007, xspan=0.055, ycut=-0.08):
+    """Shallow horizontal creases across the forehead (adds depth to d => surface sinks)."""
+    k = np.zeros(len(P))
+    for z in zs:
+        bend = z - 0.25 * P[:, 0] ** 2 / 0.06            # creases curve down toward the temples
+        k += np.exp(-((P[:, 2] - bend) / w) ** 2)
+    m = np.clip(1 - (np.abs(P[:, 0]) / xspan) ** 2, 0, 1) * np.clip((ycut - P[:, 1]) / 0.02, 0, 1)
+    return depth * k * m
+
+
+class Face:
+    """Base skull/jaw SDF + landmark-driven features. Landmarks are probed on the base surface."""
+
+    def __init__(self, base, eye_x, eye_z, re, eye_in, lids, mouth_z, nose_tip_z):
+        self.base = base
+        self.ys_eye = surf_y(base, eye_x, eye_z)
+        cy = self.ys_eye + eye_in + re
+        self.eyes = Eyes(eye_x, cy, eye_z, re, *lids)
+        self.ys_mouth = surf_y(base, 0, mouth_z)
+        self.mouth_z = mouth_z
+        self.ys_bridge = surf_y(base, 0, eye_z + 0.008)
+        self.nose_tip_z = nose_tip_z
+
+
+# ------------------------------------------------------------------ TEACHER (elderly, round, kind)
+
+
+def teacher_base(P):
+    d = S.ellipsoid(P, (0, 0.012, 0.05), (0.116, 0.128, 0.128))                 # tall domed cranium
+    d = S.smin(d, S.ellipsoid(P, (0, -0.03, -0.035), (0.096, 0.098, 0.096)), 0.045)
+    for s in (1, -1):
+        d = S.smin(d, S.ellipsoid(P, (s * 0.054, -0.076, -0.036), (0.042, 0.04, 0.038)), 0.03)  # full soft cheeks
+        d = S.smin(d, S.ellipsoid(P, (s * 0.058, -0.052, -0.088), (0.04, 0.042, 0.034)), 0.03)  # slight jowls
+        d = S.sub(d, S.sphere(P, (s * 0.112, -0.05, 0.035), 0.02), 0.02)                       # hollow temples
+    d = S.smin(d, S.ellipsoid(P, (0, -0.07, -0.104), (0.042, 0.048, 0.034)), 0.03)                 # soft round chin
+    d = S.smin(d, S.capsule(P, (-0.048, -0.106, 0.036), (0.048, -0.106, 0.036), 0.0135), 0.02)   # brow ridge
+    d = S.smin(d, S.ellipsoid(P, (0, -0.08, 0.088), (0.082, 0.05, 0.06)), 0.03)                   # high forehead
+    for s in (1, -1):
+        Rr = S.rot(yaw=s * 12, roll=s * -8)
+        ear = S.ellipsoid(P, (s * 0.118, 0.006, -0.002), (0.017, 0.031, 0.046), Rr)             # big ears
+        ear = S.sub(ear, S.ellipsoid(P, (s * 0.127, 0.0, -0.002), (0.009, 0.019, 0.031), Rr), 0.004)
+        ear = S.sub(ear, S.ellipsoid(P, (s * 0.123, -0.006, -0.02), (0.006, 0.008, 0.01), Rr), 0.003)  # concha
+        d = S.smin(d, ear, 0.01)
+    d = S.smin(d, S.round_cone(P, (0, 0.012, -0.09), (0, 0.022, -0.26), 0.05, 0.056), 0.03)
+    return d
+
+
+TF = Face(teacher_base, 0.036, 0.011, 0.0148, 0.0065, (0.40, 0.48, 0.10, 0.30), -0.074, -0.034)
+TEACHER_EYES = TF.eyes
+
+
+def face_features(P, F, d, nose, lips, nasolabial, bags, orbit):
+    e = F.eyes
+    for c in e.c:
+        # orbit: soft depression the eye sits in (brow overhang above, cheek below)
+        d = S.sub(d, S.ellipsoid(P, (c[0], F.ys_eye - orbit[0], c[2] + 0.001), orbit[1]), orbit[2])
+    d = S.sub(d, e.socket(P), 0.003)
+    if bags:
+        for c in e.c:
+            d = S.smin(d, S.ellipsoid(P, (c[0] * 1.02, c[1] - e.re - 0.0015, c[2] - e.re * 0.95), bags), 0.004)
+    d = S.smin(d, nose(P), 0.008)
+    ym, zm = F.ys_mouth, F.mouth_z
+    up, lo, w = lips
+    d = S.smin(d, S.ellipsoid(P, (0, ym - up[0], zm + 0.006), up[1]), 0.005)
+    d = S.smin(d, S.ellipsoid(P, (0, ym - lo[0], zm - 0.0075), lo[1]), 0.005)
+    d = S.sub(d, S.ellipsoid(P, (0, ym - 0.012, zm), (w, 0.014, 0.0011)), 0.0008)         # lip parting
+    for s in (1, -1):
+        d = S.sub(d, S.sphere(P, (s * w * 0.98, ym - 0.002, zm), 0.0028), 0.003)            # mouth corners
+    if nasolabial:
+        for s in (1, -1):
+            a = (s * 0.022, surf_y(F.base, 0.022, -0.042) - 0.001, -0.042)
+            b = (s * 0.034, surf_y(F.base, 0.034, zm - 0.008) + 0.001, zm - 0.008)
+            d = S.sub(d, S.capsule(P, a, b, nasolabial), 0.006)
+    return d
+
+
+def teacher_nose(P):
+    yb = TF.ys_bridge
+    n = S.capsule(P, (0, yb + 0.001, 0.022), (0, yb - 0.022, -0.02), 0.0098)
+    n = S.smin(n, S.sphere(P, (0, yb - 0.027, -0.031), 0.0185), 0.012)                    # friendly round bulb
+    for s in (1, -1):
+        n = S.smin(n, S.ellipsoid(P, (s * 0.018, yb - 0.013, -0.039), (0.012, 0.011, 0.0105)), 0.008)
+    for s in (1, -1):
+        n = S.sub(n, S.ellipsoid(P, (s * 0.0098, yb - 0.025, -0.0505), (0.0052, 0.006, 0.0032)), 0.002)
+    return n
 
 
 def teacher_face(P):
-    e = TEACHER_EYES
-    # large domed cranium (egg-shaped, wider above the ears), soft rounded lower face
-    d = S.ellipsoid(P, (0, 0.012, 0.048), (0.118, 0.128, 0.128))
-    d = S.smin(d, S.ellipsoid(P, (0, -0.03, -0.035), (0.098, 0.098, 0.098)), 0.045)
-    # soft full cheeks
-    for s in (1, -1):
-        d = S.smin(d, S.ellipsoid(P, (s * 0.058, -0.072, -0.03), (0.046, 0.04, 0.042)), 0.03)
-    # rounded chin and jaw (mostly under the beard)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.06, -0.098), (0.07, 0.066, 0.055)), 0.04)
-    # brow ridge + forehead bulge
-    d = S.smin(d, S.capsule(P, (-0.055, -0.1, 0.036), (0.055, -0.1, 0.036), 0.016), 0.022)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.08, 0.085), (0.085, 0.05, 0.06)), 0.03)
-    # temples slightly hollow
-    for s in (1, -1):
-        d = S.sub(d, S.sphere(P, (s * 0.112, -0.05, 0.035), 0.02), 0.02)
-    # eye sockets
-    d = S.sub(d, e.socket(P), 0.004)
-    # nose: soft bridge, round friendly bulb, alae, nostrils
-    nose = S.capsule(P, (0, -0.104, 0.02), (0, -0.128, -0.022), 0.011)
-    nose = S.smin(nose, S.sphere(P, (0, -0.133, -0.033), 0.021), 0.012)
-    for s in (1, -1):
-        nose = S.smin(nose, S.ellipsoid(P, (s * 0.019, -0.119, -0.041), (0.013, 0.012, 0.011)), 0.008)
-    d = S.smin(d, nose, 0.008)
-    for s in (1, -1):
-        d = S.sub(d, S.ellipsoid(P, (s * 0.0105, -0.131, -0.052), (0.0055, 0.006, 0.0035)), 0.002)
-    # lips (upper mostly under the moustache)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.108, -0.07), (0.027, 0.012, 0.008)), 0.006)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.104, -0.083), (0.025, 0.013, 0.0095)), 0.006)
-    d = S.sub(d, S.ellipsoid(P, (0, -0.118, -0.0765), (0.026, 0.012, 0.0013)), 0.0008)   # lip parting
-    # big friendly ears with rim and bowl
-    for s in (1, -1):
-        Rr = S.rot(yaw=s * 12, roll=s * -8)
-        ear = S.ellipsoid(P, (s * 0.121, 0.006, -0.002), (0.017, 0.031, 0.045), Rr)
-        ear = S.sub(ear, S.ellipsoid(P, (s * 0.13, 0.0, -0.002), (0.009, 0.019, 0.031), Rr), 0.004)
-        d = S.smin(d, ear, 0.01)
-    # neck
-    d = S.smin(d, S.round_cone(P, (0, 0.012, -0.09), (0, 0.022, -0.26), 0.052, 0.058), 0.03)
-    return d
+    d = teacher_base(P)
+    d = face_features(P, TF, d, teacher_nose, ((0.002, (0.025, 0.009, 0.0062)), (0.003, (0.023, 0.011, 0.0085)), 0.025),
+                      0.0024, (0.014, 0.0045, 0.0052), (0.004, (0.022, 0.012, 0.017), 0.011))
+    return d + wrinkles(P, (0.072, 0.088, 0.104), depth=0.0007)
 
 
 def teacher_beard(P, face):
-    # full rounded beard: dilated face below the cheek line + chin mass, mouth opening carved
     ax = np.abs(P[:, 0])
-    zc = -0.03 + np.clip(ax - 0.045, 0, None) * 0.55
-    region = P[:, 2] - zc                        # <0 below cheek line
-    shell = face - 0.017 + 0.004 * S.noise(P, 18, 2, 4)
-    d = S.smax(shell, region, 0.012)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.082, -0.158), (0.074, 0.054, 0.062)), 0.03)
-    d = S.smax(d, P[:, 1] - 0.03, 0.02)         # stays in front of the ears/neck
-    d = S.smax(d, -(P[:, 2] + 0.24), 0.02)
-    d = S.sub(d, S.ellipsoid(P, (0, -0.118, -0.083), (0.022, 0.03, 0.009)), 0.004)   # show lower lip
-    d = d + S.strands(P, (0, -0.02, 0), count=110, depth=0.0018, seed=1) + 0.0014 * S.noise(P, 45, 2, 6)
-    return d
+    zc = np.minimum(-0.092 + np.clip(ax - 0.022, 0, None) * 0.95, -0.004)   # cheek line: chin -> sideburn
+    region = P[:, 2] - zc
+    shell = teacher_base(P) - 0.014 + 0.003 * S.noise(P, 16, 2, 4)
+    d = S.smax(shell, region, 0.01)
+    d = S.smin(d, S.ellipsoid(P, (0, -0.082, -0.135), (0.056, 0.046, 0.042)), 0.03)   # rounded chin mass
+    d = S.smax(d, P[:, 1] - (0.03 - 0.6 * np.clip(-0.09 - P[:, 2], 0, None)), 0.015)  # in front of ears/neck
+    d = S.smax(d, -(P[:, 2] + 0.168 + 0.009 * S.noise(P * np.array([1, 1, 0.2]), 22, 1, 31)), 0.02)   # uneven tips
+    d = S.sub(d, S.ellipsoid(P, (0, TF.ys_mouth - 0.012, TF.mouth_z - 0.008), (0.02, 0.03, 0.008)), 0.004)  # lower lip free
+    return d + S.streaks(P, 34, 0.0034, stretch=0.3, flow=(0, -0.25, 1), seed=1) + S.streaks(P, 95, 0.0011, flow=(0, -0.25, 1), seed=3)
 
 
 def teacher_moustache(P):
-    d = None
-    for s in (1, -1):
-        Rr = S.rot(yaw=s * -18, roll=s * 22)
-        m = S.ellipsoid(P, (s * 0.022, -0.118, -0.06), (0.032, 0.016, 0.0135), Rr)
-        d = m if d is None else S.smin(d, m, 0.01)
-    d = S.smax(d, S.plane(P, (0, -0.11, -0.073), (0, 0, -1)), 0.004)
-    return d + S.strands(P, (0, -0.06, 0), count=140, depth=0.0011, seed=2)
+    xs = [-0.047, -0.033, -0.016, 0.0, 0.016, 0.033, 0.047]
+    zs = [-0.088, -0.074, -0.064, -0.063, -0.064, -0.074, -0.088]
+    pts = [(x, surf_y(teacher_face, x, z) - 0.0035 + 0.004 * abs(x) / 0.047, z) for x, z in zip(xs, zs)]
+    d = S.tapered_path(P, pts, [0.0035, 0.0075, 0.0095, 0.009, 0.0095, 0.0075, 0.0035])
+    return d + S.streaks(P, 90, 0.0011, flow=(1, 0, -0.7), seed=2)
 
 
 def teacher_hair(P, face):
-    # horseshoe pattern: sides and back only, bald crown and forehead
-    shell = face - 0.009 + 0.0035 * S.noise(P, 16, 2, 8)
-    keep = S.smax(P[:, 2] - 0.072, -(P[:, 2] + 0.07), 0.01)          # band from above the ears to the nape
+    shell = face - 0.0055 + 0.0025 * S.noise(P, 16, 2, 8)
+    keep = S.smax(P[:, 2] - 0.062 + 0.02 * np.clip(P[:, 1], 0, None), -(P[:, 2] + 0.06), 0.01)          # band from above the ears to the nape
     d = S.smax(shell, keep, 0.012)
-    d = S.smax(d, -(P[:, 1] + 0.02) - 0.15 * np.clip(0.1 - np.abs(P[:, 0]), 0, None), 0.02)  # not on the face front
-    for s in (1, -1):    # tufts puffing out above the ears
-        d = S.smin(d, S.ellipsoid(P, (s * 0.112, -0.005, 0.045), (0.022, 0.05, 0.035)), 0.02)
-    return d + S.strands(P, (0, 0, 0), count=80, depth=0.0015, seed=5)
+    d = S.smax(d, -(P[:, 1] + 0.012), 0.012)                          # sides/back only, ends at the sideburn
+    for s in (1, -1):    # soft tufts above the ears
+        d = S.smin(d, S.ellipsoid(P, (s * 0.106, 0.012, 0.042), (0.015, 0.04, 0.024)), 0.016)
+    for s in (1, -1):    # sideburns down to the beard, in front of the ears
+        sb = S.smax(face - 0.006, S.rbox(P, (s * 0.1, -0.022, 0.012), (0.024, 0.012, 0.05), 0.008), 0.004)
+        d = S.smin(d, sb, 0.008)
+    for s in (1, -1):    # cut around the ears
+        d = S.sub(d, S.ellipsoid(P, (s * 0.12, 0.006, -0.004), (0.026, 0.026, 0.042)), 0.004)
+    return d + S.streaks(P, 40, 0.0026, stretch=0.3, flow=(0, 1, -0.5), seed=5)
 
 
-def teacher_brows(P, s):
-    pts = [(s * 0.018, -0.104, 0.036), (s * 0.04, -0.106, 0.042), (s * 0.06, -0.098, 0.038), (s * 0.072, -0.088, 0.03)]
-    d = S.tapered_path(P, pts, [0.0075, 0.0085, 0.0072, 0.0045])
-    return d + S.strands(P, (0, 0, 0.04), count=200, depth=0.0009, seed=7) + 0.0012 * S.noise(P, 90, 1, 9)
+def brow_points(face, xs, zs, out=0.0015):
+    return [(x, surf_y(face, x, z) - out, z) for x, z in zip(xs, zs)]
 
 
-# ------------------------------------------------------------------ ENGINEER
+def teacher_brows(P, s, _cache={}):
+    if "pts" not in _cache:
+        _cache["pts"] = brow_points(teacher_face, [0.014, 0.03, 0.047, 0.062, 0.071], [0.034, 0.041, 0.042, 0.036, 0.026])
+    pts = [(s * x, y, z) for x, y, z in _cache["pts"]]
+    d = S.tapered_path(P, pts, [0.0055, 0.0078, 0.0078, 0.0062, 0.0035])
+    return d + S.streaks(P, 140, 0.0012, flow=(1, 0, 0.3), seed=7)
+
+
+# ------------------------------------------------------------------ ENGINEER (40s, strong, square)
+
+
+def engineer_base(P):
+    d = S.ellipsoid(P, (0, 0.008, 0.044), (0.104, 0.116, 0.11))          # shorter, broader-backed skull
+    d = S.smin(d, S.ellipsoid(P, (0, -0.03, -0.03), (0.094, 0.094, 0.096)), 0.04)
+    for s in (1, -1):
+        d = S.smin(d, S.ellipsoid(P, (s * 0.064, -0.07, 0.0), (0.032, 0.032, 0.024), S.rot(yaw=s * 20)), 0.02)  # high cheekbones
+        d = S.sub(d, S.ellipsoid(P, (s * 0.064, -0.09, -0.05), (0.02, 0.02, 0.026)), 0.02)                    # cheek hollows
+        d = S.smin(d, S.sphere(P, (s * 0.07, -0.028, -0.11), 0.022), 0.02)                                     # jaw angles
+    d = S.smin(d, S.rbox(P, (0, -0.042, -0.098), (0.074, 0.062, 0.035), 0.022), 0.03)                        # square jaw
+    d = S.smin(d, S.rbox(P, (0, -0.088, -0.118), (0.028, 0.02, 0.023), 0.012), 0.016)                        # strong chin
+    d = S.smin(d, S.capsule(P, (-0.054, -0.105, 0.04), (0.054, -0.105, 0.04), 0.0155), 0.016)                 # heavy straight brow
+    d = S.smin(d, S.ellipsoid(P, (0, -0.07, 0.075), (0.078, 0.045, 0.05)), 0.03)
+    for s in (1, -1):
+        Rr = S.rot(yaw=s * 10, roll=s * -6)
+        ear = S.ellipsoid(P, (s * 0.106, 0.004, -0.002), (0.013, 0.025, 0.036), Rr)
+        ear = S.sub(ear, S.ellipsoid(P, (s * 0.114, 0.0, -0.002), (0.007, 0.015, 0.024), Rr), 0.003)
+        d = S.smin(d, ear, 0.008)
+    d = S.smin(d, S.round_cone(P, (0, 0.01, -0.09), (0, 0.016, -0.26), 0.064, 0.072), 0.03)                   # thick neck
+    return d
+
+
+EF = Face(engineer_base, 0.034, 0.016, 0.0142, 0.0085, (0.34, 0.42, -0.05, 0.30), -0.072, -0.035)
+ENGINEER_EYES = EF.eyes
+
+
+def engineer_nose(P):
+    yb = EF.ys_bridge
+    n = S.capsule(P, (0, yb + 0.0005, 0.026), (0, yb - 0.026, -0.026), 0.0088)             # straight, defined bridge
+    n = S.smin(n, S.sphere(P, (0, yb - 0.028, -0.033), 0.0135), 0.009)
+    for s in (1, -1):
+        n = S.smin(n, S.ellipsoid(P, (s * 0.0155, yb - 0.015, -0.04), (0.0105, 0.01, 0.0092)), 0.006)
+        n = S.sub(n, S.ellipsoid(P, (s * 0.009, yb - 0.025, -0.0485), (0.0046, 0.0052, 0.0028)), 0.002)
+    return n
 
 
 def engineer_face(P):
-    e = ENGINEER_EYES
-    d = S.ellipsoid(P, (0, 0.008, 0.042), (0.106, 0.116, 0.112))         # shorter, broader-backed skull
-    d = S.smin(d, S.ellipsoid(P, (0, -0.032, -0.03), (0.096, 0.094, 0.098)), 0.04)
-    # high, defined cheekbones
+    d = engineer_base(P)
+    return face_features(P, EF, d, engineer_nose, ((0.0025, (0.025, 0.009, 0.0068)), (0.004, (0.024, 0.012, 0.009)), 0.0255),
+                         0.0018, None, (0.003, (0.021, 0.012, 0.015), 0.01))
+
+
+def engineer_beard_base(P):
+    """Smooth jaw/cheek volume the trimmed beard follows (no cheek hollows or nose/lip detail)."""
+    d = S.ellipsoid(P, (0, -0.03, -0.03), (0.094, 0.094, 0.096))
+    d = S.smin(d, S.rbox(P, (0, -0.042, -0.098), (0.074, 0.062, 0.035), 0.022), 0.03)
+    d = S.smin(d, S.rbox(P, (0, -0.085, -0.116), (0.03, 0.022, 0.024), 0.014), 0.02)
     for s in (1, -1):
-        d = S.smin(d, S.ellipsoid(P, (s * 0.066, -0.066, 0.0), (0.035, 0.034, 0.026), S.rot(yaw=s * 20)), 0.022)
-    # square jaw and strong chin
-    d = S.smin(d, S.rbox(P, (0, -0.04, -0.098), (0.076, 0.062, 0.035), 0.022), 0.03)
-    d = S.smin(d, S.rbox(P, (0, -0.083, -0.118), (0.029, 0.022, 0.023), 0.012), 0.016)
-    for s in (1, -1):
-        d = S.smin(d, S.sphere(P, (s * 0.07, -0.03, -0.112), 0.022), 0.02)   # jaw angles
-    # stronger straight brow ridge
-    d = S.smin(d, S.capsule(P, (-0.058, -0.102, 0.04), (0.058, -0.102, 0.04), 0.017), 0.018)
-    d = S.sub(d, e.socket(P), 0.004)
-    # straight, narrower nose with defined tip
-    nose = S.capsule(P, (0, -0.108, 0.026), (0, -0.136, -0.028), 0.0098)
-    nose = S.smin(nose, S.sphere(P, (0, -0.137, -0.034), 0.0155), 0.01)
-    for s in (1, -1):
-        nose = S.smin(nose, S.ellipsoid(P, (s * 0.016, -0.123, -0.042), (0.011, 0.011, 0.0095)), 0.007)
-    d = S.smin(d, nose, 0.007)
-    for s in (1, -1):
-        d = S.sub(d, S.ellipsoid(P, (s * 0.0095, -0.134, -0.0505), (0.0048, 0.0055, 0.003)), 0.002)
-    # fuller lips (visible through the trimmed beard)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.111, -0.067), (0.027, 0.012, 0.0078)), 0.005)
-    d = S.smin(d, S.ellipsoid(P, (0, -0.108, -0.0795), (0.025, 0.013, 0.0092)), 0.005)
-    d = S.sub(d, S.ellipsoid(P, (0, -0.122, -0.0735), (0.026, 0.012, 0.0012)), 0.0008)
-    for s in (1, -1):
-        Rr = S.rot(yaw=s * 10, roll=s * -6)
-        ear = S.ellipsoid(P, (s * 0.11, 0.004, -0.002), (0.014, 0.026, 0.037), Rr)
-        ear = S.sub(ear, S.ellipsoid(P, (s * 0.118, 0.0, -0.002), (0.0075, 0.016, 0.025), Rr), 0.003)
-        d = S.smin(d, ear, 0.008)
-    d = S.smin(d, S.round_cone(P, (0, 0.01, -0.09), (0, 0.016, -0.26), 0.064, 0.072), 0.03)   # thick neck
+        d = S.smin(d, S.sphere(P, (s * 0.07, -0.028, -0.11), 0.022), 0.02)
+        d = S.smin(d, S.ellipsoid(P, (s * 0.06, -0.07, -0.02), (0.035, 0.035, 0.035)), 0.02)
     return d
 
 
 def engineer_beard(P, face):
     ax = np.abs(P[:, 0])
-    zc = -0.062 + np.clip(ax - 0.035, 0, None) * 1.05          # diagonal cheek line from sideburn to mouth corner
+    zc = np.minimum(-0.058 + np.clip(ax - 0.03, 0, None) * 0.9, 0.0)   # cheek line from sideburn to mouth corner
     region = P[:, 2] - zc
-    shell = face - 0.0065 + 0.0012 * S.noise(P, 40, 2, 11)
-    d = S.smax(shell, region, 0.005)
-    d = S.smax(d, P[:, 1] - 0.03, 0.01)
-    d = S.smax(d, -(P[:, 2] + 0.155), 0.012)                    # trimmed under the jaw
-    d = S.sub(d, S.ellipsoid(P, (0, -0.118, -0.075), (0.028, 0.03, 0.0125)), 0.003)  # lips free
-    # moustache bar joining to the chin beard at the mouth corners
-    mo = S.capsule(P, (-0.026, -0.121, -0.0585), (0.026, -0.121, -0.0585), 0.0058)
+    shell = engineer_beard_base(P) - 0.0062
+    d = S.smax(shell, region, 0.004)
+    d = S.smax(d, P[:, 1] - (0.004 - 0.45 * np.clip(-0.03 - P[:, 2], 0, None)), 0.006)
+    d = S.smax(d, -(P[:, 2] + 0.152), 0.012)                    # trimmed under the jaw
+    ym, zm = EF.ys_mouth, EF.mouth_z
+    d = S.sub(d, S.ellipsoid(P, (0, ym - 0.008, zm - 0.004), (0.03, 0.03, 0.0125)), 0.003)  # lips free
+    mo = None
+    for x0, x1 in ((-0.028, 0.0), (0.0, 0.028)):
+        z0 = zm + 0.012
+        a = (x0, surf_y(engineer_face, x0, z0) - 0.002, z0); b = (x1, surf_y(engineer_face, x1, z0) - 0.002, z0)
+        c = S.capsule(P, a, b, 0.0055)
+        mo = c if mo is None else S.smin(mo, c, 0.003)
     for s in (1, -1):
-        mo = S.smin(mo, S.capsule(P, (s * 0.026, -0.119, -0.059), (s * 0.03, -0.112, -0.083), 0.0045), 0.004)
+        z0, z1 = zm + 0.01, zm - 0.016
+        a = (s * 0.029, surf_y(engineer_face, s * 0.029, z0) - 0.0015, z0)
+        b = (s * 0.031, surf_y(engineer_face, s * 0.031, z1) - 0.0015, z1)
+        mo = S.smin(mo, S.capsule(P, a, b, 0.0045), 0.004)
     d = S.smin(d, mo, 0.004)
-    return d + S.strands(P, (0, -0.02, 0), count=220, depth=0.0007, seed=12) + 0.0006 * S.noise(P, 110, 1, 13)
+    return d + S.streaks(P, 170, 0.00055, flow=(0, -0.2, 1), seed=12)
 
 
 def engineer_hair(P, face):
     shell = face - 0.006 + 0.0012 * S.noise(P, 30, 2, 14)
-    d = S.smax(shell, -(P[:, 2] + 0.02), 0.01)                  # above the ears line
-    d = S.smax(d, -(P[:, 1] + 0.055) - 2.5 * np.clip(P[:, 2] - 0.08, 0, None), 0.012)  # hairline at forehead
-    for s in (1, -1):    # cut around the ears
-        d = S.sub(d, S.sphere(P, (s * 0.112, 0.004, -0.004), 0.03), 0.006)
-    # sideburns down to the beard
+    d = S.smax(shell, -(P[:, 2] + 0.02), 0.01)                  # above the ear line
+    d = S.smax(d, -(P[:, 1] + 0.06) - 2.5 * np.clip(P[:, 2] - 0.08, 0, None), 0.012)  # hairline at the forehead
     for s in (1, -1):
-        sb = S.smax(face - 0.005, S.rbox(P, (s * 0.1, -0.012, -0.03), (0.02, 0.014, 0.04), 0.008), 0.004)
+        d = S.sub(d, S.sphere(P, (s * 0.106, 0.004, -0.004), 0.028), 0.006)
+    for s in (1, -1):
+        sb = S.smax(face - 0.005, S.rbox(P, (s * 0.094, -0.016, -0.03), (0.02, 0.013, 0.04), 0.008), 0.004)
         d = S.smin(d, sb, 0.006)
-    return d + S.strands(P, (0, 0, 0), count=260, depth=0.0006, seed=15)
+    return d + S.streaks(P, 110, 0.0008, flow=(0, 1, 0), seed=15)
 
 
-def engineer_brows(P, s):
-    pts = [(s * 0.016, -0.105, 0.04), (s * 0.04, -0.108, 0.043), (s * 0.064, -0.1, 0.04)]
-    d = S.tapered_path(P, pts, [0.0065, 0.0068, 0.0048])
-    return d + S.strands(P, (0, 0, 0.04), count=240, depth=0.0006, seed=16)
+def engineer_brows(P, s, _cache={}):
+    if "pts" not in _cache:
+        _cache["pts"] = brow_points(engineer_face, [0.012, 0.03, 0.048, 0.062], [0.039, 0.042, 0.042, 0.037])
+    pts = [(s * x, y, z) for x, y, z in _cache["pts"]]
+    d = S.tapered_path(P, pts, [0.0058, 0.0064, 0.006, 0.0038])
+    return d + S.streaks(P, 160, 0.0008, flow=(1, 0, 0.2), seed=16)
 
 
 def helmet_sdf(P):
@@ -355,12 +451,16 @@ def helmet_sdf(P):
     inner = S.ellipsoid(P, c, (0.132, 0.15, 0.112))
     d = S.sub(outer, inner, 0.0)
     d = S.smax(d, -(P[:, 2] - 0.035), 0.004)                         # shell above the brim line
-    # ribs over the top
-    for x in (-0.035, 0.0, 0.035):
-        rib = S.capsule(P, (x, -0.14, 0.11), (x, 0.13, 0.12), 0.007)
-        rib = S.smax(rib, S.ellipsoid(P, c, (0.149, 0.168, 0.129)), 0.004)
-        rib = S.smax(rib, -outer + 0.0, 0.002)
-        d = S.smin(d, rib, 0.006)
+    # three raised ribs running front to back over the crown
+    ribs = S.smax(S.ellipsoid(P, c, (0.1485, 0.1665, 0.1285)), -(P[:, 2] - 0.095), 0.01)
+    ribs = S.smax(ribs, -(P[:, 1] + 0.075), 0.012)                    # ribs stop short of the front badge area
+    slab = None
+    for x in (-0.034, 0.0, 0.034):
+        sl = np.abs(P[:, 0] - x) - 0.0055
+        slab = sl if slab is None else np.minimum(slab, sl)
+    ribs = S.smax(ribs, slab, 0.003)
+    ribs = S.smax(ribs, -outer - 0.004, 0.002)
+    d = S.smin(d, ribs, 0.004)
     # brim: front peak + narrow side/back rim
     brim = S.ellipsoid(P, (0, -0.01, 0.036), (0.158, 0.19, 0.012))
     brim = S.sub(brim, S.ellipsoid(P, (0, 0.005, 0.03), (0.128, 0.146, 0.05)), 0.002)
@@ -380,45 +480,91 @@ def helmet_band_sdf(P):
     return np.minimum(ring, straps)
 
 
-def safety_glasses_sdf(P, part):
-    """Wraparound dark safety glasses: cylindrical lens band around the face front with a bridge notch."""
-    cz = ENGINEER_EYES.c[0][2]
-    q = P - np.array([0, -0.005, cz])
+def _lens2d(u, v, cu, hw, hh, r):
+    q = np.stack([np.abs(u - cu) - (hw - r), np.abs(v) - (hh - r)], 1)
+    return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(axis=1), 0) - r
+
+
+def sunglasses_sdf(P, part):
+    """Engineer's dark wraparound sport sunglasses: two curved lenses on a cylinder around the face, top bar, arms."""
+    e = ENGINEER_EYES
+    cz = e.c[0][2] - 0.001
+    q = P - np.array([0, -0.006, cz])
     rad = np.sqrt(q[:, 0] ** 2 + q[:, 1] ** 2)
     ang = np.arctan2(q[:, 0], -q[:, 1])
-    R = 0.117 + 0.004 * np.cos(ang * 2)
-    band = np.abs(rad - R) - (0.0016 if part == "lens" else 0.0028)
+    R = 0.1185 + 0.004 * np.cos(ang * 2)
+    u = ang * 0.118; v = q[:, 2] - 0.0005 * np.abs(u) / 0.06
+    shape = None
+    for s in (1, -1):
+        l2 = _lens2d(u, v + 0.0035 * np.clip(s * u / 0.06, 0, 1), s * 0.035, 0.029, 0.0185, 0.011)
+        shape = l2 if shape is None else np.minimum(shape, l2)
+    shape = S.smin(shape, np.maximum(np.abs(u) - 0.012, np.abs(v - 0.012) - 0.006), 0.003)   # bridge
+    notch = S.ellipsoid(P, (0, -0.128, cz - 0.02), (0.0105, 0.04, 0.017))
     if part == "lens":
-        h = 0.0205 - 0.004 * np.abs(np.sin(ang * 1.2))
-        lens = S.smax(band, np.abs(q[:, 2] + 0.002) - h, 0.003)
-        lens = S.smax(lens, np.abs(ang) - 1.05, 0.004)
-        notch = S.ellipsoid(P, (0, -0.125, cz - 0.022), (0.011, 0.04, 0.016))
-        return S.sub(lens, notch, 0.004)
-    top = S.smax(band, np.abs(q[:, 2] - 0.019) - 0.0035, 0.002)
-    top = S.smax(top, np.abs(ang) - 1.12, 0.004)
+        d = S.smax(np.abs(rad - R) - 0.0014, shape, 0.0006)
+        return S.sub(d, notch, 0.003)
+    rim = S.smax(np.abs(rad - (R + 0.0005)) - 0.0026, np.abs(shape + 0.0008) - 0.0014, 0.0005)
+    rim = S.smax(rim, -(v - 0.004), 0.002)                           # half-rim along the top edges
+    rim = S.sub(rim, notch, 0.002)
     arms = None
     for s in (1, -1):
-        a = S.capsule(P, (s * 0.103, -0.06, cz + 0.016), (s * 0.115, 0.04, cz + 0.004), 0.0028)
+        x0 = s * (0.118 * np.sin(0.58) + 0.0)
+        a = S.capsule(P, (s * 0.098, -0.072, cz + 0.013), (s * surf_x(engineer_face, -0.02, cz + 0.01) * 1.02 + s * 0.004, -0.02, cz + 0.01), 0.0026)
+        a = S.smin(a, S.capsule(P, (s * surf_x(engineer_face, -0.02, cz + 0.01) * 1.02 + s * 0.004, -0.02, cz + 0.01),
+                               (s * 0.108, 0.02, cz - 0.012), 0.0024), 0.003)
         arms = a if arms is None else np.minimum(arms, a)
-    return np.minimum(top, arms)
+    return np.minimum(rim, arms)
+
+
+def teacher_glasses_sdf(P, part):
+    """Thick dark rounded-rectangle frames (as on the character sheet), slightly wrapped, resting on the nose."""
+    e = TEACHER_EYES
+    cx, cz = e.c[0][0] + 0.002, e.c[0][2] - 0.001
+    yf = TF.ys_eye - 0.0105
+    yc = yf + 1.4 * P[:, 0] ** 2
+    ax = np.abs(P[:, 0])
+    l2 = _lens2d(ax, P[:, 2] - cz, cx, 0.0235, 0.0178, 0.0095)
+    if part == "lens":
+        return S.smax(np.abs(P[:, 1] - yc) - 0.0007, l2 + 0.0005, 0.0003)
+    frame = S.smax(np.abs(l2) - 0.0025, np.abs(P[:, 1] - yc) - 0.0024, 0.0008)
+    bz = cz + 0.008
+    bridge = S.capsule(P, (-0.016, yf - 0.0005, bz), (0.016, yf - 0.0005, bz), 0.0024)
+    bridge = S.smax(bridge, -(P[:, 2] - (bz - 0.0045 + 2.5 * P[:, 0] ** 2 * 0)), 0.0)
+    frame = S.smin(frame, bridge, 0.002)
+    pads = None
+    for s in (1, -1):    # nose pads
+        p = S.ellipsoid(P, (s * 0.0125, yf + 0.006, cz - 0.004), (0.0018, 0.004, 0.0055))
+        pads = p if pads is None else np.minimum(pads, p)
+    frame = np.minimum(frame, pads)
+    for s in (1, -1):    # temples: hinge at the outer top corner, along the head side, over the ear
+        ex = cx + 0.0235
+        pts = [(s * (ex - 0.001), yf + 1.4 * ex ** 2, cz + 0.008)]
+        for y in (-0.095, -0.07, -0.04, -0.012, 0.006):
+            sx = surf_x(teacher_base, y, cz + 0.006)
+            pts.append((s * (sx + 0.0032), y, cz + 0.006 - (0.0 if y < -0.012 else 0.004)))
+        pts.append((s * (surf_x(teacher_base, 0.022, cz - 0.02) + 0.002), 0.022, cz - 0.022))
+        t = S.tapered_path(P, pts, [0.0026, 0.0022, 0.0019, 0.0018, 0.0018, 0.0018, 0.0016])
+        frame = S.smin(frame, t, 0.002)
+    return frame
 
 
 def round_glasses(name, coll, mat_frame, mat_lens):
     """Teacher's round wire glasses: rings, bridge, temples (mesh primitives = wire geometry)."""
     obs = []
     e = TEACHER_EYES
-    yf = -0.123
+    yf = surf_y(teacher_face, e.c[0][0], e.c[0][2]) - 0.011
     for s, c in zip("LR", e.c):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.0255, minor_radius=0.00135, major_segments=64, minor_segments=10,
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.0215, minor_radius=0.0012, major_segments=64, minor_segments=10,
                                          location=(c[0] * 1.02, yf, c[2] - 0.002), rotation=(math.pi / 2, 0, 0))
         o = bpy.context.object; o.name = f"{name}_GlassRing.{s}"; o.data.materials.append(mat_frame); obs.append(o)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.025, depth=0.0012,
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.0208, depth=0.0012,
                                             location=(c[0] * 1.02, yf, c[2] - 0.002), rotation=(math.pi / 2, 0, 0))
         o = bpy.context.object; o.name = f"{name}_GlassLens.{s}"; o.data.materials.append(mat_lens); obs.append(o)
         # temple arm back to the ear
-        x0 = c[0] * 1.02 + (0.0255 if s == "L" else -0.0255)
-        pts = [V((x0, yf, c[2] + 0.002)), V((x0 * 1.55, yf + 0.03, c[2] + 0.004)), V((x0 * 2.75, -0.01, c[2])),
-               V((x0 * 3.05, 0.012, c[2] - 0.022))]
+        x0 = c[0] * 1.02 + (0.0215 if s == "L" else -0.0215)
+        sg = 1 if s == "L" else -1
+        pts = [V((x0, yf, c[2] + 0.002)), V((sg * 0.098, yf + 0.012, c[2] + 0.004)), V((sg * 0.117, -0.06, c[2] + 0.003)),
+               V((sg * 0.126, -0.005, c[2] - 0.004)), V((sg * 0.128, 0.014, c[2] - 0.026))]
         cu = bpy.data.curves.new(f"{name}_Temple.{s}", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 0.0012
         sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1)
         for p, pt in zip(sp.points, pts):
@@ -453,9 +599,9 @@ def build_head(kind, coll, helmet=True, res=0.0012):
     out = {}
     if kind == "Teacher":
         skin = principled("T_Skin", (0.86, 0.62, 0.5), rough=0.48, sss=0.25, spec=0.42, vcol=True, bump=0.04)
-        hairm = principled("T_HairGrey", (0.42, 0.42, 0.43), rough=0.55, sheen=0.4, vcol=True)
-        beardm = principled("T_BeardGrey", (0.36, 0.36, 0.37), rough=0.6, sheen=0.4, vcol=True)
-        browm = principled("T_BrowGrey", (0.5, 0.5, 0.5), rough=0.6, sheen=0.3)
+        hairm = principled("T_HairGrey", (0.26, 0.26, 0.27), rough=0.55, sheen=0.5, vcol=True)
+        beardm = principled("T_BeardGrey", (0.19, 0.19, 0.2), rough=0.58, sheen=0.5, vcol=True)
+        browm = principled("T_BrowGrey", (0.2, 0.2, 0.21), rough=0.6, sheen=0.4)
         eye = eye_material("T_Eye", (0.42, 0.24, 0.1))
         lips = principled("T_Lips", (0.62, 0.36, 0.33), rough=0.4, sss=0.2)
         faceF, beardF, mousF, hairF, browF, eyes = teacher_face, teacher_beard, teacher_moustache, teacher_hair, teacher_brows, TEACHER_EYES
@@ -508,23 +654,27 @@ def build_head(kind, coll, helmet=True, res=0.0012):
     out["hair"] = S.sculpt(f"{kind}_Hair", hair_fn, lo, hi, res, coll, [hairm], smooth_iters=1)
     set_vcol(out["hair"], grey)
     for s, sg in (("L", 1), ("R", -1)):
-        out[f"brow.{s}"] = S.sculpt(f"{kind}_Brow.{s}", lambda P, sg=sg: browF(P, sg), (min(0, sg * 0.09), -0.13, 0.0), (max(0, sg * 0.09), -0.07, 0.07), res * 0.7, coll, [browm], 1)
+        out[f"brow.{s}"] = S.sculpt(f"{kind}_Brow.{s}", lambda P, sg=sg: browF(P, sg), (min(0, sg * 0.09), -0.16, 0.0), (max(0, sg * 0.09), -0.06, 0.07), res * 0.7, coll, [browm], 1)
     out["eyes"] = eyeballs(kind, eyes, coll, eye)
     lash = (0.25, 0.2, 0.2) if kind == "Teacher" else (0.12, 0.09, 0.08)
     out["lids"] = lids(kind, eyes, coll, skin, lash)
-    mc = np.array([0, -0.1, -0.075])
+    F = TF if kind == "Teacher" else EF
+    mc = np.array([0, F.ys_mouth + 0.012, F.mouth_z])
     out["mouth"] = mouth_interior(kind, mc, 0.024, coll,
                                   (principled(f"{kind[0]}_MouthDark", (0.18, 0.05, 0.05), rough=0.7),
                                    principled(f"{kind[0]}_Teeth", (0.92, 0.9, 0.84), rough=0.3, coat=0.3),
                                    principled(f"{kind[0]}_Tongue", (0.7, 0.3, 0.3), rough=0.45, sss=0.3)))
     if kind == "Teacher":
-        out["glasses"] = round_glasses("Teacher", coll, principled("T_GlassFrame", (0.12, 0.1, 0.08), rough=0.25, metal=0.8),
-                                       principled("T_GlassLens", (1, 1, 1), rough=0.0, transmission=1.0, spec=0.5))
+        gb = ((-0.16, -0.16, -0.04), (0.16, 0.05, 0.06))
+        out["glasses"] = [S.sculpt("Teacher_GlassFrame", lambda P: teacher_glasses_sdf(P, "frame"), *gb, 0.0007, coll,
+                                   [principled("T_GlassFrame", (0.05, 0.04, 0.035), rough=0.22, coat=0.6)], 1),
+                          S.sculpt("Teacher_GlassLens", lambda P: teacher_glasses_sdf(P, "lens"), *gb, 0.0006, coll,
+                                   [principled("T_GlassLens", (1, 1, 1), rough=0.0, transmission=1.0, spec=0.5)], 1)]
     else:
-        lensm = principled("E_GlassLens", (0.02, 0.025, 0.03), rough=0.04, spec=0.8, coat=1.0)
+        lensm = principled("E_GlassLens", (0.22, 0.24, 0.27), rough=0.02, spec=0.8, transmission=1.0)
         framem = principled("E_GlassFrame", (0.03, 0.03, 0.03), rough=0.35)
-        out["glasses"] = [S.sculpt("Engineer_SafetyLens", lambda P: safety_glasses_sdf(P, "lens"), (-0.14, -0.14, -0.03), (0.14, 0.06, 0.06), 0.0008, coll, [lensm], 1),
-                          S.sculpt("Engineer_SafetyFrame", lambda P: safety_glasses_sdf(P, "frame"), (-0.14, -0.14, -0.03), (0.14, 0.06, 0.06), 0.0008, coll, [framem], 1)]
+        out["glasses"] = [S.sculpt("Engineer_SunLens", lambda P: sunglasses_sdf(P, "lens"), (-0.14, -0.15, -0.03), (0.14, 0.06, 0.06), 0.0007, coll, [lensm], 1),
+                          S.sculpt("Engineer_SunFrame", lambda P: sunglasses_sdf(P, "frame"), (-0.14, -0.15, -0.03), (0.14, 0.06, 0.06), 0.0007, coll, [framem], 1)]
         if helmet:
             hm = principled("E_Helmet", (0.95, 0.95, 0.93), rough=0.28, coat=0.4, spec=0.5)
             out["helmet"] = S.sculpt("Engineer_Helmet", helmet_sdf, (-0.2, -0.24, -0.02), (0.2, 0.2, 0.2), 0.0012, coll, [hm], 2)
