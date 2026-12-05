@@ -257,8 +257,11 @@ npm run test:db        # SQL checks (core, advanced, stores & access, Excel inpu
 npm run test:excel     # Excel: 54 report-workbook checks + 77 legacy input-sheet checks, real PostgreSQL + Graph MOCK
 npm run test:e2e       # browser E2E: login, camera scan, remove, quick scan, offline sync, permissions, create, duplicates,
                        # dashboard charts, stock-take, permission matrix, recommendations, Excel & backups pages,
-                       # store access, technician flow on a phone in another time zone (Oman time shown)
+                       # store access, technician flow on a phone in another time zone (Oman time shown),
+                       # photo search: reference photos, search from the Products page, identification requests, security
 npm run test:all       # everything
+npm run test:vision    # photo pipeline: validation, GPS/metadata stripping, private storage, signed links, indexing, search
+npm run vision:eval -- <manifest.json> --configs all   # accuracy measurement on a photo set (section 18.6)
 npm run excel:verify-live   # against your REAL Microsoft 365 tenant (Entra app env vars) — section 16.7
 ```
 `test:db` / `test:e2e` need PostgreSQL 15+ binaries (`initdb`, `pg_ctl`, `psql`) and `ffmpeg`; `test:e2e` also needs Playwright's Chromium. The E2E suite uses a small test-only stand-in for the Supabase HTTP API (`tests/e2e/supabase-stub-server.mjs`) backed by a real PostgreSQL with the real migrations, so RLS and stock functions run exactly as in production.
@@ -289,6 +292,8 @@ inventory/
 │   └── lib/                  barcode engine, Supabase clients, queries, stock ops, offline queue, export
 ├── public/sw.js              service worker (app shell cache)
 ├── scripts/excel-worker.mjs  long-running sync worker (alternative to per-minute cron)
+├── scripts/vision-*.mjs      photo-search model download + indexing worker
+├── src/server/vision/        photo validation (sharp), embedding (DINOv2 ONNX), storage + indexing
 └── tests/                    unit, barcode, db (SQL + concurrency), excel (sync engine), e2e
 ```
 
@@ -424,3 +429,49 @@ on Microsoft 365.**
 * `GET /api/cron/daily` (Bearer `CRON_SECRET`; scheduled in `vercel.json` at 02:17 UTC) — full backup of all business tables to the private `backups` storage bucket as gzipped JSON, deletes backups older than *Settings → Keep backups for* (the newest 3 are always kept), runs the expiry scan and trims the Excel sync log to 30 days.
 * *Backups* page (admin / `backups.manage`): history, **Back up now**, download (short-lived signed link, audited).
 * Restore: the file contains every row of every table (`{"tables": {"products": [...], ...}}`); load it into a fresh project with the migrations applied (`COPY`/`insert` per table in the listed order). Supabase's own daily database backups (paid plans) remain the primary disaster-recovery path; these files are an independent, portable copy.
+
+---
+
+## 18. Search by photo (visual product search)
+
+Technicians take a photo (or pick one from the gallery) and get the products whose **reference photos look most similar**, with part number, manufacturer / model, stock per store and a *Strong / Possible / Weak match* label. It is reached from the camera button in the Products search bar, the *Photo Search* menu item, or `/visual-search`.
+
+> Photo search finds items that **look alike**. It is not identification: breakers of 16 A and 20 A look the same. The result always shows the part number and reminds the technician to **check the label** before taking stock. Barcode scanning and text search are unchanged and remain the reliable way to identify an item.
+
+### 18.1 How it works
+1. Each product can have up to 12 **reference photos** (front, side, label, installed…). Managers and users with *Edit products* add them on the product page or in the product form; the form saves the product first and uploads the photos in the background.
+2. The app server checks each photo (real file type from its content; JPEG/PNG/WebP; ≤ 10 MB; ≤ 40 MP), applies the camera rotation, and **re-encodes it, which removes all metadata (GPS position, camera serial, time, owner)**. It stores a 1280 px copy and a 320 px thumbnail in the **private** `product-images` bucket.
+3. Right after the upload response, the server computes a 384-number "visual fingerprint" with **DINOv2-small** (Meta, Apache-2.0; 8-bit ONNX, 24 MB) on the CPU and stores it in Postgres (**pgvector**). Nothing is sent to an outside AI service.
+4. A search photo is shrunk on the phone (~800 px, ~100 KB), fingerprinted on the server, compared with all reference photos (cosine similarity, HNSW index), grouped per product, and returned best first. **The search photo is not stored.**
+5. If nothing fits, the technician can **send the photo for identification**. Storekeepers see it under *Photo requests*, pick the right product and (by default) add the photo as a new reference photo, so the next search finds it.
+
+### 18.2 Install (each server)
+```bash
+npm install                 # .npmrc skips the GPU (CUDA) download of onnxruntime
+npm run vision:model        # downloads the pinned model (24 MB) from Hugging Face, checks SHA-256
+```
+The database needs the **pgvector** extension (enabled by the migration; on Supabase it is built in; on your own PostgreSQL install `postgresql-16-pgvector` or equivalent). Apply `supabase/migrations/20261205000009_visual_search.sql`.
+
+Photos are indexed immediately after upload. Anything missed (server restarted, model installed later) is picked up by the daily job (`/api/cron/daily`), by `GET /api/vision/index` with `Bearer CRON_SECRET`, or by the worker:
+```bash
+node --env-file=.env.local scripts/vision-worker.mjs           # keeps running (or --once from cron)
+node --env-file=.env.local scripts/vision-worker.mjs --reindex # after changing model settings
+```
+Existing product photos from the old public bucket are converted automatically: the migration turns their public links into private paths and the worker re-encodes them (metadata removed) and indexes them.
+
+### 18.3 Security
+* `product-images` is **private**; the migration removes every storage policy for it (including the old *public read*). Browsers cannot list, read or write it.
+* Photos are shown through **signed links that expire after 10 minutes** (`IMAGE_URL_TTL_SECONDS`). The server signs a path only if the user's own database session can see the photo record (row-level security: active staff for product photos; identification photos only for the sender and product editors).
+* Upload / delete / reorder: server routes require the **Edit products** permission (checked in the database), plus the server validates the file content. Technicians can search and view.
+* `products.image_url` can no longer be set by a browser (database trigger); it always points to the first reference photo.
+* Deleted photos and products: their files are queued (`image_trash`) and removed from storage; identification photos are deleted 90 days after the request is closed.
+* Search and uploads are rate-limited per user.
+
+### 18.4 Hosting and resources (not tied to any provider)
+Runs inside the normal Next.js Node server (any Linux/Windows/macOS host, VM or container, `next start`). Needs Node 20+, ~350 MB disk for `node_modules` of onnxruntime + sharp, 24 MB for the model, **~300 MB extra RAM** while the model is loaded, and **no GPU**. Serverless hosts work if the function bundle may include native modules (~250 MB) — a small always-on server or container is the simpler choice. Storage: ~250 KB per reference photo (large + thumbnail); 2,000 products × 3 photos ≈ 1.5 GB. Database: ~2 KB per photo vector.
+
+### 18.5 Taking good reference photos
+2–5 photos per product: front with the label readable, one side, one at an angle, and — for items that look identical to others — a close-up of the rating/part-number label. Plain background, good light, the part filling most of the frame. Add the technician photos from identification requests: they are the most realistic references.
+
+### 18.6 Measured accuracy
+See the report in the P4 delivery notes; reproduce with `npm run vision:eval -- manifest.json --configs all`. A manifest lists photos with a `product` id (several photos of the same physical item) and an optional `family` (look-alike group). Run it on photos of **your own stock** before relying on the labels, and adjust `VISION_STRONG` / `VISION_POSSIBLE` from its calibration output.

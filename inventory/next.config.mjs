@@ -3,6 +3,8 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: { unoptimized: true },
+  // Native modules used by photo search (server only).
+  serverExternalPackages: ["sharp", "onnxruntime-node"],
   async headers() {
     return [
       {

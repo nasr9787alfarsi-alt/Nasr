@@ -4,8 +4,10 @@
  * component decodes it (ZXing WASM path, same as iPhone Safari).
  */
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import pg from "pg";
+import sharp from "sharp";
+import { part, variant } from "../vision/fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
@@ -106,7 +108,7 @@ try {
 
   // Employee cannot open admin pages
   await page.goto(`${APP}/users`);
-  ok(await page.getByText("Not allowed").isVisible({ timeout: 10000 }), "employee blocked from Users page");
+  ok(await page.getByText("Not allowed").waitFor({ timeout: 10000 }).then(() => true, () => false), "employee blocked from Users page");
 
   // ------------------------------------------------------- admin flow -----
   await ctx.clearCookies();
@@ -249,11 +251,167 @@ try {
   const add = (await db.query("select s.name store from stock_movements m left join locations s on s.id = m.to_store_id order by m.id desc limit 1")).rows[0];
   ok(add.store === "Main Warehouse", "ADD goes to the technician's store even when the item's main location is in another store");
   await tech.close();
+
+  // ---- P4: visual product search ----
+  const API = process.env.API_URL;
+  const fx = `${SHOTS}/fixtures`; mkdirSync(fx, { recursive: true });
+  const cableFront = await part({ label: "CAB", body: "#f2f2f2", accent: "#1f6feb" });
+  const gps = await sharp(cableFront).jpeg().withExif({ IFD0: { Artist: "SECRET-OWNER" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "23/1 35/1 0/1" } }).toBuffer();
+  writeFileSync(`${fx}/cable-front.jpg`, gps);
+  writeFileSync(`${fx}/cable-side.jpg`, await variant(cableFront, { angle: -12, brightness: 0.9, crop: 0.85 }));
+  writeFileSync(`${fx}/cable-query.jpg`, await variant(cableFront, { angle: 6, brightness: 1.2, crop: 0.8 }));
+  const estop = await part({ shape: "circle", body: "#d22", accent: "#ffd400", label: "STOP", bg: "#cfcfcf" });
+  writeFileSync(`${fx}/estop.jpg`, estop);
+  writeFileSync(`${fx}/estop-query.jpg`, await variant(estop, { angle: 15, brightness: 0.85, crop: 0.9 }));
+  writeFileSync(`${fx}/unknown.jpg`, await sharp({ create: { width: 800, height: 600, channels: 3, background: "#2a6" } })
+    .composite([{ input: Buffer.from('<svg width="800" height="600"><polygon points="100,500 400,80 700,500" fill="#123"/></svg>') }]).jpeg().toBuffer());
+
+  // Admin adds two reference photos to the cable (product page → gallery).
+  dp.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text()); });
+  dp.on("response", (r) => { if (r.status() >= 400) console.log("api:", r.status(), r.url()); });
+  await dp.goto(`${APP}/products/${cableId}`);
+  await dp.getByText("Reference photos").waitFor();
+  await dp.locator('input[aria-label="Choose photos"]').setInputFiles([`${fx}/cable-front.jpg`, `${fx}/cable-side.jpg`]);
+  await dp.getByText("Searchable").nth(1).waitFor({ timeout: 30000 });
+  const imgs = (await db.query("select path, status, embedding is not null as vec from product_images where product_id = $1 order by sort_order", [cableId])).rows;
+  ok(imgs.length === 2 && imgs.every((r) => r.status === "ready" && r.vec), "2 reference photos uploaded and indexed in the background", imgs);
+  const stored = Buffer.from(await (await fetch(`${API}/__stub/file/${imgs[0].path}`)).arrayBuffer());
+  ok(stored.length > 1000 && !stored.includes("SECRET-OWNER") && !(await sharp(stored).metadata()).exif, "GPS / owner metadata stripped from stored photo");
+  const firstImg = dp.locator('img[alt^="Samsung Cable"]').first();
+  await dp.waitForFunction(() => [...document.querySelectorAll('img[alt^="Samsung Cable"]')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 15000 });
+  const src = await firstImg.getAttribute("src");
+  ok(src?.startsWith(`${API}/storage/v1/object/sign/product-images/`) && src.includes("token="), "photos shown through short-lived signed links", src);
+  ok((await fetch(`${API}/storage/v1/object/public/product-images/${imgs[0].path}`)).status >= 400, "no public link to product photos");
+  await dp.screenshot({ path: `${SHOTS}/22-reference-photos.png`, fullPage: true });
+
+  // New product with photos chosen in the create form: saved first, photos upload in the background.
+  await dp.goto(`${APP}/products/new`);
+  await dp.getByPlaceholder("e.g. Samsung USB-C Cable 1m").fill("Emergency stop button 40mm");
+  await dp.getByPlaceholder("RL-24-A").fill("XB4BS8445");
+  await dp.getByPlaceholder("e.g. Schneider Electric").fill("Schneider Electric");
+  await dp.getByPlaceholder("e.g. iC60N").fill("Harmony XB4");
+  await dp.locator('input[aria-label="Choose photos"]').setInputFiles([`${fx}/estop.jpg`]);
+  await dp.getByRole("button", { name: "Create product" }).click();
+  await dp.waitForURL(/\/products\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  await dp.getByText("Searchable").first().waitFor({ timeout: 30000 });
+  const estopRow = (await db.query("select p.id, p.manufacturer, p.model, p.image_url, count(i.*)::int n from products p left join product_images i on i.product_id = p.id where p.part_number = 'XB4BS8445' group by p.id")).rows[0];
+  ok(estopRow?.n === 1 && estopRow.manufacturer === "Schneider Electric" && estopRow.model === "Harmony XB4" && estopRow.image_url?.startsWith("products/"),
+    "product created with manufacturer/model; photo uploaded after save", estopRow);
+
+  // Technician: photo search from the Products search bar.
+  const mob = await browser.newContext({ ...devices["iPhone 13"] });
+  const mp = await mob.newPage();
+  mp.on("pageerror", (e) => console.log("pageerror:", e.message));
+  mp.on("response", (r) => { if (r.status() >= 400 && r.url().includes("/api/")) console.log("api:", r.status(), r.url()); });
+  await mp.goto(`${APP}/login`);
+  await mp.fill('input[type="email"]', "ahmed@example.com"); await mp.fill('input[type="password"]', "test-password");
+  await mp.click('button[type="submit"]'); await mp.waitForURL(`${APP}/`);
+  await mp.goto(`${APP}/products`);
+  await mp.getByRole("link", { name: "Search by photo" }).click();
+  await mp.waitForURL(`${APP}/visual-search`);
+  ok(await mp.getByText(/Always check the part number on the label/).isVisible(), "page warns that visual similarity is not identification");
+  // One photo search: choose the file, wait for the server's answer and the rendered list.
+  const searchPhoto = async (file) => {
+    const t = Date.now();
+    const [resp] = await Promise.all([mp.waitForResponse((r) => r.url().includes("/api/vision/search"), { timeout: 30000 }),
+      mp.locator('input[aria-label="Choose photo to search"]').setInputFiles(file)]);
+    const body = await resp.json();
+    await mp.getByText(/similar product|No similar products/).first().waitFor();
+    return { ms: Date.now() - t, body };
+  };
+  let r1 = await searchPhoto(`${fx}/cable-query.jpg`);
+  let t1 = Date.now() - r1.ms;
+  const first = mp.locator("a[href^='/products/']").first();
+  console.log(`   search timing (server): embed ${r1.body.timing_ms.embed} ms, total ${r1.body.timing_ms.total} ms`);
+  const firstText = await first.innerText();
+  ok(firstText.includes("Samsung Cable"), `photo of the cable (other angle/light) → Samsung Cable first (${Date.now() - t1} ms incl. upload)`, firstText);
+  ok(/Strong match|Possible match/.test(firstText) && /similarity \d\.\d\d \(estimate\)/.test(firstText), "result shows match label + similarity estimate", firstText);
+  ok(/Part no\.:/.test(firstText) && /Main Warehouse:\s*\d+/.test(firstText) && /Check the part number on the label/.test(firstText),
+    "result shows part number, stock per store, verify-label reminder", firstText);
+  await mp.waitForFunction(() => { const i = document.querySelector("a[href^='/products/'] img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 });
+  ok(true, "matched reference photo displayed");
+  await mp.screenshot({ path: `${SHOTS}/23-visual-search-result.png`, fullPage: true });
+  r1 = await searchPhoto(`${fx}/estop-query.jpg`);
+  t1 = Date.now() - r1.ms;
+  const estopFirst = await mp.locator("a[href^='/products/']").first().innerText();
+  ok(estopFirst.includes("Emergency stop button 40mm"), `emergency-stop photo → correct product first (${Date.now() - t1} ms)`, estopFirst);
+  ok(/Schneider Electric · Harmony XB4/.test(estopFirst), "manufacturer / model shown");
+
+  // Unknown item → send for identification.
+  r1 = await searchPhoto(`${fx}/unknown.jpg`);
+  console.log(`   unknown item: best band ${r1.body.best_band}, top similarity ${r1.body.results[0]?.similarity}`);
+  if (!(await mp.getByRole("button", { name: "Send photo" }).isVisible())) await mp.getByText("Not the right product? Send the photo for identification").click();
+  await mp.getByPlaceholder(/Where did you find it/).fill("Found in panel 3, no label");
+  await mp.getByRole("button", { name: "Send photo" }).click();
+  await mp.getByText(/Sent for identification/).waitFor({ timeout: 15000 });
+  const rv = (await db.query("select id, photo_path, status, created_by_name, note from vision_reviews order by created_at desc limit 1")).rows[0];
+  ok(rv?.status === "open" && rv.created_by_name === "Ahmed" && rv.note === "Found in panel 3, no label", "identification request stored", rv);
+  ok((await db.query("select count(*)::int n from notifications where title = 'Photo sent for identification'")).rows[0].n === 1, "storekeepers notified");
+  await mp.screenshot({ path: `${SHOTS}/24-visual-search-sent.png`, fullPage: true });
+
+  // Security from the technician's own session (server + database checks, not just hidden buttons).
+  const techApi = await mp.evaluate(async ({ id }) => {
+    const fd = new FormData(); fd.append("photo", new Blob([new Uint8Array(2000)], { type: "image/jpeg" }), "x.jpg");
+    const up = await fetch(`/api/products/${id}/images`, { method: "POST", body: fd });
+    const del = await fetch(`/api/products/${id}/images/00000000-0000-0000-0000-000000000000`, { method: "DELETE" });
+    const resolve = await fetch(`/api/vision/review/00000000-0000-0000-0000-000000000000`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "dismiss" }) });
+    return [up.status, del.status, resolve.status];
+  }, { id: cableId });
+  ok(techApi.every((s) => s === 403), "technician cannot upload, delete photos or close requests (403)", techApi);
+  const bad = await dp.evaluate(async ({ id }) => {
+    const fd = new FormData(); fd.append("photo", new Blob(["<html><script>alert(1)</script></html>"], { type: "image/jpeg" }), "evil.jpg");
+    const r = await fetch(`/api/products/${id}/images`, { method: "POST", body: fd });
+    return [r.status, (await r.json()).error];
+  }, { id: cableId });
+  ok(bad[0] === 415, "disguised non-image upload rejected by content check", bad);
+  const anonSign = await fetch(`${APP}/api/images/sign`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths: [imgs[0].path] }) });
+  ok(anonSign.status === 401, "signed-in session required for photo links", anonSign.status);
+  const anonSearch = await fetch(`${APP}/api/vision/search`, { method: "POST", body: new FormData() });
+  ok(anonSearch.status === 401, "signed-in session required for photo search", anonSearch.status);
+  const signed = await mp.evaluate(async (p) => (await (await fetch("/api/images/sign", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paths: [p, "products/../../etc/passwd", "products/not-registered.jpg"] }) })).json()).urls, imgs[0].path);
+  ok(Object.keys(signed).length === 1 && signed[imgs[0].path], "server signs only real, permitted photo paths", Object.keys(signed));
+
+  // Storekeeper identifies the photo and adds it as a reference.
+  await dp.goto(`${APP}/visual-search/requests`);
+  await dp.getByText("Found in panel 3, no label").waitFor();
+  await dp.getByPlaceholder(/Find the product/).fill("Samsung");
+  await dp.getByRole("button", { name: /Samsung Cable/ }).first().click();
+  await dp.screenshot({ path: `${SHOTS}/25-photo-requests.png`, fullPage: true });
+  await dp.getByRole("button", { name: /This is Samsung Cable/ }).click();
+  await dp.getByText(/Identified – photo added as a reference/).waitFor({ timeout: 15000 });
+  const rv2 = (await db.query("select status, resolved_product_id, added_as_reference from vision_reviews where id = $1", [rv.id])).rows[0];
+  ok(rv2.status === "resolved" && rv2.resolved_product_id === cableId && rv2.added_as_reference, "request resolved and photo added to the product", rv2);
+  ok((await db.query("select count(*)::int n from product_images where product_id = $1 and source = 'review'", [cableId])).rows[0].n === 1, "technician photo is now a reference photo");
+
+  // Offline: clear message, photo kept, searched when back online.
+  await mp.goto(`${APP}/visual-search`);
+  await mob.setOffline(true);
+  await mp.locator('input[aria-label="Choose photo to search"]').setInputFiles(`${fx}/cable-query.jpg`);
+  await mp.getByText(/No connection\. Photo search needs the server/).waitFor({ timeout: 10000 });
+  ok(true, "offline: clear message instead of an error");
+  await mob.setOffline(false);
+  await mp.locator("a[href^='/products/']", { hasText: "Samsung Cable" }).first().waitFor({ timeout: 30000 });
+  ok(true, "back online: kept photo searched automatically");
+
+  // Barcode text search unchanged.
+  await mp.goto(`${APP}/products`);
+  await mp.getByPlaceholder(/Search name, barcode/).fill("6291041500213");
+  await mp.getByText("Samsung Cable").first().waitFor();
+  ok(true, "barcode text search unchanged");
+  const ov = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(ov <= 0, "products page with photo button fits the phone screen", `overflow ${ov}px`);
+  await mob.close();
   await desk.close();
 } catch (e) {
   failures++;
   console.log("FAIL: exception", e.message.split("\n").slice(0, 25).join("\n"));
   await page.screenshot({ path: `${SHOTS}/error.png` }).catch(() => {});
+  let n = 0;
+  for (const c of browser.contexts()) for (const p of c.pages()) {
+    n++; await p.screenshot({ path: `${SHOTS}/error-${n}.png`, fullPage: true }).catch(() => {});
+    console.log(`page ${n}: ${p.url()}\n${(await p.locator("main").innerText().catch(() => "")).slice(0, 600)}`);
+  }
 } finally {
   await browser.close();
   await db.end();

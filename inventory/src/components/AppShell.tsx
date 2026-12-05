@@ -4,10 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import {
-  ArrowLeftRight, Bell, BarChart3, Boxes, ClipboardCheck, ClipboardList, Cloud, CloudOff, DatabaseBackup, FileSpreadsheet, KeyRound,
-  LayoutDashboard, LogOut, MapPin, Menu, Package, ScanBarcode, ScanLine, Settings, ShieldCheck, Tag, Truck, Users, Zap,
-} from "lucide-react";
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Camera, ClipboardCheck, ClipboardList, Cloud, CloudOff, DatabaseBackup, FileSpreadsheet, KeyRound, LayoutDashboard, LogOut, MapPin, Menu, Package, ScanBarcode, ScanLine, Settings, ShieldCheck, Tag, Truck, Users, Zap } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase/client";
 import { useActiveStore } from "@/lib/stores";
@@ -24,6 +21,7 @@ const NAV: NavItem[] = [
   { href: "/products", label: "Products", icon: <Package className="size-5" /> },
   { href: "/scan", label: "Scan", icon: <ScanBarcode className="size-5" /> },
   { href: "/scan/quick", label: "Quick Scan", icon: <Zap className="size-5" /> },
+  { href: "/visual-search", label: "Photo Search", icon: <Camera className="size-5" /> },
   { href: "/movements", label: "Stock Movements", icon: <ArrowLeftRight className="size-5" /> },
   { href: "/locations", label: "Locations", icon: <MapPin className="size-5" /> },
   { href: "/stock-takes", label: "Stock-takes", icon: <ClipboardCheck className="size-5" />, perm: ["stock_count.perform", "stock_count.manage"] },

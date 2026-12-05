@@ -10,3 +10,6 @@ next-env.d.ts
 test-results
 playwright-report
 .vercel
+
+# image-search model files (downloaded by npm run vision:model)
+/models/

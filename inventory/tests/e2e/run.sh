@@ -27,12 +27,16 @@ bwip.toBuffer({bcid:"ean13",text:"6291041500213",scale:3,height:18,includetext:t
 ffmpeg -loglevel error -y -f lavfi -i color=c=0x8a8f98:s=1280x720:r=15 -loop 1 -i "$WORK/ean.png" \
   -filter_complex "[1]scale=iw*1.15:-1[b];[0][b]overlay=(W-w)/2:(H-h)/2,noise=alls=10:allf=t,format=yuv420p" -t 3 "$WORK/cam.y4m"
 
-node "$HERE/supabase-stub-server.mjs" $API > "$WORK/api.log" 2>&1 & PIDS+=($!)
+mkdir -p "$WORK/storage"
+STUB_STORAGE_DIR="$WORK/storage" node "$HERE/supabase-stub-server.mjs" $API > "$WORK/api.log" 2>&1 & PIDS+=($!)
 
 cd "$ROOT"
 export NEXT_PUBLIC_SUPABASE_URL="http://localhost:$API" NEXT_PUBLIC_SUPABASE_ANON_KEY="test-anon-key" NEXT_TELEMETRY_DISABLED=1
+# Server-side key of the stub (test value, not a real secret) + the photo-search model.
+export SUPABASE_SERVICE_ROLE_KEY="service-role-test-key"
+NODE_USE_ENV_PROXY=1 node --no-warnings scripts/vision-download-model.mjs >/dev/null || { echo "photo-search model missing"; exit 1; }
 if [ "${SKIP_BUILD:-0}" != "1" ]; then npx next build > "$WORK/build.log" 2>&1 || { tail -40 "$WORK/build.log"; exit 1; }; fi
 npx next start -p $APP > "$WORK/app.log" 2>&1 & PIDS+=($!)
 for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$APP/login" && break; sleep 0.5; done
 
-CAMERA="$WORK/cam.y4m" APP_URL="http://localhost:$APP" SHOTS="${SHOTS:-$ROOT/test-results}" node "$HERE/app.e2e.mjs" || { echo "--- api log"; tail -30 "$WORK/api.log"; echo "--- app log"; tail -30 "$WORK/app.log"; exit 1; }
+CAMERA="$WORK/cam.y4m" APP_URL="http://localhost:$APP" API_URL="http://localhost:$API" SHOTS="${SHOTS:-$ROOT/test-results}" node "$HERE/app.e2e.mjs" || { echo "--- api log"; tail -30 "$WORK/api.log"; echo "--- app log"; tail -30 "$WORK/app.log"; exit 1; }

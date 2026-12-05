@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Camera, Lock, LockOpen, Trash2 } from "lucide-react";
+import { Lock, LockOpen } from "lucide-react";
 import { FORMAT_LABELS, guessFormat, normalizeBarcode } from "@/lib/barcode";
 import { findByCode, useCategories, useSuppliers } from "@/lib/queries";
-import { uploadProductImage } from "@/lib/images";
-import { errorMessage, type AppError } from "@/lib/errors";
+import { useAuth } from "@/lib/auth";
+import type { AppError } from "@/lib/errors";
 import type { Product } from "@/lib/types";
 import { LocationSelect } from "./LocationSelect";
-import { ProductImage } from "./ProductImage";
+import { PendingPhotos, ProductPhotos } from "./ProductPhotos";
 import { Button, ErrorBox, Field, Input, Select, Textarea } from "./ui";
 
 export interface ProductFormValues {
@@ -16,31 +16,35 @@ export interface ProductFormValues {
   initial_quantity: number; minimum_stock: number; location_id: string | null; purchase_price: string; selling_price: string;
   supplier_id: string | null; unit: string; notes: string;
   part_number: string; critical_stock: number; expiry_date: string;
+  manufacturer: string; model: string;
 }
+export type NewPhoto = { file: File; preview: string };
 
 interface Duplicate { id: string; name: string; sku: string | null; current_stock: number }
 
 export function emptyValues(barcode = "", format = ""): ProductFormValues {
   return { name: "", sku: "", barcode, barcode_format: format && format !== "manual" ? format : guessFormat(barcode) === "manual" ? "" : guessFormat(barcode),
     category_id: null, image_url: null, initial_quantity: 0, minimum_stock: 0, location_id: null, purchase_price: "", selling_price: "",
-    supplier_id: null, unit: "pcs", notes: "", part_number: "", critical_stock: 0, expiry_date: "" };
+    supplier_id: null, unit: "pcs", notes: "", part_number: "", critical_stock: 0, expiry_date: "", manufacturer: "", model: "" };
 }
 
 export function valuesFromProduct(p: Product): ProductFormValues {
   return { name: p.name, sku: p.sku ?? "", barcode: p.barcode ?? "", barcode_format: p.barcode_format ?? "", category_id: p.category_id,
     image_url: p.image_url, initial_quantity: 0, minimum_stock: p.minimum_stock, location_id: p.location_id,
     purchase_price: p.purchase_price?.toString() ?? "", selling_price: p.selling_price?.toString() ?? "", supplier_id: p.supplier_id,
-    unit: p.unit, notes: p.notes ?? "", part_number: p.part_number ?? "", critical_stock: p.critical_stock ?? 0, expiry_date: p.expiry_date ?? "" };
+    unit: p.unit, notes: p.notes ?? "", part_number: p.part_number ?? "", critical_stock: p.critical_stock ?? 0, expiry_date: p.expiry_date ?? "",
+    manufacturer: p.manufacturer ?? "", model: p.model ?? "" };
 }
 
 export function ProductForm({ initial, mode, productId, barcodeLocked: lockedInitially, onSubmit, submitLabel }: {
   initial: ProductFormValues; mode: "create" | "edit"; productId?: string; barcodeLocked?: boolean;
-  onSubmit: (v: ProductFormValues) => Promise<void>; submitLabel: string;
+  onSubmit: (v: ProductFormValues, photos: NewPhoto[]) => Promise<void>; submitLabel: string;
 }) {
   const [v, setV] = useState<ProductFormValues>(initial);
   const [locked, setLocked] = useState(!!lockedInitially);
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [photos, setPhotos] = useState<NewPhoto[]>([]);
+  const { allowed } = useAuth();
   const [error, setError] = useState<AppError | null>(null);
   const [dup, setDup] = useState<Duplicate | null>(null);
   const { data: categories = [] } = useCategories();
@@ -62,20 +66,12 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
     return () => clearTimeout(t);
   }, [v.barcode, v.barcode_format, productId]);
 
-  async function onImage(file?: File) {
-    if (!file) return;
-    setUploading(true); setError(null);
-    try { set("image_url", await uploadProductImage(file)); }
-    catch (e) { setError({ message: `Image upload failed: ${errorMessage(e)}` }); }
-    finally { setUploading(false); }
-  }
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (dup) return;
     setBusy(true); setError(null);
     try {
-      await onSubmit(v);
+      await onSubmit(v, photos);
     } catch (err) {
       const ae = err as AppError;
       if ((ae.code === "DUPLICATE_BARCODE" || ae.code === "DUPLICATE_PART_NUMBER") && ae.details) setDup(ae.details as unknown as Duplicate);
@@ -89,17 +85,7 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
     <form onSubmit={submit} className="space-y-5">
       {error && !dup && <ErrorBox error={error} />}
 
-      <div className="grid gap-4 md:grid-cols-[160px_1fr]">
-        <div className="flex flex-col items-center gap-2">
-          <ProductImage src={v.image_url} alt="Product" className="size-36" />
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold">
-            <Camera className="size-4" /> {uploading ? "Uploading…" : v.image_url ? "Change" : "Add photo"}
-            <input type="file" accept="image/*" capture="environment" className="hidden" disabled={uploading}
-              onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
-          {v.image_url && <button type="button" className="inline-flex items-center gap-1 text-xs text-slate-500" onClick={() => set("image_url", null)}><Trash2 className="size-3" /> Remove</button>}
-        </div>
-
+      <div className="space-y-4">
         <div className="space-y-4">
           <Field label="Product name" required>
             <Input required value={v.name} onChange={(e) => set("name", e.target.value)} dir="auto" autoFocus={mode === "create"} placeholder="e.g. Samsung USB-C Cable 1m" />
@@ -121,6 +107,12 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
             </Field>
             <Field label="Part number" hint="Manufacturer part number (optional, unique)">
               <Input value={v.part_number} onChange={(e) => set("part_number", e.target.value)} className="font-mono" placeholder="RL-24-A" />
+            </Field>
+            <Field label="Manufacturer" hint="Optional, shown in photo search">
+              <Input value={v.manufacturer} onChange={(e) => set("manufacturer", e.target.value)} dir="auto" maxLength={120} placeholder="e.g. Schneider Electric" />
+            </Field>
+            <Field label="Model / series" hint="Optional">
+              <Input value={v.model} onChange={(e) => set("model", e.target.value)} dir="auto" maxLength={120} placeholder="e.g. iC60N" />
             </Field>
           </div>
 
@@ -183,7 +175,13 @@ export function ProductForm({ initial, mode, productId, barcodeLocked: lockedIni
       </div>
       <Field label="Notes"><Textarea value={v.notes} onChange={(e) => set("notes", e.target.value)} dir="auto" /></Field>
 
-      <Button type="submit" size="xl" block loading={busy} disabled={!!dup || uploading || !v.name.trim()}>{submitLabel}</Button>
+      {allowed("products.edit") && (
+        <Field label="Reference photos" hint="Used for photo search. Front, side and label photos work best.">
+          {mode === "edit" && productId ? <ProductPhotos productId={productId} productName={v.name} /> : <PendingPhotos files={photos} onChange={setPhotos} />}
+        </Field>
+      )}
+
+      <Button type="submit" size="xl" block loading={busy} disabled={!!dup || !v.name.trim()}>{submitLabel}</Button>
     </form>
   );
 }
@@ -192,8 +190,9 @@ export function toProductPayload(v: ProductFormValues) {
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   return {
     name: v.name.trim(), sku: v.sku.trim() || null, barcode: v.barcode.trim() || null, barcode_format: v.barcode.trim() ? (v.barcode_format || null) : null,
-    category_id: v.category_id, image_url: v.image_url, minimum_stock: v.minimum_stock, purchase_price: num(v.purchase_price),
+    category_id: v.category_id, minimum_stock: v.minimum_stock, purchase_price: num(v.purchase_price),
     selling_price: num(v.selling_price), supplier_id: v.supplier_id, unit: v.unit, notes: v.notes.trim() || null,
     part_number: v.part_number.trim() || null, critical_stock: v.critical_stock, expiry_date: v.expiry_date || null,
+    manufacturer: v.manufacturer.trim() || null, model: v.model.trim() || null,
   };
 }

@@ -69,6 +69,8 @@ export interface Product {
   critical_stock: number;
   expiry_date: string | null;
   days_to_expiry: number | null;
+  manufacturer: string | null;
+  model: string | null;
 }
 
 export interface Movement {

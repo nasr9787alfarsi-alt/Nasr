@@ -16,7 +16,11 @@
     "test:all": "npm run typecheck && npm test && npm run test:barcode && npm run test:db && npm run test:excel && npm run test:e2e",
     "test:excel": "bash tests/excel/run.sh",
     "excel:worker": "node scripts/excel-worker.mjs",
-    "excel:verify-live": "node scripts/excel-verify-live.mjs"
+    "excel:verify-live": "node scripts/excel-verify-live.mjs",
+    "vision:model": "node scripts/vision-download-model.mjs",
+    "vision:worker": "node scripts/vision-worker.mjs",
+    "vision:eval": "node tests/vision/eval.mjs",
+    "test:vision": "bash tests/vision/run.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -28,8 +32,10 @@
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.87.0",
     "next": "^15.5.29",
+    "onnxruntime-node": "1.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.8",
     "write-excel-file": "^4.1.1"
   },

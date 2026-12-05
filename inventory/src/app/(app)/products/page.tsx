@@ -2,7 +2,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Package, Plus, ScanLine, Search } from "lucide-react";
+import { Camera, Package, Plus, ScanLine, Search } from "lucide-react";
 import { ExportMenu } from "@/components/ExportMenu";
 import { LocationSelect } from "@/components/LocationSelect";
 import { ProductImage } from "@/components/ProductImage";
@@ -56,8 +56,11 @@ export default function ProductsPage() {
       <div className="mb-4 space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, barcode, part number, SKU, category, location…" className="h-12 pl-10 pr-12" type="search" />
-          <Link href="/scan" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-brand-600 hover:bg-brand-50" aria-label="Scan"><ScanLine className="size-5" /></Link>
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, barcode, part number, SKU, category, location…" className="h-12 pl-10 pr-24" type="search" />
+          <div className="absolute right-2 top-1/2 flex -translate-y-1/2 gap-0.5">
+            <Link href="/visual-search" className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" aria-label="Search by photo" title="Search by photo"><Camera className="size-5" /></Link>
+            <Link href="/scan" className="rounded-lg p-2 text-brand-600 hover:bg-brand-50" aria-label="Scan"><ScanLine className="size-5" /></Link>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {[null, "in_stock", "low_stock", "critical_stock", "out_of_stock", "expiring"].map((s) => (

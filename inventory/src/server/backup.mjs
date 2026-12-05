@@ -7,6 +7,7 @@ export const BACKUP_TABLES = [
   "settings", "profiles", "permission_defs", "role_permissions", "categories", "locations", "suppliers", "products",
   "stock_levels", "stock_movements", "restock_orders", "restock_items", "stock_counts", "stock_count_lines", "stock_count_scans",
   "expiry_alerts", "notifications", "audit_log", "excel_transactions", "excel_issues",
+  "product_images", "vision_reviews", // photo records; the photo files themselves stay in the private bucket
 ];
 const ORDER = { stock_movements: "id", audit_log: "id", notifications: "id", excel_issues: "id", stock_count_scans: "id" };
 

@@ -25,8 +25,10 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   psql -q -v ON_ERROR_STOP=1 -f "$f"
 done
 echo "running SQL tests"
-for t in tests.sql advanced.sql stores.sql; do
+for t in tests.sql advanced.sql stores.sql vision.sql; do
   psql -q -v ON_ERROR_STOP=1 -f "$HERE/$t" 2>&1 | sed -e "s/^psql:[^ ]* NOTICE:  //"; test "${PIPESTATUS[0]}" = 0
 done
+echo "running upgrade test (legacy public image URLs -> private photos)"
+bash "$HERE/upgrade_images.sh"
 echo "running concurrency test"
 node "$HERE/concurrency.test.mjs"

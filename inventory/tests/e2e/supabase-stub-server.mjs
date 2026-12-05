@@ -7,6 +7,10 @@
  * Not for production use. Usage: PGHOST=... PGPORT=... node supabase-stub-server.mjs 54321
  */
 import http from "node:http";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import pg from "pg";
 
 const PORT = Number(process.argv[2] ?? 54321);
@@ -21,6 +25,22 @@ const send = (res, status, body, headers = {}) => {
 const readBody = (req) => new Promise((r) => { let d = ""; req.on("data", (c) => (d += c)); req.on("end", () => r(d ? JSON.parse(d) : {})); });
 
 const SERVICE = "service"; // userId sentinel for the service-role key
+
+// ---- Storage emulation: files on disk, metadata + access rules in storage.objects (RLS applies).
+const STORE_DIR = process.env.STUB_STORAGE_DIR || mkdtempSync(path.join(tmpdir(), "stub-storage-"));
+const SIGN_KEY = Buffer.from(String(Date.now()) + Math.random());
+const readRaw = (req) => new Promise((r) => { const parts = []; req.on("data", (c) => parts.push(c)); req.on("end", () => r(Buffer.concat(parts))); });
+const fileOf = (bucket, name) => path.join(STORE_DIR, bucket, ...name.split("/").filter((x) => x && x !== ".."));
+const sign = (payload) => { const b = Buffer.from(JSON.stringify(payload)).toString("base64url"); return `${b}.${createHmac("sha256", SIGN_KEY).update(b).digest("base64url")}`; };
+function verify(token) {
+  const [b, mac] = String(token ?? "").split(".");
+  if (!b || !mac) return null;
+  const want = createHmac("sha256", SIGN_KEY).update(b).digest("base64url");
+  if (want.length !== mac.length || !timingSafeEqual(Buffer.from(want), Buffer.from(mac))) return null;
+  const p = JSON.parse(Buffer.from(b, "base64url").toString());
+  return p.e > Date.now() / 1000 ? p : null;
+}
+export const storageLog = [];
 
 async function asUser(userId, fn) {
   const c = await pool.connect();
@@ -92,8 +112,71 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === "/auth/v1/logout") return send(res, 204);
 
-    // ------------------------------------------------------------ rpc -----
+    // --------------------------------------------------------- storage ----
     const userId = userFromAuth(req);
+    let sm = /^\/storage\/v1\/object\/sign\/([a-z0-9_-]+)$/.exec(url.pathname);
+    if (sm && req.method === "POST") {
+      const bucket = sm[1];
+      const { expiresIn, paths } = await readBody(req);
+      const visible = await asUser(userId, async (c) => (await c.query("select name from storage.objects where bucket_id = $1 and name = any($2)", [bucket, paths])).rows.map((r) => r.name));
+      return send(res, 200, paths.map((p) => visible.includes(p)
+        ? { path: p, error: null, signedURL: `/object/sign/${bucket}/${p}?token=${sign({ b: bucket, p, e: Math.floor(Date.now() / 1000) + Number(expiresIn) })}` }
+        : { path: p, error: "Either the object does not exist or you do not have access to it", signedURL: null }));
+    }
+    sm = /^\/storage\/v1\/object\/sign\/([a-z0-9_-]+)\/(.+)$/.exec(url.pathname);
+    if (sm && req.method === "GET") {
+      const t = verify(url.searchParams.get("token"));
+      const name = decodeURIComponent(sm[2]);
+      if (!t || t.b !== sm[1] || t.p !== name) return send(res, 400, { statusCode: "403", error: "InvalidJWT", message: "invalid signature or expired" });
+      try {
+        const buf = readFileSync(fileOf(sm[1], name));
+        res.writeHead(200, { "Content-Type": "image/jpeg", "Access-Control-Allow-Origin": "*", "Cache-Control": "max-age=3600" });
+        return res.end(buf);
+      } catch { return send(res, 404, { statusCode: "404", error: "not_found", message: "Object not found" }); }
+    }
+    sm = /^\/storage\/v1\/object\/([a-z0-9_-]+)$/.exec(url.pathname);
+    if (sm && req.method === "DELETE") {
+      const { prefixes } = await readBody(req);
+      const gone = await asUser(userId, async (c) => (await c.query("delete from storage.objects where bucket_id = $1 and name = any($2) returning name", [sm[1], prefixes])).rows);
+      for (const g of gone) { try { unlinkSync(fileOf(sm[1], g.name)); } catch { /* already gone */ } }
+      storageLog.push({ op: "delete", names: gone.map((g) => g.name) });
+      return send(res, 200, gone.map((g) => ({ name: g.name, bucket_id: sm[1] })));
+    }
+    sm = /^\/storage\/v1\/object\/([a-z0-9_-]+)\/(.+)$/.exec(url.pathname);
+    if (sm) {
+      const bucket = sm[1], name = decodeURIComponent(sm[2]);
+      if (req.method === "POST" || req.method === "PUT") {
+        const body = await readRaw(req);
+        const { rows: [b] } = await pool.query("select * from storage.buckets where id = $1", [bucket]);
+        if (!b) return send(res, 404, { statusCode: "404", error: "Bucket not found", message: "Bucket not found" });
+        if (b.file_size_limit && body.length > Number(b.file_size_limit)) return send(res, 413, { statusCode: "413", error: "Payload too large", message: "The object exceeded the maximum allowed size" });
+        const type = (req.headers["content-type"] ?? "").split(";")[0];
+        if (b.allowed_mime_types?.length && !b.allowed_mime_types.includes(type)) return send(res, 415, { statusCode: "415", error: "invalid_mime_type", message: `mime type ${type} is not supported` });
+        await asUser(userId, async (c) => {
+          const { rows } = await c.query("select 1 from storage.objects where bucket_id = $1 and name = $2", [bucket, name]);
+          if (rows.length && req.headers["x-upsert"] !== "true") throw Object.assign(new Error("The resource already exists"), { code: "23505" });
+          if (!rows.length) await c.query("insert into storage.objects (bucket_id, name, owner) values ($1, $2, $3)", [bucket, name, userId === SERVICE ? null : userId]);
+        });
+        mkdirSync(path.dirname(fileOf(bucket, name)), { recursive: true });
+        writeFileSync(fileOf(bucket, name), body);
+        storageLog.push({ op: "upload", name, bytes: body.length });
+        return send(res, 200, { Key: `${bucket}/${name}`, Id: name });
+      }
+      if (req.method === "GET") {
+        const ok = await asUser(userId, async (c) => (await c.query("select 1 from storage.objects where bucket_id = $1 and name = $2", [bucket, name])).rows.length > 0);
+        if (!ok) return send(res, 400, { statusCode: "404", error: "not_found", message: "Object not found" });
+        res.writeHead(200, { "Content-Type": "image/jpeg" });
+        return res.end(readFileSync(fileOf(bucket, name)));
+      }
+    }
+    if (url.pathname === "/__stub/storage-log") return send(res, 200, storageLog);
+    if (url.pathname.startsWith("/__stub/file/")) {
+      // test helper: raw bytes of a stored file (to check that metadata was stripped)
+      try { res.writeHead(200, { "Content-Type": "application/octet-stream" }); return res.end(readFileSync(fileOf("product-images", url.pathname.slice("/__stub/file/".length)))); }
+      catch { return send(res, 404, {}); }
+    }
+
+    // ------------------------------------------------------------ rpc -----
     let m = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname);
     if (m && req.method === "POST") {
       const fn = m[1], args = await readBody(req);
@@ -143,8 +226,11 @@ http.createServer(async (req, res) => {
       const prefer = req.headers.prefer ?? "";
 
       if (req.method === "GET" || req.method === "HEAD") {
+        // Plain column lists are honoured like PostgREST (needed for column-level grants).
+        const selParam = url.searchParams.get("select");
+        const cols = selParam && selParam.split(",").every((c) => IDENT.test(c)) ? selParam.split(",").join(", ") : "*";
         const out = await asUser(userId, async (c) => {
-          const rows = (await c.query(`select * from public.${table} ${w} ${order} ${limit} ${offset}`, params)).rows;
+          const rows = (await c.query(`select ${cols} from public.${table} ${w} ${order} ${limit} ${offset}`, params)).rows;
           const count = prefer.includes("count=exact") ? Number((await c.query(`select count(*) from public.${table} ${w}`, params)).rows[0].count) : null;
           return { rows, count };
         });
@@ -158,9 +244,12 @@ http.createServer(async (req, res) => {
           if (req.method === "POST") {
             const list = Array.isArray(body) ? body : [body];
             const out = [];
+            // JSON values for json/jsonb columns are sent as JSON (like PostgREST).
+            const jsonCols = new Set((await c.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = $1 and data_type in ('json', 'jsonb')", [table])).rows.map((r) => r.column_name));
             for (const row of list) {
               const cols = Object.keys(row).filter((k) => IDENT.test(k));
-              const r = await c.query(`insert into public.${table} (${cols.join(",")}) values (${cols.map((_, i) => `$${i + 1}`).join(",")}) returning *`, cols.map((k) => row[k]));
+              const r = await c.query(`insert into public.${table} (${cols.join(",")}) values (${cols.map((_, i) => `$${i + 1}`).join(",")}) returning *`,
+                cols.map((k) => (jsonCols.has(k) && row[k] !== null && typeof row[k] === "object" ? JSON.stringify(row[k]) : row[k])));
               out.push(...r.rows);
             }
             return out;
@@ -178,6 +267,8 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { message: `not implemented: ${req.method} ${url.pathname}` });
   } catch (e) {
+    if (e.code === "23505" && url.pathname.startsWith("/storage/")) return send(res, 409, { statusCode: "409", error: "Duplicate", message: e.message });
+    if (e.code === "42501" && url.pathname.startsWith("/storage/")) return send(res, 403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
     if (e.code) return pgErr(res, e);
     send(res, 500, { message: String(e.message ?? e) });
   }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ArchiveRestore, Barcode, ChevronLeft, Minus, Pencil, Plus, Repeat2, SlidersHorizontal, Tag, Trash2, Truck } from "lucide-react";
 import { MovementTable } from "@/components/MovementTable";
 import { ProductImage } from "@/components/ProductImage";
+import { ProductPhotos } from "@/components/ProductPhotos";
 import { LastActivity, StoreStockList } from "@/components/StoreStock";
 import { StockActionSheet, type StockAction } from "@/components/StockActionSheet";
 import { Button, Card, EmptyState, ErrorBox, LinkButton, PageLoader, StatusBadge } from "@/components/ui";
@@ -82,6 +83,7 @@ export default function ProductDetailPage() {
                   sub={p.barcode ? `${FORMAT_LABELS[p.barcode_format ?? ""] ?? "Unknown type"}${p.barcode_source === "internal" ? " · internal" : ""}` : undefined} />
                 <Info label="SKU" value={<span className="font-mono">{p.sku ?? "—"}</span>} />
                 <Info label="Part number" value={<span className="font-mono">{p.part_number ?? "—"}</span>} />
+                {(p.manufacturer || p.model) && <Info label="Manufacturer / model" value={[p.manufacturer, p.model].filter(Boolean).join(" · ")} />}
                 <Info label="Total stock (all stores)" value={<span className="text-3xl font-bold tabular">{p.current_stock}</span>} sub={p.unit} />
                 <Info label="Minimum / critical" value={<span className="text-3xl font-bold tabular text-slate-500">{p.minimum_stock}<span className="text-xl text-red-400"> / {p.critical_stock}</span></span>} />
                 {p.expiry_date && <Info label="Expiry date" value={<span className={p.days_to_expiry !== null && p.days_to_expiry <= (settings?.expiry_warning_days ?? 30) ? "font-bold text-red-700" : ""}>{p.expiry_date}</span>}
@@ -123,6 +125,10 @@ export default function ProductDetailPage() {
           </Card>
         </div>
       </div>
+
+      <Card title="Reference photos">
+        <ProductPhotos productId={p.id} productName={p.name} />
+      </Card>
 
       <Card title="Stock history" actions={<span className="text-xs text-slate-400">{hist?.count ?? 0} movements</span>}>
         {!hist ? <PageLoader /> : hist.rows.length === 0 ? <EmptyState title="No movements yet" /> : (
