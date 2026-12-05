@@ -54,7 +54,7 @@ for w in ("T", "E"):
           600, 600)
     sheet(f"{w}_3_lipsync_hands", f"{n} — LIP-SYNC SHAPES & HANDS", "Viseme shapes used by the English lip-sync; hand poses from the finger rig",
           [[(f"{w}_vis_AEI", "AA / EH / IY"), (f"{w}_vis_O", "OH"), (f"{w}_vis_U", "OO / W"), (f"{w}_vis_BMP", "M / B / P")],
-           [(f"{w}_hand_open", "Open / explaining"), (f"{w}_hand_point", "Pointing"), (f"{w}_hand_thumbs", "Thumbs up"),
+           [(f"{w}_hand_open", "Open / explaining"), (f"{w}_hand_point", "Pointing"), (f"{w}_hand_relaxed", "Relaxed"),
             (f"{w}_hand_fist", "Fist")]], 520, 520)
 det_T = [[("T_detail_collar", "Bow tie, collar, lapels"), ("T_detail_jacket", "Jacket front, pockets, buttons"),
           ("T_detail_glasses", "Round glasses")],

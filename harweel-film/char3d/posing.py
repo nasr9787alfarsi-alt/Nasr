@@ -69,7 +69,7 @@ HANDS = {
     "open": {"Index": (2, 2), "Middle": (2, 2), "Ring": (2, 2), "Pinky": (4, 4), "Thumb": (0, 0)},
     "point": {"Index": (0, 0), "Middle": (85, 95), "Ring": (88, 95), "Pinky": (90, 95), "Thumb": (25, 30)},
     "fist": {"Index": (85, 95), "Middle": (88, 95), "Ring": (88, 95), "Pinky": (90, 95), "Thumb": (30, 40)},
-    "thumbs": {"Index": (85, 95), "Middle": (88, 95), "Ring": (88, 95), "Pinky": (90, 95), "Thumb": (-10, -5)},
+    "thumbs": {"Index": (85, 95), "Middle": (88, 95), "Ring": (88, 95), "Pinky": (90, 95), "Thumb": (-35, -10)},
     "grip": {"Index": (55, 60), "Middle": (58, 62), "Ring": (60, 62), "Pinky": (60, 62), "Thumb": (20, 25)},
     "wave": {"Index": (0, 0), "Middle": (0, 0), "Ring": (2, 2), "Pinky": (4, 4), "Thumb": (-5, 0)},
 }

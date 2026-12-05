@@ -57,6 +57,9 @@ def show(which):
 
 def shot(name, loc, target, lens, w=1200, h=1600, turn=0.0):
     """turn: spin the characters on the spot (degrees) so the camera stays in front of the backdrop."""
+    only = os.environ.get("ONLY")
+    if only and not any(tok in name for tok in only.split(",")):
+        return
     for a in (ta, ea):
         a.rotation_euler = (0, 0, math.radians(turn))
     bpy.context.view_layer.update()
@@ -105,11 +108,13 @@ for who in ("T", "E"):
     apply(arm, p)
     shot(f"{who}_blink", (0, -1.0, 1.68), (0, -0.1, 1.67), 85, 900, 600)
     # hands: left arm raised in front, fingers posed
-    for hp in ("open", "point", "fist", "thumbs", "grip"):
-        p = over(base[who], explain_open("L"), hand("L", hp))
+    for hp in ("open", "point", "fist", "relaxed", "grip"):
+        # forearm raised, palm toward camera (same arm setup as the wave)
+        g = P(rot={"Shoulder.L": {"down": 8, "fwdx": 20}, "Elbow.L": {"raise": 100}, "Wrist.L": {"twist": 180.0}})
+        p = over(base[who], g, hand("L", hp))
         apply(arm, p)
-        c = wpos(arm, "Middle.01.L", tail=False)
-        shot(f"{who}_hand_{hp}", c + V((0.18, -0.42, 0.12)), c, 70, 800, 800)
+        c = (wpos(arm, "Wrist.L") + wpos(arm, "Middle.02.L")) / 2
+        shot(f"{who}_hand_{hp}", c + V((0.12, -0.7, 0.0)), c, 60, 800, 800)
     apply(arm, base[who])
     # clothing / accessory details
     if who == "T":
@@ -122,7 +127,11 @@ for who in ("T", "E"):
     else:
         shot("E_detail_helmet", (0.3, -0.85, 2.0), (0, -0.15, 1.85), 85, 1000, 1000)
         shot("E_detail_chest", (0.1, -1.1, 1.32), (0, -0.18, 1.25), 60, 1000, 1000)
-        shot("E_detail_flag", (0.75, -1.0, 1.38), (0.0, -0.33, 1.3), 70, 1000, 1000, turn=90)
+        fl = [o for o in bpy.data.objects if "Oman_Flag" in o.name and o.type == "MESH"]
+        cs = [o.matrix_world @ V(cc) for o in fl for cc in o.bound_box]
+        fc = sum(cs, V()) / len(cs)
+        out = V((fc.x, fc.y, 0)).normalized()
+        shot("E_detail_flag", fc + out * 0.7 + V((0, -0.25, 0.12)), fc, 70, 1000, 1000)
         shot("E_detail_boots", (0.6, -1.25, 0.5), (0, -0.05, 0.2), 50, 1000, 800)
         shot("E_detail_back", (-0.4, -1.6, 1.3), (0, -0.1, 1.2), 50, 1000, 1000, turn=180)
         shot("E_detail_glasses", (0.3, -0.7, 1.7), (0, -0.15, 1.67), 85, 1000, 800)

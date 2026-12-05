@@ -405,6 +405,24 @@ def lower_bow_tie(byname, P, dz=-0.105, dy=0.012):
                 v.co.y += dy
 
 
+def place_flag_patch(byname, P):
+    """Technical placement fix: the pack's Oman flag patch sits inside the right upper sleeve (invisible).
+    The reference sheet shows it on the outside of the upper arm, so the three flag parts are turned 90 degrees
+    and seated on the sleeve's outer surface (rest pose: sleeve top), shape and colours unchanged."""
+    from mathutils import Matrix
+    base = byname.get(f"{P}_Oman_Flag_Base")
+    if not base:
+        return
+    c0 = ctr(base)
+    R = Matrix.Rotation(math.radians(90), 3, "Y")
+    dst = Vector((-0.30, c0.y, 1.449))
+    for n in ("Oman_Flag_Base", "Oman_Flag_Green", "Oman_Flag_Red"):
+        o = byname.get(f"{P}_{n}")
+        if o:
+            for v in o.data.vertices:
+                v.co = R @ (v.co - c0) + dst
+
+
 def build(objs, P, coll):
     byname = {o.name: o for o in objs}
     J = joints(byname, P)
@@ -422,6 +440,7 @@ def build(objs, P, coll):
         K.skin_to(byname[f"{P}_{pk}_{'Glove' if P == 'Engineer' else ''}Thumb"], arm)
     extend_trousers(byname, P)
     lower_bow_tie(byname, P)
+    place_flag_patch(byname, P)
     bind(objs, P, arm, J)
     mouth = byname[f"{P}_MouthOpening"]
     face_props(arm, mouth)

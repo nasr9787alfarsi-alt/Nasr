@@ -119,7 +119,9 @@ Available presets:
 3. **Fingers.** The supplied fingers were short lumps fused to the palm, which can't bend. They were reshaped into two-segment fingers and thumbs, with the same material, colour, style and position, so the hands can point, grip, wave and make a fist.
 4. **Trouser hems.** These were extended down to the shoe tops, closing the gap where the leg ended above the shoe.
 5. **Bow tie.** It sat inside the beard, so it showed as red dots on the beard. It was moved down onto the shirt collar, as on the reference sheet. Its shape and colour are unchanged.
-6. **Emblems.** The two simplified "PDO" placeholder badges (helmet front and chest) were replaced with decals.
+6. **Oman flag patch (engineer).** It sat inside the right upper sleeve, so it could not be seen. It was turned and seated on the outside of the upper arm, where the reference sheet shows it. Its shape and colours are unchanged.
+7. **Ground contact.** The soles sat about 3 cm above the model origin, so the rig object is lowered to put the feet on the floor. This is an object offset only; no mesh was changed.
+8. **Emblems.** The two simplified "PDO" placeholder badges (helmet front and chest) were replaced with decals.
    - The decals are cut pixel-for-pixel from the official logo file you supplied. They show the circular emblem only, without the wordmark.
    - The full logo, with its name, is kept for the film's outro only, under the earlier branding rule. Nothing in the logo was redrawn or recoloured.
 
@@ -136,4 +138,5 @@ Available presets:
   - the FBX re-imports with shape-key animation.
 
   For new animation in another engine, key the six shape keys (same names) directly.
+- **Thumb range.** Each thumb has two segments and a limited range, so a thumbs-up reads weakly from most angles. The `Thumbs_Up` action exists, but it is the weakest hand pose.
 - **Arm IK** is set up but off by default. The supplied animations use FK arms.
