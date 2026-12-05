@@ -106,8 +106,17 @@
    "Same."
   ]
  ],
- "face_results": [],
- "hand_results": [],
+ "face_results": [
+  "Blink: the upper and lower lid shells close fully over the eyeball on both characters.",
+  "Eye direction: both eyes track the Look.Target control together. The irises turn, the lids stay on the face, and the glasses do not move.",
+  "Expressions combine shape keys with jaw, lid and brow bones. On the Teacher the mouth shapes are easy to read. On the Engineer the short dense beard hides the cheeks and mouth corners, so his smile reads mainly through the lips and lower lids.",
+  "Brows ride with the face shape keys, so raised brows stay attached to the forehead. Asymmetric brow tilt was removed from the presets because it lifted the outer brow off the skin."
+ ],
+ "hand_results": [
+  "Open, point, fist, thumbs-up, OK, grip and wave poses use the 3-joint finger bones, with no hand-specific correctives.",
+  "Knuckles, palm and the thumb base keep their volume in the fist and grip. The cuff (Teacher) and gauntlet (Engineer) stay over the wrist.",
+  "The OK pose shows a readable ring between thumb and index. The thumb and index do not physically touch-lock because there is no contact constraint, so the animator places the thumb tip."
+ ],
  "exports": [
   "Teacher_Final.blend and Engineer_Final.blend are self-contained: all images are packed and there are no linked libraries (checked by script before export).",
   "GLB and FBX contain the meshes, skeleton, skin weights and facial morph targets. Blender drivers, IK constraints and the eye Damped Track cannot be carried by these formats. Morph targets keep the Face property names, so they can be keyed directly.",
