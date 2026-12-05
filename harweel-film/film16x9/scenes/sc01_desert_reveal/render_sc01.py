@@ -1,0 +1,43 @@
+"""Render frames of sc01.blend.  Usage: python3 render_sc01.py SC01.blend OUTDIR START END [STEP] [SCALE%] [SAMPLES]
+Env overrides: HAZE_STRENGTH, HAZE_DIST, SKY_STRENGTH, SUN_STRENGTH, EXPOSURE (tuning without rebuilding assets)."""
+import sys, os, time
+import bpy
+
+blend, outdir, s, e = sys.argv[1], os.path.abspath(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+step = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+pct = int(sys.argv[6]) if len(sys.argv) > 6 else 100
+spp = int(sys.argv[7]) if len(sys.argv) > 7 else None
+bpy.ops.wm.open_mainfile(filepath=blend)
+sc = bpy.context.scene
+sc.render.resolution_percentage = pct
+if spp:
+    sc.cycles.samples = spp
+ev = os.environ
+for k, (path, idx) in {"HAZE_STRENGTH": ("Haze Strength", None), "HAZE_DIST": ("Distance", None)}.items():
+    if k in ev:
+        ng = bpy.data.node_groups["AerialHaze"]
+        ng.interface.items_tree[path].default_value = float(ev[k])
+        for m in bpy.data.materials:
+            if m.node_tree:
+                for n in m.node_tree.nodes:
+                    if n.bl_idname == "ShaderNodeGroup" and n.node_tree == ng:
+                        n.inputs[path].default_value = float(ev[k])
+if "SKY_STRENGTH" in ev:
+    sc.world.node_tree.nodes["SkyBackground"].inputs["Strength"].default_value = float(ev["SKY_STRENGTH"])
+if "SUN_STRENGTH" in ev:
+    bpy.data.lights["Sun"].energy = float(ev["SUN_STRENGTH"])
+if "EXPOSURE" in ev:
+    sc.view_settings.exposure = float(ev["EXPOSURE"])
+os.makedirs(outdir, exist_ok=True)
+for f in range(s, e + 1, step):
+    sc.frame_set(f)
+    # bind camera from markers
+    cam = None
+    for m in sorted(sc.timeline_markers, key=lambda m: m.frame):
+        if m.frame <= f and m.camera:
+            cam = m.camera
+    sc.camera = cam
+    sc.render.filepath = f"{outdir}/f_{f:04d}.png"
+    t = time.time()
+    bpy.ops.render.render(write_still=True)
+    print(f"FRAME {f} {time.time() - t:.1f}s", flush=True)
