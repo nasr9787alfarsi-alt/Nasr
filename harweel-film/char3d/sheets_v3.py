@@ -66,7 +66,7 @@ for w in "TE":
         det = [("T_detail_collar", "Collar, lapels, bow tie"), ("T_detail_jacket", "Jacket: buttons, pockets, folds"),
                ("T_detail_glasses", "Glasses"), ("T_detail_book", "Book (cover, pages, thickness)"), ("T_detail_shoes", "Formal shoes")]
     else:
-        det = [("E_detail_helmet", "Helmet: shell, brim, ribs, suspension, PDO emblem"), ("E_detail_chest", "Chest: PDO emblem, pockets, snaps"),
+        det = [("E_detail_helmet", "Helmet, suspension, PDO emblem"), ("E_detail_chest", "Chest: emblem, pockets, snaps"),
                ("E_detail_flag", "Oman flag patch - outer right sleeve"), ("E_detail_flag_q", "Flag visible in 3/4 view"),
                ("E_detail_radio_gloves", "Radio, gloves"), ("E_detail_glasses", "Safety sunglasses"),
                ("E_detail_back", "Back: reflective strips"), ("E_detail_boots", "Safety boots")]

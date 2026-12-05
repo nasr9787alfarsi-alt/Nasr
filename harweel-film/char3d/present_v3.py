@@ -144,7 +144,7 @@ for who in ("T", "E"):
         apply(arm, base)
         shot("T_detail_glasses", (0.3, -0.7, hz + 0.08), (0, -0.05, hz + 0.03), 85, 1000, 800)
     else:
-        shot("E_detail_helmet", (0.25, -0.8, 1.98), (0, -0.05, 1.86), 85, 1000, 1000)
+        shot("E_detail_helmet", (0.45, -1.0, 1.9), (0, -0.04, 1.84), 60, 1000, 1000)
         shot("E_detail_chest", (0.12, -1.05, 1.36), (0, -0.1, 1.31), 60, 1000, 1000)
         fl = bpy.data.objects.get("Engineer_OmanFlag")
         fc = sum((fl.matrix_world @ V(cc) for cc in fl.bound_box), V()) / 8

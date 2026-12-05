@@ -478,9 +478,11 @@ def book_sdf(P, part, c=(0, 0, 0), size=(0.155, 0.032, 0.225)):
 # ================================================================== ENGINEER
 
 def E_torso(P, J):
-    d = S.ellipsoid(P, (0, 0.0, 1.335), (0.188, 0.122, 0.19))
-    d = S.smin(d, S.ellipsoid(P, (0, 0.006, 1.1), (0.162, 0.112, 0.14)), 0.06)
-    d = S.smin(d, S.ellipsoid(P, (0, 0.012, 0.985), (0.168, 0.12, 0.12)), 0.05)
+    # adult male build: broad flat-fronted chest, straight waist (no pinch), hips no wider than the waist
+    d = S.rbox(P, (0, 0.004, 1.32), (0.18, 0.11, 0.18), 0.08)
+    d = S.smin(d, S.ellipsoid(P, (0, 0.0, 1.35), (0.186, 0.112, 0.17)), 0.04)
+    d = S.smin(d, S.ellipsoid(P, (0, 0.004, 1.1), (0.178, 0.12, 0.17)), 0.07)
+    d = S.smin(d, S.ellipsoid(P, (0, 0.012, 0.985), (0.166, 0.118, 0.12)), 0.06)
     for s, sg in SIDES:
         d = S.smin(d, S.round_cone(P, J["neckb"] + (sg * 0.05, 0, -0.012), J[f"sh.{s}"], 0.08, 0.07), 0.05)
     d = S.smin(d, S.round_cone(P, (0, 0.004, 1.48), (0, -0.004, 1.62), 0.07, 0.064), 0.03)
@@ -671,7 +673,7 @@ def build_body(kind, coll, J, skin, tex_dir, res=0.0034):
             ob.location = tuple(o + d_ * 0.07 + w_ * 0.045 + np.array([0.0, 0.0, 0.0]))
             ob.rotation_euler = (0.0, 0.0, math.radians(90))
     else:
-        rc = (-0.1, -0.165, 1.39)
+        rc = B_on(lambda P: E_coverall(P, J), (-0.1, 1.39)) - np.array([0, 0.0155, 0])   # clipped flat on the fabric
         out["radio"] = radio_parts(rc, coll, (M["radio_red"], M["radio_black"], M["radio_screen"], M["radio_key"]))
         # decals from the supplied artwork
         emb = f"{tex_dir}/PDO_Emblem_supplied_x7.png"
