@@ -867,9 +867,9 @@ def scene_map(shot, t, lt, D, sp, vis):
                 d.text((230, 1265), "Condensate  →  main oil line via Marmul", font=F(34, "SemiBold"), fill=WHITE,
                        anchor="lm")
         if "T" in sp or lt < k:
-            put_char(c, "tea", 200, 2500, 1000, t, sp, seed=1)
+            put_char(c, "tea", 200, 2380, 1000, t, sp, seed=1)
         else:
-            put_char(c, "eng", 900, 2500, 1000, t, sp, seed=2)
+            put_char(c, "eng", 900, 2380, 1000, t, sp, seed=2)
     else:
         draw_route(d, old, 1, (*GAS, 200), 10)
         p = eout((lt - 1.0) / 2.5)
@@ -891,7 +891,7 @@ def scene_map(shot, t, lt, D, sp, vis):
             d.line((130 + k * 22, 1265, 141 + k * 22, 1265), fill=(*RED, 255), width=10)
         d.text((230, 1265), "New line  ·  Saih project, opened Aug 2024", font=F(34, "SemiBold"), fill=WHITE,
                anchor="lm")
-        put_char(c, "eng", 900, 2500, 1000, t, sp, seed=2)
+        put_char(c, "eng", 900, 2380, 1000, t, sp, seed=2)
     c.alpha_composite(vignette())
     cap = speech(shot, t)[1]
     caption(c, cap, t)
