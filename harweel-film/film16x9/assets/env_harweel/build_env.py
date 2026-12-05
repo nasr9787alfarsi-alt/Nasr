@@ -903,7 +903,17 @@ sky.sun_elevation = SUN_EL
 sky.sun_rotation = math.atan2(math.cos(SUN_AZ), math.sin(SUN_AZ))
 sky.air_density = 1.0; sky.aerosol_density = 1.0; sky.altitude = 300
 bg = nt.nodes.new("ShaderNodeBackground"); bg.name = "SkyBackground"; bg.inputs["Strength"].default_value = 0.13
-nt.links.new(sky.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], nt.nodes["World Output"].inputs[0])
+# blend a warm haze band into the sky near the horizon (same colour/strength as the terrain AerialHaze -> seamless horizon)
+tcw = nt.nodes.new("ShaderNodeTexCoord")
+sepw = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tcw.outputs["Generated"], sepw.inputs[0])
+hb = nt.nodes.new("ShaderNodeMapRange"); hb.name = "HorizonBand"
+hb.inputs["From Min"].default_value = -0.02; hb.inputs["From Max"].default_value = 0.11; hb.inputs["To Min"].default_value = 1.0; hb.inputs["To Max"].default_value = 0.0
+hb.interpolation_type = "SMOOTHSTEP"; nt.links.new(sepw.outputs["Z"], hb.inputs["Value"])
+hmix = nt.nodes.new("ShaderNodeMix"); hmix.data_type = "RGBA"; hmix.name = "HorizonMix"
+nt.links.new(hb.outputs[0], hmix.inputs["Factor"]); nt.links.new(sky.outputs[0], hmix.inputs["A"])
+hc = E.HAZE["color"]; k = E.HAZE["strength"] / 0.13 * 1.7
+hmix.inputs["B"].default_value = (hc[0] * k, hc[1] * k, hc[2] * k, 1)
+nt.links.new(hmix.outputs["Result"], bg.inputs[0]); nt.links.new(bg.outputs[0], nt.nodes["World Output"].inputs[0])
 sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 9.0; sd.color = (1.0, 0.70, 0.46); sd.angle = math.radians(0.7)
 so = bpy.data.objects.new("Sun", sd); C_LIGHT.objects.link(so)
 to_sun = Vector((math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL)))
