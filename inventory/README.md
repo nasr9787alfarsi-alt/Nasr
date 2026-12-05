@@ -468,7 +468,7 @@ Existing product photos from the old public bucket are converted automatically: 
 * Search and uploads are rate-limited per user.
 
 ### 18.4 Hosting and resources (not tied to any provider)
-Runs inside the normal Next.js Node server (any Linux/Windows/macOS host, VM or container, `next start`). Needs Node 20+, ~350 MB disk for `node_modules` of onnxruntime + sharp, 24 MB for the model, **~300 MB extra RAM** while the model is loaded, and **no GPU**. Serverless hosts work if the function bundle may include native modules (~250 MB) — a small always-on server or container is the simpler choice. Storage: ~250 KB per reference photo (large + thumbnail); 2,000 products × 3 photos ≈ 1.5 GB. Database: ~2 KB per photo vector.
+Runs inside the normal Next.js Node server (any Linux/Windows/macOS host, VM or container, `next start`). Needs Node 20+, ~350 MB disk for `node_modules` of onnxruntime + sharp, 24 MB for the model, **~150 MB extra RAM** while the model is loaded (measured: 38 → 180 MB process memory), and **no GPU**. Serverless hosts work if the function bundle may include native modules (~250 MB) — a small always-on server or container is the simpler choice. Storage: ~250 KB per reference photo (large + thumbnail); 2,000 products × 3 photos ≈ 1.5 GB. Database: ~2 KB per photo vector.
 
 ### 18.5 Taking good reference photos
 2–5 photos per product: front with the label readable, one side, one at an angle, and — for items that look identical to others — a close-up of the rating/part-number label. Plain background, good light, the part filling most of the frame. Add the technician photos from identification requests: they are the most realistic references.
