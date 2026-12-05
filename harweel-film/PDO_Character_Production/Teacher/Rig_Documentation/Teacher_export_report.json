@@ -1,0 +1,268 @@
+{
+ "kind": "Teacher",
+ "unpacked_images": [],
+ "linked_libraries": [],
+ "meshes": {
+  "Teacher_Beard": {
+   "faces": 333342,
+   "verts": 166673,
+   "quads": false,
+   "shape_keys": [
+    "smile",
+    "frown",
+    "wide",
+    "round",
+    "press",
+    "fv",
+    "upper_up"
+   ],
+   "groups": 2
+  },
+  "Teacher_Book": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_BookPages": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_BowTie": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 4
+  },
+  "Teacher_Brow.L": {
+   "faces": 15400,
+   "verts": 7702,
+   "quads": false,
+   "shape_keys": [
+    "brow_inner_up",
+    "brow_down"
+   ],
+   "groups": 0
+  },
+  "Teacher_Brow.R": {
+   "faces": 15000,
+   "verts": 7502,
+   "quads": false,
+   "shape_keys": [
+    "brow_inner_up",
+    "brow_down"
+   ],
+   "groups": 0
+  },
+  "Teacher_Buttons": {
+   "faces": 8768,
+   "verts": 4388,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 4
+  },
+  "Teacher_Eye.L": {
+   "faces": 1536,
+   "verts": 1490,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Eye.R": {
+   "faces": 1536,
+   "verts": 1490,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_GlassFrame": {
+   "faces": 30000,
+   "verts": 14998,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_GlassLens": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Hair": {
+   "faces": 29998,
+   "verts": 14999,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Hand.L": {
+   "faces": 26992,
+   "verts": 26994,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 17
+  },
+  "Teacher_Hand.R": {
+   "faces": 25712,
+   "verts": 25714,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 17
+  },
+  "Teacher_Head": {
+   "faces": 83436,
+   "verts": 83499,
+   "quads": true,
+   "shape_keys": [
+    "smile",
+    "frown",
+    "wide",
+    "round",
+    "press",
+    "fv",
+    "upper_up",
+    "brow_inner_up",
+    "brow_down",
+    "sneer"
+   ],
+   "groups": 3
+  },
+  "Teacher_Jacket": {
+   "faces": 115428,
+   "verts": 115430,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 18
+  },
+  "Teacher_Lid_low.L": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Lid_low.R": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Lid_up.L": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Lid_up.R": {
+   "faces": 29998,
+   "verts": 15003,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Moustache": {
+   "faces": 21424,
+   "verts": 10714,
+   "quads": false,
+   "shape_keys": [
+    "smile",
+    "frown",
+    "wide",
+    "round",
+    "press",
+    "fv",
+    "upper_up",
+    "sneer"
+   ],
+   "groups": 0
+  },
+  "Teacher_MouthCavity": {
+   "faces": 10320,
+   "verts": 5162,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 2
+  },
+  "Teacher_Shirt": {
+   "faces": 24560,
+   "verts": 24678,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 18
+  },
+  "Teacher_ShirtCuffs": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 18
+  },
+  "Teacher_Shoe.L": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Teacher_Shoe.R": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Teacher_Sole.L": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Teacher_Sole.R": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Teacher_TeethLower": {
+   "faces": 7432,
+   "verts": 3718,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_TeethUpper": {
+   "faces": 8128,
+   "verts": 4066,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Tongue": {
+   "faces": 8184,
+   "verts": 4094,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Teacher_Trousers": {
+   "faces": 59096,
+   "verts": 59098,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 18
+  }
+ },
+ "bones": 71,
+ "glb_bytes": 65048032,
+ "fbx_bytes": 46870988
+}

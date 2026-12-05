@@ -1,0 +1,281 @@
+{
+ "kind": "Engineer",
+ "unpacked_images": [],
+ "linked_libraries": [],
+ "meshes": {
+  "Engineer_Beard": {
+   "faces": 194118,
+   "verts": 97061,
+   "quads": false,
+   "shape_keys": [
+    "smile",
+    "frown",
+    "wide",
+    "round",
+    "press",
+    "fv",
+    "upper_up",
+    "sneer"
+   ],
+   "groups": 2
+  },
+  "Engineer_Boot.L": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Engineer_Boot.R": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Engineer_Brow.L": {
+   "faces": 9058,
+   "verts": 4531,
+   "quads": false,
+   "shape_keys": [
+    "brow_inner_up",
+    "brow_down"
+   ],
+   "groups": 0
+  },
+  "Engineer_Brow.R": {
+   "faces": 9308,
+   "verts": 4656,
+   "quads": false,
+   "shape_keys": [
+    "brow_inner_up",
+    "brow_down"
+   ],
+   "groups": 0
+  },
+  "Engineer_ChestEmblem": {
+   "faces": 2304,
+   "verts": 2401,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 4
+  },
+  "Engineer_Coverall": {
+   "faces": 159180,
+   "verts": 159180,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 18
+  },
+  "Engineer_Eye.L": {
+   "faces": 1536,
+   "verts": 1490,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Eye.R": {
+   "faces": 1536,
+   "verts": 1490,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Glove.L": {
+   "faces": 28616,
+   "verts": 28618,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 17
+  },
+  "Engineer_Glove.R": {
+   "faces": 29552,
+   "verts": 29554,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 17
+  },
+  "Engineer_Hair": {
+   "faces": 30000,
+   "verts": 15006,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Head": {
+   "faces": 96028,
+   "verts": 96133,
+   "quads": true,
+   "shape_keys": [
+    "smile",
+    "frown",
+    "wide",
+    "round",
+    "press",
+    "fv",
+    "upper_up",
+    "brow_inner_up",
+    "brow_down",
+    "sneer"
+   ],
+   "groups": 3
+  },
+  "Engineer_Helmet": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_HelmetEmblem": {
+   "faces": 2304,
+   "verts": 2401,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_HelmetSuspension": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Lid_low.L": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Lid_low.R": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Lid_up.L": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Lid_up.R": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_MouthCavity": {
+   "faces": 10320,
+   "verts": 5162,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 2
+  },
+  "Engineer_OmanFlag": {
+   "faces": 1600,
+   "verts": 1681,
+   "quads": true,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Engineer_Radio": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_RadioKeys": {
+   "faces": 24096,
+   "verts": 12072,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_RadioScreen": {
+   "faces": 12904,
+   "verts": 6454,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_RadioTop": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_ReflectiveStrips": {
+   "faces": 30000,
+   "verts": 15004,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 18
+  },
+  "Engineer_Snaps": {
+   "faces": 15768,
+   "verts": 7896,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 4
+  },
+  "Engineer_Sole.L": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Engineer_Sole.R": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 3
+  },
+  "Engineer_SunFrame": {
+   "faces": 30000,
+   "verts": 15008,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_SunLens": {
+   "faces": 30000,
+   "verts": 15002,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_TeethLower": {
+   "faces": 7432,
+   "verts": 3718,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_TeethUpper": {
+   "faces": 8128,
+   "verts": 4066,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  },
+  "Engineer_Tongue": {
+   "faces": 8184,
+   "verts": 4094,
+   "quads": false,
+   "shape_keys": [],
+   "groups": 0
+  }
+ },
+ "bones": 71,
+ "glb_bytes": 57385220,
+ "fbx_bytes": 41024028
+}
