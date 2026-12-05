@@ -64,14 +64,28 @@ def white_to_alpha(path):
     return Image.fromarray((out * 255).astype(np.uint8), "RGBA")
 
 
-emb = white_to_alpha(f"{R}/logo_emblem_x4.png"); emb, _ = autocrop(emb, 2); emb.save(f"{O}/pdo_emblem.png")
-txt = white_to_alpha(f"{R}/logo_text_x4.png"); txt, _ = autocrop(txt, 2); txt.save(f"{O}/pdo_wordmark.png")
-# emblem on white round badge (as on real coveralls / vehicle doors)
-bs = int(max(emb.size) * 1.22)
-badge = Image.new("RGBA", (bs, bs), (0, 0, 0, 0))
-ImageDraw.Draw(badge).ellipse((0, 0, bs - 1, bs - 1), fill=(255, 255, 255, 255))
-badge.alpha_composite(emb, ((bs - emb.width) // 2, (bs - emb.height) // 2))
-badge.save(f"{O}/pdo_badge.png")
+# PDO circular emblem for the coverall / vehicle: cut directly from the official logo file
+# (no redrawing, no AI upscaling; original green and red), on a white round patch as on real uniforms.
+OFFICIAL = os.environ.get("PDO_LOGO_SRC", "")
+_off = Image.open(OFFICIAL).convert("RGB")
+emb_src = _off.crop((205, 22, 266, 75))          # emblem only, with its own white margin
+
+
+def emblem_patch(diam):
+    inner = int(diam * 0.80)
+    e_ = emb_src.resize((inner, round(emb_src.height * inner / emb_src.width)), Image.LANCZOS)
+    p = Image.new("RGBA", (diam, diam), (0, 0, 0, 0))
+    m = Image.new("L", (diam * 4, diam * 4), 0)
+    ImageDraw.Draw(m).ellipse((0, 0, diam * 4 - 1, diam * 4 - 1), fill=255)
+    disk = Image.new("RGBA", (diam, diam), (255, 255, 255, 255))
+    disk.putalpha(m.resize((diam, diam), Image.LANCZOS))
+    p.alpha_composite(disk)
+    p.paste(e_, ((diam - e_.width) // 2, (diam - e_.height) // 2))
+    p.putalpha(disk.getchannel("A"))
+    return p
+
+
+emblem_patch(512).save(f"{O}/pdo_badge.png")
 
 # ---------------- ENGINEER: orange -> PDO blue ----------------
 e = solidify(Image.open(f"{R}/e_x4_cut.png").convert("RGBA"))
@@ -101,11 +115,9 @@ e = Image.fromarray((np.dstack([rgb2, al]) * 255).clip(0, 255).astype(np.uint8),
 e = e.filter(ImageFilter.SMOOTH_MORE) if False else e
 W, H = e.size
 
-# Official PDO logo, complete and unmodified (only proportional scaling), on its own white ground
-logo = Image.open(f"{O}/pdo_logo.png").convert("RGBA")
-lw = int(W * 0.40)
-lg = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
-e.alpha_composite(lg, (int(W * 0.285), int(H * 0.262)))
+# PDO emblem on the LEFT chest pocket (viewer's right), matching the real uniform
+bd = emblem_patch(128)
+e.alpha_composite(bd, (int(W * 0.600 - 64), int(H * 0.305 - 64)))
 # Oman flag patch on the left upper sleeve (as in the reference photo)
 fl = Image.new("RGBA", (78, 52), (0, 0, 0, 0)); d = ImageDraw.Draw(fl)
 d.rectangle((0, 0, 77, 17), fill=(255, 255, 255, 255)); d.rectangle((0, 17, 77, 34), fill=(219, 22, 31, 255))

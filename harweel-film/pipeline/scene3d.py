@@ -263,10 +263,10 @@ def mats():
     M["g_src"] = mat("g_src", (0.06, 0.06, 0.065), 0.8, noise=0.3, noise_scale=7, bump=0.2)
     M["g_res"] = mat("g_res", (0.45, 0.33, 0.20), 0.6, noise=0.45, noise_scale=16, bump=0.3,
                      color2=(0.16, 0.09, 0.03))
-    if RIG and os.path.exists(f"{RIG}/pdo_logo.png"):
+    if RIG and os.path.exists(f"{RIG}/pdo_badge.png"):
         m = bpy.data.materials.new("decal"); m.use_nodes = True
         nt = m.node_tree; p = nt.nodes["Principled BSDF"]
-        im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(f"{RIG}/pdo_logo.png")
+        im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(f"{RIG}/pdo_badge.png")
         nt.links.new(im.outputs["Color"], p.inputs["Base Color"])
         nt.links.new(im.outputs["Alpha"], p.inputs["Alpha"])
         p.inputs["Roughness"].default_value = 0.4
@@ -396,10 +396,10 @@ def pickup(name="truck"):
         add(box("winS", (0.0, sgn * 0.93, 1.65), (2.1, 0.03, 0.55), M["glass"]))
         add(box("bedwall", (-1.95, sgn * 0.9, 1.35), (1.7, 0.1, 0.5), W))
         if "decal" in M:
-            # complete official logo at its original aspect ratio (478 x 76)
-            bpy.ops.mesh.primitive_plane_add(size=1, location=(0.25, sgn * 0.962, 0.92),
+            # circular PDO emblem patch on each front door (complete logo is reserved for the outro)
+            bpy.ops.mesh.primitive_plane_add(size=0.6, location=(0.45, sgn * 0.962, 0.95),
                                              rotation=(math.pi / 2, 0, 0 if sgn < 0 else math.pi))
-            d = bpy.context.object; d.scale = (1.6, 1.6 * 76 / 478, 1); obj_add(d, M["decal"]); add(d)
+            d = bpy.context.object; obj_add(d, M["decal"]); add(d)
     add(box("tail", (-2.78, 0, 1.3), (0.1, 1.9, 0.5), W))
     add(box("grille", (2.72, 0, 1.0), (0.08, 1.6, 0.45), M["dark"]))
     add(box("bumper", (2.75, 0, 0.6), (0.15, 1.95, 0.22), M["steel"]))

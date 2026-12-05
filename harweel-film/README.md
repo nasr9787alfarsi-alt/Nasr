@@ -8,7 +8,7 @@ Rebuild order (paths are working folders):
 
 ```
 python3 pipeline/voices.py VOICES WORK
-python3 pipeline/upscale.py ... ; python3 pipeline/rig.py RIG
+python3 pipeline/upscale.py ... ; PDO_LOGO_SRC=official_logo.jpg python3 pipeline/rig.py RIG
 RIG_OUT=RIG/out python3 pipeline/scene3d.py PLATES <shot>      # per shot
 python3 pipeline/audio.py WORK WORK/mix.wav
 python3 pipeline/comp.py WORK PLATES RIG/out GEO out.mp4
