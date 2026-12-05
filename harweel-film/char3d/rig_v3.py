@@ -1,6 +1,7 @@
 """V3 rig: quad retopology of the deforming meshes, skeleton (body, IK/FK, 3-joint fingers, face), smooth skinning,
 facial shape keys (expressions + visemes) driven from the `Face` control bone, eyelid and eye controls."""
 import math
+import os
 import numpy as np
 import bpy, bmesh
 from mathutils import Vector as V, Matrix
@@ -207,9 +208,17 @@ def limb_masks(arm):
             bb = arm.data.bones[root]
             h = np.array(bb.head_local); u = np.array(bb.tail_local) - h; u /= np.linalg.norm(u)
             if root.startswith("Shoulder"):
-                # arms hang beside the torso in the A-pose: separate them by distance out from the midline
+                # beyond the shoulder plane AND out from the torso side (the A-pose arm hangs close to the ribs)
                 sg = 1.0 if s == "L" else -1.0
-                f = (lambda co, h=h, sg=sg: 0.01 + 0.99 * ss(abs(h[0]) - 0.035, abs(h[0]) + 0.02, sg * co[:, 0]))
+                mode = os.environ.get("ARMMASK", "both")
+                lat = lambda co, h=h, sg=sg: ss(abs(h[0]) - 0.035, abs(h[0]) + 0.02, sg * co[:, 0])
+                pln = lambda co, h=h, u=u: ss(-0.045, 0.07, (co - h) @ u)
+                if mode == "lateral":
+                    f = (lambda co, lat=lat: 0.01 + 0.99 * lat(co))
+                elif mode == "plane":
+                    f = (lambda co, pln=pln: 0.01 + 0.99 * pln(co))
+                else:
+                    f = (lambda co, lat=lat, pln=pln: 0.01 + 0.99 * lat(co) * pln(co))
             else:
                 f = (lambda co, h=h, u=u: 0.01 + 0.99 * ss(-0.045, 0.07, (co - h) @ u))
             for b in chain:

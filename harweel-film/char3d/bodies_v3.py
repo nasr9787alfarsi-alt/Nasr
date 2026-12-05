@@ -619,9 +619,9 @@ def build_body(kind, coll, J, skin, tex_dir, res=0.0034):
     M = mats_for(kind)
     out = {}
     if kind == "Teacher":
-        out["jacket"] = S.sculpt("Teacher_Jacket", lambda P: T_jacket(P, J), (-0.43, -0.22, 0.75), (0.43, 0.2, 1.52), res, coll, [M["suit"]], 2)
+        out["jacket"] = S.sculpt("Teacher_Jacket", lambda P: T_jacket(P, J), (-0.6, -0.22, 0.75), (0.6, 0.22, 1.52), res, coll, [M["suit"]], 2)
         out["shirt"] = S.sculpt("Teacher_Shirt", lambda P: T_shirt(P, J), (-0.13, -0.2, 1.0), (0.13, 0.08, 1.48), res * 0.6, coll, [M["shirt"]], 2)
-        out["cuffs"] = S.sculpt("Teacher_ShirtCuffs", lambda P: T_cuffs(P, J), (-0.52, -0.09, 0.88), (0.52, 0.1, 1.08), res * 0.5, coll, [M["shirt"]], 1)
+        out["cuffs"] = S.sculpt("Teacher_ShirtCuffs", lambda P: T_cuffs(P, J), (-0.56, -0.1, 0.86), (0.56, 0.12, 1.1), res * 0.5, coll, [M["shirt"]], 1)
         by = H.surf_y(lambda Q: T_shirt(Q, J), 0.0, BOW_Z, y0=-0.3, y1=0.1) - 0.0075
         out["bowtie"] = S.sculpt("Teacher_BowTie", lambda P: T_bowtie(P, J, by), (-0.075, by - 0.03, BOW_Z - 0.04), (0.075, by + 0.03, BOW_Z + 0.04), 0.0007, coll, [M["bow"]], 1)
         out["trousers"] = S.sculpt("Teacher_Trousers", lambda P: T_trousers(P, J), (-0.25, -0.17, 0.04), (0.25, 0.17, 1.04), res, coll, [M["trousers"]], 2)
@@ -630,8 +630,8 @@ def build_body(kind, coll, J, skin, tex_dir, res=0.0034):
         btn = lambda P: np.minimum.reduce([S.ellipsoid(P, tuple(p), (0.0085, 0.0032, 0.0085)) for p in bpos])
         out["buttons"] = S.sculpt("Teacher_Buttons", btn, (-0.02, -0.22, 0.9), (0.02, -0.1, 1.06), 0.0006, coll, [M["button"]], 1)
     else:
-        out["coverall"] = S.sculpt("Engineer_Coverall", lambda P: E_coverall(P, J), (-0.5, -0.22, 0.1), (0.5, 0.2, 1.66), res, coll, [M["cov"]], 2)
-        out["strips"] = S.sculpt("Engineer_ReflectiveStrips", lambda P: E_strips(P, J), (-0.5, -0.22, 0.24), (0.5, 0.2, 1.62), res * 0.6, coll, [M["strip"]], 1)
+        out["coverall"] = S.sculpt("Engineer_Coverall", lambda P: E_coverall(P, J), (-0.64, -0.22, 0.1), (0.64, 0.22, 1.66), res, coll, [M["cov"]], 2)
+        out["strips"] = S.sculpt("Engineer_ReflectiveStrips", lambda P: E_strips(P, J), (-0.64, -0.22, 0.24), (0.64, 0.22, 1.62), res * 0.6, coll, [M["strip"]], 1)
         snaps = lambda P: np.minimum.reduce([S.ellipsoid(P, (0, -0.135 - 0.0 * z, z), (0.0062, 0.003, 0.0062)) for z in (1.47, 1.38, 1.29, 1.2, 1.11, 1.02)])
         ob = S.sculpt("Engineer_Snaps", snaps, (-0.02, -0.25, 0.98), (0.02, -0.05, 1.5), 0.0006, coll, [M["snap"]], 1)
         out["snaps"] = ob

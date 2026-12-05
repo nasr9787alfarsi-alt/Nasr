@@ -153,6 +153,16 @@ for who in ("T", "E"):
         shot("E_detail_back", (-0.4, -1.6, 1.25), (0, 0, 1.15), 50, 1000, 1000, turn=180)
         shot("E_detail_radio_gloves", (-0.35, -0.95, 1.2), (-0.12, -0.1, 1.2), 55, 1000, 1000)
         shot("E_detail_glasses", (0.3, -0.7, hz + 0.08), (0, -0.05, hz + 0.03), 85, 1000, 800)
+        # tight decal close-ups for the branding comparison: camera on the decal normal
+        for nm, ob_name, dist in (("E_brand_helmet", "Engineer_HelmetEmblem", 0.32), ("E_brand_chest", "Engineer_ChestEmblem", 0.32),
+                                  ("E_brand_flag", "Engineer_OmanFlag", 0.36)):
+            ob = bpy.data.objects.get(ob_name)
+            me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+            pts = [ob.matrix_world @ v.co for v in me.vertices]
+            ctr = sum(pts, V()) / len(pts)
+            nrm_ = sum(((ob.matrix_world.to_3x3() @ p.normal) for p in me.polygons), V()).normalized()
+            ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
+            shot(nm, ctr + nrm_ * dist, ctr, 85, 900, 900)
 
 # ---- both together + silhouettes
 show("both")

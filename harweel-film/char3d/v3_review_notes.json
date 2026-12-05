@@ -1,0 +1,62 @@
+{
+ "status": "Status: FOR APPROVAL. Characters only. No film shots or animation have been started or rendered for this package. All images were rendered in Blender Cycles from the delivered .blend files, with the same studio lights (key, fill, rim, back) and the same cameras for both characters.",
+ "method": [
+  "Software: Blender 5.3, driven entirely by Python scripts (in harweel-film/char3d/*_v3.py in the repository), rendered with Cycles on CPU. This environment has no interactive viewport, so there was no hand sculpting with brushes.",
+  "Sculpting: heads, beards, hair, hands, garments and accessories are 'procedural sculpts'. Each form is written as a mathematical volume (skull, brow ridge, cheekbones, eye sockets, lids, lips, ears, lapels, pockets, folds and so on, blended smoothly) and turned into a dense mesh with marching cubes. Features are placed by probing the sculpted surface (eyes, brows, glasses, bow tie, buttons, decals). This is real 3D form, not primitives, but it is not the same as a studio artist's hand sculpt. Fine asymmetry, pore-level skin and individually groomed hair strands are not present.",
+  "Retopology: the meshes that deform (heads, hands/gloves, jacket, trousers, shirt, coverall) were automatically retopologised to all-quad meshes with Blender's QuadriFlow, then subdivided once and shrink-wrapped back onto the sculpt. Edge flow is automatic, not hand-laid loops around the eyes and mouth. Rigid accessories (glasses, helmet, radio, shoes, buttons) remain dense triangle meshes.",
+  "Materials: procedural Cycles materials (skin with subsurface scattering, wool suit, cotton shirt, satin bow tie, polished leather, matte coverall twill, retro-reflective tape, ABS helmet, rubber gloves, glass). The only image textures are the supplied PDO emblem and Oman flag.",
+  "Rigging and skinning: one shared 71-bone skeleton. Weights are computed by script (distance to bone, limited to the 3 nearest bones, smoothed across the mesh surface, and masked so arm bones cannot pull the torso), not painted by hand. Facial expressions are shape keys driven from one Face control."
+ ],
+ "distinct": [
+  "Teacher: short, rounded, soft. Narrow sloping shoulders, slight forward stoop, belly under a closed two-button jacket, large bald dome with grey side hair, full grey beard, glasses.",
+  "Engineer: taller (about 1.86 m vs 1.69 m), broad square shoulders, straight back, helmet brim and boots widen the silhouette top and bottom, short black boxed beard, wraparound safety glasses.",
+  "Black silhouette test: the two read as different people from shape alone in front, three-quarter and side views (helmet dome and brim vs bald dome; straight coverall legs and boots vs jacket skirt and tapered trousers; upright vs stooped)."
+ ],
+ "Teacher_design": [
+  "Elderly professor: warm, intelligent, a little humorous. Domed bald head with a grey horseshoe of side hair joining a full layered grey beard and moustache, heavy kind brows, hooded eyes with lower-lid bags, forehead creases, a soft bulbous nose and large ears.",
+  "Rectangular dark-framed glasses sitting on the nose bridge, with nose pads and temples running back to the ears.",
+  "Olive two-button suit as a garment, not body paint: notched lapels, collar, padded shoulders, set-in sleeves with armhole seams and elbow bunching, hip pocket flaps, breast welt, back seam and vent, drag folds from the button. White shirt with collar points and cuffs, red bow tie, tapered trousers with a pressed front crease, black polished shoes with welts and heels.",
+  "Book: hard cover with thickness, a spine and a separate page block. It is attached to the right hand."
+ ],
+ "Engineer_design": [
+  "Field engineer: confident and practical. Square jaw, high cheekbones, straight nose, thick neck, short black boxed beard and moustache, straight dark brows, short black hair under the helmet.",
+  "White safety helmet: shell with reinforcing ribs, front brim and a visible internal suspension band. The PDO emblem is on the front, from the supplied art.",
+  "Blue coverall (matching the supplied uniform photo): shirt collar, front placket with snaps, flap chest pockets, sleeve pen pocket, thigh cargo pocket on the right thigh, cuffs, folds at elbows and knees. White reflective tape over the shoulders, around the upper arms and around the lower legs. PDO emblem on the left chest. Oman flag on the OUTER right upper sleeve.",
+  "Black rubber safety gloves with gauntlet cuffs, black safety boots with thick soles, a red two-way radio clipped at the chest, dark wraparound safety glasses."
+ ],
+ "branding": [
+  "PDO emblem: the decal image is a crop of the emblem file you supplied. It was not redrawn, recoloured, stretched or simplified. It is mapped onto a round patch that follows the curved surface (helmet front and left chest). The supplied file is small (about 130 px across), so I enlarged it with a standard Lanczos resample for the helmet. Very close shots will look slightly soft. A higher-resolution or vector original would fix that.",
+  "Oman flag: the decal image is a crop of the flag image you supplied, unmodified, with its original 1.72:1 proportion. Your image is a photograph of a waving cloth flag, so the patch shows the photo's folds and shading. A flat flag file would give a cleaner embroidered-patch look. Please supply one if you prefer that.",
+  "The full PDO logo (wordmark) is not used on the characters. As agreed, it appears only in the film outro.",
+  "The comparison below sets each supplied image next to the rendered decal."
+ ],
+ "limitations": [],
+ "questions": [
+  "Do you approve the two character designs (faces, proportions, clothing, colours) as the basis for the animation test?",
+  "PDO emblem and Oman flag: are the decal size and position right? Can you supply higher-resolution or flat versions of either file?",
+  "Do you want any changes to the faces (age, beard length or density, glasses) before rigging is finalised?"
+ ],
+ "rig_layout": [
+  "Torso: Root, Hips, Spine, Chest, Neck, Head (FK).",
+  "Arms: Clavicle, Shoulder, Elbow, Wrist per side. FK by default; arm IK (IK.Hand target and Pole.Elbow) can be switched on per arm through the IK_Arm constraint influence.",
+  "Legs: Hip, Knee, Ankle, Toe per side. IK by default (IK.Foot target and Pole.Knee), switchable to FK. Pole angles are calibrated so IK reproduces the rest pose exactly.",
+  "Hands: 3-joint Index, Middle, Ring, Pinky and Thumb per hand (30 finger bones).",
+  "Face: Jaw, Lid_up and Lid_low (L/R), Brow (L/R), Eye (L/R) aimed at Look.Target, and the Face control carrying 10 shape-key properties: smile, frown, wide, round, press, fv, upper_up, brow_inner_up, brow_down, sneer. Each key moves the head, beard, moustache and brows together, so facial hair never separates from the skin."
+ ],
+ "skinning": [
+  "Weights are computed by script, not painted. Each vertex is weighted by inverse distance to the nearest 3 bones, then smoothed across the mesh (20 iterations on garments), so joints blend over a wide area instead of folding at one edge loop.",
+  "Masks: arm bones only influence vertices beyond the shoulder plane AND outside the side of the ribcage; leg bones only influence vertices below the hip plane. This stops the sleeves from dragging the torso when an arm is raised.",
+  "Jaw: a falloff field below the lip line, in front of the ears and above the neck, applied to the head, beard and mouth interior.",
+  "Rigid parts (glasses, helmet, eyes, lids, teeth, tongue, hair, radio, book) follow single bones. Decals copy the weights of the coverall surface under them, so they ride on the fabric."
+ ],
+ "deform_intro": "Each test pose is rendered directly from the delivered rig. Extreme poses are included deliberately to show where deformation holds up and where it does not.",
+ "deform_results": [],
+ "face_results": [],
+ "hand_results": [],
+ "exports": [
+  "Teacher_Final.blend and Engineer_Final.blend are self-contained: all images are packed and there are no linked libraries (checked by script before export).",
+  "GLB and FBX contain the meshes, skeleton, skin weights and facial morph targets. Blender drivers, IK constraints and the eye Damped Track cannot be carried by these formats. Morph targets keep the Face property names, so they can be keyed directly.",
+  "Combined/Both_Characters.blend links both character files by relative path, with editable overrides, so the combined file stays small. It needs the Teacher and Engineer folders beside it."
+ ],
+ "rig_issues": []
+}
