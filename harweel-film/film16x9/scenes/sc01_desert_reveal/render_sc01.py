@@ -41,3 +41,4 @@ for f in range(s, e + 1, step):
     t = time.time()
     bpy.ops.render.render(write_still=True)
     print(f"FRAME {f} {time.time() - t:.1f}s", flush=True)
+    open(outdir + "/progress.log", "a").write(f"{f} {time.time() - t:.1f}\n")

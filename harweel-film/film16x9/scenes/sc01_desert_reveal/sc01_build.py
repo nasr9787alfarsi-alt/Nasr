@@ -71,7 +71,7 @@ sc.camera = c1a
 r = sc.render
 r.engine = "CYCLES"; r.resolution_x, r.resolution_y, r.resolution_percentage = 1920, 1080, 100
 cy = sc.cycles
-cy.device = "CPU"; cy.samples = 24; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.035; cy.adaptive_min_samples = 8
+cy.device = "CPU"; cy.samples = 14; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.05; cy.adaptive_min_samples = 8
 cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"
 cy.max_bounces = 3; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmission_bounces = 2; cy.transparent_max_bounces = 8
 cy.volume_bounces = 0; cy.caustics_reflective = False; cy.caustics_refractive = False
