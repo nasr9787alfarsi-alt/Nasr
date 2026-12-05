@@ -20,7 +20,7 @@ bo = bpy.data.objects.new("Back", bl); sc.collection.objects.link(bo); bo.locati
 cam = studio.camera((0, -5.4, 0.98), (0, 0, 0.96), 50)
 # save first so relative library paths resolve against the combined file's folder
 bpy.ops.wm.save_as_mainfile(filepath=out)
-for kind, x in (("Teacher", -0.5), ("Engineer", 0.5)):
+for kind, x in (("Teacher", -0.7), ("Engineer", 0.7)):
     lib = f"{root}/{kind}/{kind}_Final.blend"
     with bpy.data.libraries.load(lib, link=True, relative=True) as (s, d):
         d.collections = [kind]

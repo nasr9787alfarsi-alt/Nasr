@@ -17,13 +17,19 @@ H2 = ParagraphStyle("h2", parent=ss["Heading2"], fontSize=13, spaceBefore=10, sp
 BODY = ParagraphStyle("b", parent=ss["BodyText"], fontSize=9.5, leading=13)
 SMALL = ParagraphStyle("s", parent=BODY, fontSize=8, leading=10, textColor=colors.HexColor("#555555"))
 W = A4[0] - 30 * mm
+TMP = []
 
 
 def img(path, width=W, max_h=200 * mm):
     if not os.path.exists(path):
         return Paragraph(f"[missing image: {os.path.basename(path)}]", SMALL)
     from PIL import Image as PI
-    w, h = PI.open(path).size
+    im = PI.open(path).convert("RGB")
+    w, h = im.size
+    tmp = os.path.join(DOC, ".tmp_" + os.path.basename(path).rsplit(".", 1)[0] + ".jpg")
+    im.save(tmp, quality=86, optimize=True)
+    TMP.append(tmp)
+    path = tmp
     s = min(width / w, max_h / h)
     return Image(path, w * s, h * s)
 
@@ -90,6 +96,7 @@ s += [table(rows, [45 * mm, 67 * mm, 67 * mm])]
 s += [PageBreak(), P("4. Facial controls: expressions, blink, eye direction", H2)]
 for kind in ("Teacher", "Engineer"):
     s += [img(f"{ROOT}/{kind}/Renders/sheets/{kind[0]}_3_Expressions.png", max_h=110 * mm)]
+s += [img(f"{ROOT}/Engineer/Renders/sheets/E_3b_Eyes_Without_Glasses.png", max_h=60 * mm)]
 s += bullets(NOTES["face_results"])
 s += [PageBreak(), P("5. English lip-sync visemes", H2)]
 for kind in ("Teacher", "Engineer"):
@@ -101,3 +108,6 @@ s += bullets(NOTES["hand_results"])
 s += [PageBreak(), P("7. Files and exports", H2)] + bullets(NOTES["exports"])
 s += [P("8. Open rig issues", H2)] + bullets(NOTES["rig_issues"])
 build("Rig_Test_Report.pdf", s)
+
+for f in set(TMP):
+    os.remove(f)

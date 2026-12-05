@@ -40,6 +40,11 @@ for nm in ("Teacher_Book", "Teacher_BookPages"):
     ob = bpy.data.objects.get(nm)
     if ob is not None and ob.parent is None:      # older builds: attach the book to the right hand
         K.rigid(ob, TA, "Wrist.R")
+if os.environ.get("NOSUN"):          # eye-rig check: hide the Engineer's dark safety glasses
+    for nm in ("Engineer_SunFrame", "Engineer_SunLens"):
+        ob = bpy.data.objects.get(nm)
+        if ob is not None:
+            ob.hide_render = True
 ARM = {"T": TA, "E": EA}
 COL = {"T": TC, "E": EC}
 KIND = {"T": "Teacher", "E": "Engineer"}
@@ -66,7 +71,7 @@ def show(which):
         c.hide_render = not vis
         for o in c.all_objects:
             if o is not None:
-                o.hide_render = not vis
+                o.hide_render = not vis or (bool(os.environ.get("NOSUN")) and o.name in ("Engineer_SunFrame", "Engineer_SunLens"))
 
 
 def shot(name, loc, target, lens, w=1000, h=1400, turn=0.0, who=None):

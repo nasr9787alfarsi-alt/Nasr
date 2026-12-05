@@ -28,6 +28,7 @@
   "PDO emblem: the decal image is a crop of the emblem file you supplied. It was not redrawn, recoloured, stretched or simplified. It is mapped onto a round patch that follows the curved surface (helmet front and left chest). The supplied file is small (about 130 px across), so I enlarged it with a standard Lanczos resample for the helmet. Very close shots will look slightly soft. A higher-resolution or vector original would fix that.",
   "Oman flag: the decal image is a crop of the flag image you supplied, unmodified, with its original 1.72:1 proportion. Your image is a photograph of a waving cloth flag, so the patch shows the photo's folds and shading. A flat flag file would give a cleaner embroidered-patch look. Please supply one if you prefer that.",
   "The full PDO logo (wordmark) is not used on the characters. As agreed, it appears only in the film outro.",
+  "Colour fidelity: with a normal lit material, the bright studio light made the decals about 40% lighter than your files, so green read pastel and red read pink. The decals now show the image at its own colours, with only 15% of the scene lighting added for shading. Measured in the renders, the emblem green and red and the flag colours are within about 10-20 levels (of 255) of the supplied files. Exact matching under every light is not possible in any renderer, so final colour sign-off should be on the film shots.",
   "The comparison below sets each supplied image next to the rendered decal."
  ],
  "limitations": [
@@ -110,7 +111,8 @@
   "Blink: the upper and lower lid shells close fully over the eyeball on both characters.",
   "Eye direction: both eyes track the Look.Target control together. The irises turn, the lids stay on the face, and the glasses do not move.",
   "Expressions combine shape keys with jaw, lid and brow bones. On the Teacher the mouth shapes are easy to read. On the Engineer the short dense beard hides the cheeks and mouth corners, so his smile reads mainly through the lips and lower lids.",
-  "Brows ride with the face shape keys, so raised brows stay attached to the forehead. Asymmetric brow tilt was removed from the presets because it lifted the outer brow off the skin."
+  "Brows ride with the face shape keys, so raised brows stay attached to the forehead. Asymmetric brow tilt was removed from the presets because it lifted the outer brow off the skin.",
+  "Engineer: his dark safety glasses hide the eyes in normal shots. The separate 'eye rig check' sheet hides the glasses to show the blink, wide-open lids and eye direction working. His brows sit in the helmet brim's shadow, so brow motion is hard to see on him while the helmet is on."
  ],
  "hand_results": [
   "Open, point, fist, thumbs-up, OK, grip and wave poses use the 3-joint finger bones, with no hand-specific correctives.",

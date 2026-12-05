@@ -56,6 +56,10 @@ for w in "TE":
     sheet(f"{w}_3_Expressions", f"{n} - expression sheet",
           "Facial shape keys (driven from the Face control) + jaw, eyelid, brow and eye-aim bones. Rendered from the rig, not painted.",
           [(f"{w}_expr_{e}", e.replace("_", " ").capitalize()) for e in ex], 5, 520)
+    if w == "E":
+        sheet("E_3b_Eyes_Without_Glasses", "ENGINEER - eye rig check (safety glasses hidden for this sheet only)",
+              "The dark safety glasses hide the eyes in normal shots. Here they are hidden so the lids, brows and eye aim can be checked.",
+              [(f"E_noglasses_{e}", e.replace("_", " ").capitalize()) for e in ("neutral", "surprise", "concern", "blink", "look_side")], 5, 520)
     vis = ("AA", "EE", "OO", "OH", "MBP", "FV", "L", "CH")
     sheet(f"{w}_4_Visemes", f"{n} - English lip-sync mouth shapes", "Visemes: AA (father), EE (see), OO (food), OH (go), M/B/P, F/V, L, CH/SH/J.",
           [(f"{w}_vis_{v}", v) for v in vis], 4, 560)
