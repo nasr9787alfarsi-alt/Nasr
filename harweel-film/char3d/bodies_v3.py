@@ -177,7 +177,7 @@ def hand_box(J, s, sc, cuff=0.04):
     o, d, v, w = hand_frame(J, s)
     pts = [o - d * cuff] + [p for ps, _ in hand_world_points(J, s, sc).values() for p in ps]
     pts = np.array(pts)
-    return pts.min(0) - 0.05, pts.max(0) + 0.025
+    return pts.min(0) - 0.05, pts.max(0) + 0.05
 
 
 def B_on(fn, xz):

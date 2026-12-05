@@ -27,9 +27,33 @@ def retopo(ob, target_faces, keep_detail=True, subdiv=1):
     for o in bpy.context.selected_objects:
         o.select_set(False)
     bpy.context.view_layer.objects.active = lo; lo.select_set(True)
+    # QuadriFlow refuses non-manifold input (marching cubes can pinch where two forms touch): voxel-remesh first
+    bm = bmesh.new(); bm.from_mesh(lo.data)
+    bad = (sum(1 for e in bm.edges if len(e.link_faces) > 2 or not e.link_faces)          # open borders are fine
+           + sum(1 for v in bm.verts if not v.is_manifold and not v.is_boundary)
+           + sum(1 for e in bm.edges if len(e.link_loops) == 2 and e.link_loops[0].vert == e.link_loops[1].vert))
+    bm.free()
+    if bad:
+        lo.data.remesh_voxel_size = float(os.environ.get("VOXEL", 0.0022))
+        lo.data.use_remesh_fix_poles = True
+        with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo], selected_editable_objects=[lo]):
+            bpy.ops.object.voxel_remesh()
+        print(f"retopo {name}: {bad} non-manifold elements -> voxel remesh, {len(lo.data.polygons)} faces", flush=True)
+    n_in = len(lo.data.polygons)
     with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo], selected_editable_objects=[lo]):
         bpy.ops.object.quadriflow_remesh(target_faces=int(target_faces), use_mesh_symmetry=False, use_preserve_sharp=False,
                                          use_preserve_boundary=True, smooth_normals=False, seed=1)
+    if len(lo.data.polygons) > 3 * target_faces or len(lo.data.polygons) == n_in:
+        # retry once on a clean voxel surface (fixes inconsistent normals / pinched vertices)
+        lo.data.remesh_voxel_size = float(os.environ.get("VOXEL", 0.0022)) * (0.5 if "Head" in name else 1.0)
+        with bpy.context.temp_override(object=lo, active_object=lo, selected_objects=[lo], selected_editable_objects=[lo]):
+            bpy.ops.object.voxel_remesh()
+            n_in = len(lo.data.polygons)
+            print(f"retopo {name}: QuadriFlow retry after voxel remesh ({n_in} faces)", flush=True)
+            bpy.ops.object.quadriflow_remesh(target_faces=int(target_faces), use_mesh_symmetry=False, use_preserve_sharp=False,
+                                             use_preserve_boundary=True, smooth_normals=False, seed=2)
+    if len(lo.data.polygons) > 3 * target_faces or len(lo.data.polygons) == n_in:
+        raise RuntimeError(f"QuadriFlow failed on {name}: {n_in} -> {len(lo.data.polygons)} faces")
     if keep_detail:
         if subdiv:
             m = lo.modifiers.new("sub", "SUBSURF"); m.levels = subdiv; m.render_levels = subdiv
@@ -211,7 +235,16 @@ def limb_masks(arm):
                 # beyond the shoulder plane AND out from the torso side (the A-pose arm hangs close to the ribs)
                 sg = 1.0 if s == "L" else -1.0
                 mode = os.environ.get("ARMMASK", "both")
-                lat = lambda co, h=h, sg=sg: ss(abs(h[0]) - 0.035, abs(h[0]) + 0.02, sg * co[:, 0])
+                # threshold follows the A-pose arm line down (shoulder -> elbow -> wrist), so the hip/jacket skirt
+                # beside the hanging forearm is never arm-weighted
+                jz = [arm.data.bones[b].head_local for b in (f"Wrist.{s}", f"Elbow.{s}", f"Shoulder.{s}")]
+                zs = np.array([p[2] for p in jz]); xs = np.array([abs(p[0]) for p in jz])
+
+                def lat(co, h=h, sg=sg, zs=zs, xs=xs):
+                    line = np.interp(co[:, 2], zs, xs)                 # |x| of the arm axis at this height
+                    thr = np.maximum(abs(h[0]) - 0.035, line - 0.115)
+                    w = 0.035 + (abs(h[0]) + 0.02 - (abs(h[0]) - 0.035) - 0.035) * (thr == abs(h[0]) - 0.035)
+                    return ss(thr, thr + w, sg * co[:, 0])
                 pln = lambda co, h=h, u=u: ss(-0.045, 0.07, (co - h) @ u)
                 if mode == "lateral":
                     f = (lambda co, lat=lat: 0.01 + 0.99 * lat(co))

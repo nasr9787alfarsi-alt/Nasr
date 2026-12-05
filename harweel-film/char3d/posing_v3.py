@@ -124,9 +124,9 @@ EXPR = {
     "smile": merge(P(face={"smile": 0.85}), brows(0.002, 0.002), lids(4, 6)),
     "wide_smile": merge(P(face={"smile": 1.0, "wide": 0.45, "upper_up": 0.35}), jaw(13), brows(0.004, 0.004), lids(6, 10)),
     "surprise": merge(P(face={"round": 0.45, "brow_inner_up": 0.5}), jaw(16), brows(0.0075, 0.0075), lids(-9, -4)),
-    "confusion": merge(P(face={"frown": 0.25, "brow_down": 0.25, "press": 0.2}), jaw(2, 5), brows(0.007, -0.002, 3, -2), lids(2, 2)),
+    "confusion": merge(P(face={"frown": 0.25, "brow_down": 0.25, "press": 0.2}), jaw(2, 5), brows(0.005, -0.0015), lids(2, 2)),
     "concern": merge(P(face={"brow_inner_up": 1.0, "frown": 0.55}), brows(0.001, 0.001), lids(5, 0)),
-    "thinking": merge(P(face={"press": 0.45, "frown": 0.15, "brow_down": 0.2}), jaw(0, -4), brows(0.006, -0.001, 2, 0), lids(10, 4)),
+    "thinking": merge(P(face={"press": 0.45, "frown": 0.15, "brow_down": 0.2}), jaw(0, -4), brows(0.004, -0.001), lids(10, 4)),
     "talking": merge(P(face={"smile": 0.35, "wide": 0.2}), jaw(9), brows(0.003, 0.003)),
 }
 

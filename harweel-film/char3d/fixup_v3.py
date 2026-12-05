@@ -15,6 +15,22 @@ for k in R.FACE_KEYS:
     arm.pose.bones["Face"][k] = 0.0
 bpy.context.view_layer.update()
 
+# 0. eyeballs: the iris shader works in object space around the origin, so each eye's origin must sit at the
+#    eyeball centre (head scaling baked the transform into the mesh and left the origin at the world origin)
+from mathutils import Vector as V
+for ob in bpy.data.objects:
+    if ob.type == "MESH" and ob.name.endswith(("_Eye.L", "_Eye.R")):
+        Mw = ob.matrix_world.copy()
+        cos = [Mw @ v.co for v in ob.data.vertices]
+        c = sum(cos, V()) / len(cos)
+        if (Mw.translation - c).length > 1e-4:
+            inv = Mw.inverted()
+            ob.data.transform(__import__("mathutils").Matrix.Translation(-(inv @ c)))
+            new = Mw.copy(); new.translation = Mw @ (inv @ c)
+            ob.matrix_world = new
+            print("eye origin centred", ob.name, tuple(round(x, 4) for x in c))
+bpy.context.view_layer.update()
+
 # 1. book follows the right hand
 for nm in ("Teacher_Book", "Teacher_BookPages"):
     ob = bpy.data.objects.get(nm)
@@ -30,8 +46,9 @@ for mn, col, alpha in (("T_GlassLens", (0.85, 0.88, 0.92), 0.035), ("E_GlassLens
         b.inputs["Base Color"].default_value = (*col, 1)
         b.inputs["Alpha"].default_value = alpha
         b.inputs["Roughness"].default_value = 0.03
-        b.inputs["Coat Weight"].default_value = 0.0 if mn.startswith("T_") else 1.0
-        b.inputs["Specular IOR Level"].default_value = 0.35 if mn.startswith("T_") else 0.6
+        b.inputs["Coat Weight"].default_value = 0.0 if mn.startswith("T_") else 0.15
+        b.inputs["Specular IOR Level"].default_value = 0.35 if mn.startswith("T_") else 0.3
+        b.inputs["Roughness"].default_value = 0.03 if mn.startswith("T_") else 0.12
 
 # 3. polygon budget for non-deforming / accessory meshes (decimate before skinning data is used)
 for ob in list(bpy.data.objects):

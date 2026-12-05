@@ -29,12 +29,15 @@ def wpos(b, tail=False):
 
 TESTS = [
     ("arm_raise", over(R0, PV.wave_arm("R"), PV.point_fwd("L")), None, ((0, -3.4, 1.2), (0, 0, 1.0), 50)),
-    ("arm_raise_shoulder", over(R0, PV.wave_arm("R"), PV.point_fwd("L")), None, ("Shoulder.R", V((-0.5, -0.9, 0.05)), 60)),
-    ("arms_forward", over(R0, P(rot={f"Shoulder.{s}": {"down": 0, "fwdx": 85} for s in "LR"})), None, ((1.6, -2.6, 1.4), (0, 0, 1.1), 50)),
+    ("arm_raise_shoulder", over(R0, PV.wave_arm("R"), PV.point_fwd("L")), None, ("Shoulder.R", V((-0.75, -1.25, -0.1)), 55)),
+    ("arm_overhead", over(R0, P(rot={"Shoulder.R": {"down": -75, "fwdx": 10}, "Elbow.R": {"bend": 15}})), None,
+     ((-1.0, -2.6, 1.35), (0, 0, 1.2), 50)),
+    ("arms_forward_side_view", over(R0, P(rot={f"Shoulder.{s}": {"down": 0, "fwdx": 85} for s in "LR"})), None,
+     ((3.0, -0.4, 1.3), (0, 0, 1.05), 50)),
     ("elbow_bend_140", over(R0, P(rot={"Shoulder.R": {"down": 10, "fwdx": 20}, "Elbow.R": {"bend": 140, "twist": 40}})), None,
-     ("Elbow.R", V((-0.45, -0.75, 0.0)), 60)),
+     ("Elbow.R", V((-0.75, -1.15, 0.05)), 50)),
     ("wrist_fist", over(R0, PV.hand_up("R"), PV.hand("R", "fist"), P(rot={"Wrist.R": {"flex": 45}})), None,
-     ("Wrist.R", V((-0.35, -0.55, 0.05)), 70)),
+     ("Wrist.R", V((-0.55, -0.95, 0.08)), 55)),
     ("torso_twist_head_turn", over(R0, P(rot={"Spine": {"turn": 18}, "Chest": {"turn": 14}, "Neck": {"turn": 18, "nod": 8}, "Head": {"turn": 15, "tilt": 6}})),
      None, ((0, -3.4, 1.2), (0, 0, 1.0), 50)),
     ("squat_fk_leg", over(R0, P(rot={"Hip.L": {"fwd": 70}, "Knee.L": {"bend": 95}, "Spine": {"nod": 20}})), "fk",
@@ -42,7 +45,10 @@ TESTS = [
     ("crouch_ik_feet_planted", over(R0, P(rot={"Spine": {"nod": 18}}, loc={"Hips": (0, 0, -0.16)})), "ik",
      ((2.4, -2.4, 1.0), (0, 0, 0.75), 50)),
 ]
+ONLY = [t for t in os.environ.get("ONLY", "").split(",") if t]
 for name, p, legs, camspec in TESTS:
+    if ONLY and name not in ONLY:
+        continue
     K.set_pose(arm, {b: list(a.items()) for b, a in p["rot"].items()}, loc=p.get("loc", {}))
     for s in "LR":
         for con in arm.pose.bones[f"Knee.{s}"].constraints:

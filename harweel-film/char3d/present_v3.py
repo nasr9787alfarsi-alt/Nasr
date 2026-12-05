@@ -65,7 +65,8 @@ def show(which):
         vis = which in (k, "both")
         c.hide_render = not vis
         for o in c.all_objects:
-            o.hide_render = not vis
+            if o is not None:
+                o.hide_render = not vis
 
 
 def shot(name, loc, target, lens, w=1000, h=1400, turn=0.0, who=None):
