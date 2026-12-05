@@ -145,7 +145,7 @@ These are uncertain, unclear in the audio, or excluded by the brief.
 
 - The official files from the company template are embedded **byte-identical**: `image9.png` with dark text (MD5 `7a7deb54…`) and `image10.png` with white text (MD5 `f6237498…`). They were checked inside the final .pptx.
 - They are always placed at the native 4481 × 886 aspect ratio, with no recolouring, cropping or effects.
-- **Where the logo appears:**
+- **Where the logo appears** (sizes increased in the latest version):
   - Large on the cold open.
   - Large on the closing slide.
   - On every mission-map slide.

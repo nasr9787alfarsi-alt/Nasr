@@ -111,7 +111,7 @@ function header(s, kick, title, tag, o = {}) {
 const FB_X = (i) => 3.55 + i * 1.08;
 function frameBar(s, station, linkHub) {
   const th = s._th;
-  line(s, 0.45, 7.0, 12.88, 7.0, { color: th.line, width: 0.5 }, 'fb_rule');
+  line(s, 0.45, 7.0, 10.1, 7.0, { color: th.line, width: 0.5 }, 'fb_rule');
   T(s, '◂ THE DISTANCE · MAP', { x: 0.45, y: 7.12, w: 2.4, h: 0.24, fontFace: F.mono, fontSize: 8, charSpacing: 2, color: th.mute, hyperlink: { slide: linkHub, tooltip: 'Back to the mission map' } }, 'fb_map');
   line(s, FB_X(0) - 0.25, 7.27, FB_X(6) + 0.25, 7.27, { color: th.line, width: 0.75 }, 'fb_scale');
   ST.forEach((c, i) => {
@@ -119,9 +119,9 @@ function frameBar(s, station, linkHub) {
     T(s, c.key === 'question' ? '?' : c.key.toUpperCase(), { x: FB_X(i) - 0.5, y: 7.31, w: 1.0, h: 0.15, fontFace: F.mono, fontSize: 6, charSpacing: 1, align: 'center', color: i === station ? th.acc : th.mute, bold: i === station }, 'fb_l' + i);
   });
   jet(s, FB_X(station), 7.13, 0.34, 'right', { fill: { color: th.acc } }, '!!marker');
-  logo(s, 11.45, 7.09, 1.42, th.dark, 'fb_logo');
+  logo(s, 10.31, 6.96, 2.6, th.dark, 'fb_logo');
 }
-function credit(s, text) { T(s, text, { x: M, y: 6.8, w: 12.1, h: 0.16, fontFace: F.mono, fontSize: 6, color: s._th.mute }, 'Credit'); }
+function credit(s, text) { T(s, text, { x: M, y: 6.66, w: 9.45, h: 0.3, valign: 'bottom', fontFace: F.mono, fontSize: 6, color: s._th.mute }, 'Credit'); }
 // stacked counter: values[] in identical boxes; returns step list
 function counter(s, values, o, prefix) {
   values.forEach((v, i) => T(s, String(v), o, prefix + i));
@@ -183,7 +183,7 @@ function missileIcon(s, x, y, solid, color, name) {
   T(s, 'DISTANCE', { x: M - 0.04, y: 2.6, w: 5.6, h: 1.0, fontFace: F.head, fontSize: 64, color: 'FFFFFF', charSpacing: 2 }, 'Title');
   T(s, 'The F-35 and a century of air war', { x: M, y: 3.72, w: 5, h: 0.4, fontFace: F.body, fontSize: 17, color: 'D9FFE8' }, 'Sub');
   T(s, 'AFTER THE AL DAHEEH DOCUMENTARY (ARABIC)', { x: M, y: 4.2, w: 5, h: 0.25, fontFace: F.mono, fontSize: 9, charSpacing: 2, color: th.mute }, 'Src');
-  logo(s, M, 5.75, 4.4, true, 'Logo');
+  logo(s, M, 5.6, 5.2, true, 'Logo');
   steps(s, [
     { trig: 'auto', fx: 'spinLoop', names: ['Sweep'], dur: 3600 },
     { trig: 'with', fx: 'fade', names: ['Status0'], dur: 300 },
@@ -236,7 +236,7 @@ function hub(k) {
   T(s, [{ text: c.num + '  ', options: { color: th.acc } }, { text: c.name.replace('THE ', 'The ').replace('SMILE', 'Smile').replace('DUEL', 'Duel').replace('BOMBER', 'Bomber').replace('RADAR', 'Radar').replace('GHOST', 'Ghost').replace('GAMER', 'Gamer').replace('QUESTION', 'Question') }],
     { x: M, y: 5.6, w: 8, h: 0.6, fontFace: F.head, fontSize: 28, color: 'FFFFFF' }, 'NextName');
   T(s, 'Click a card to jump to a chapter  ·  click anywhere else to continue', { x: M, y: 6.3, w: 7, h: 0.2, fontFace: F.mono, fontSize: 7.5, color: th.mute }, 'Hint');
-  logo(s, 10.95, 6.62, 1.85, true, 'fb_logo');
+  logo(s, 9.98, 6.5, 2.9, true, 'fb_logo');
   anim(s, { trig: 'auto', fx: 'fadeUp', names: ['NextK', 'NextName'], dur: 500, delay: 300 });
   return s;
 }
@@ -937,7 +937,7 @@ hub(6);
   T(s, 'Its fastest progress came in killing.', { x: 0.5, y: 2.2, w: W - 1, h: 0.6, fontFace: F.head, fontSize: 30, color: '9A9A9A', align: 'center' }, 'L2');
   T(s, '“From the moment the pistol was invented, the brave and the coward became equal.”', { x: 1.2, y: 3.2, w: W - 2.4, h: 0.8, fontFace: F.head, fontSize: 19, italic: true, color: 'D8D8D8', align: 'center' }, 'L3');
   T(s, 'THE SAYING THAT CLOSES THE DOCUMENTARY', { x: 0, y: 4.0, w: W, h: 0.22, fontFace: F.mono, fontSize: 8, charSpacing: 3, color: '7A7A7A', align: 'center' }, 'L3s');
-  logo(s, (W - 5.6) / 2, 4.75, 5.6, true, 'Logo');
+  logo(s, (W - 6.6) / 2, 4.55, 6.6, true, 'Logo');
   T(s, 'THANK YOU', { x: 0, y: 6.05, w: W, h: 0.3, fontFace: F.mono, fontSize: 12, charSpacing: 8, color: 'FFFFFF', align: 'center' }, 'Thanks');
   T(s, 'Source: Al Daheeh, Arabic documentary on the F-35 (the video provided). 3D model: “F-35B Lightning II” by shangus930, CC BY-SA. Archive photos: see slide credits; via Wikimedia Commons.', { x: 0.6, y: 6.95, w: W - 1.2, h: 0.3, fontFace: F.mono, fontSize: 6.5, color: '6A6A6A', align: 'center' }, 'Credits');
   steps(s, [
