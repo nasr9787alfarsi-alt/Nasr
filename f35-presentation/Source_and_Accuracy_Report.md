@@ -145,11 +145,10 @@ These are uncertain, unclear in the audio, or excluded by the brief.
 
 - The official files from the company template are embedded **byte-identical**: `image9.png` with dark text (MD5 `7a7deb54…`) and `image10.png` with white text (MD5 `f6237498…`). They were checked inside the final .pptx.
 - They are always placed at the native 4481 × 886 aspect ratio, with no recolouring, cropping or effects.
-- **Where the logo appears** (sizes increased in the latest version):
-  - Large on the cold open.
-  - Large on the closing slide.
-  - On every mission-map slide.
-  - In the frame bar on every chapter slide: dark-text version on the paper slides, white-text version on dark slides.
+- **Where the logo appears:**
+  - Large on the cold open (5.2 in wide) and the closing slide (6.6 in wide). Both are unchanged in the latest version.
+  - On every slide in between (mission map and chapter slides) it sits at the top right, 3.6 in wide. That is about 2.5× the original 1.42 in, at the same position on every slide. The dark-text version is used on the paper slides and the white-text version on dark slides.
+  - To make room, the "DISTANCE" chapter tag moved from the top right to the bottom bar, and the titles were narrowed slightly so they never run under the logo.
 
 ## 10. What was tested, and what was not
 

@@ -100,18 +100,20 @@ function jet(s, cx, cy, len, dir, o, name) {
 function header(s, kick, title, tag, o = {}) {
   const th = s._th;
   T(s, kick, { x: M, y: 0.42, w: 7, h: 0.25, fontFace: F.mono, fontSize: 10.5, charSpacing: 3, color: th.acc, bold: true }, 'Kicker');
-  T(s, title, Object.assign({ x: M, y: 0.72, w: 9.4, h: 0.85, fontFace: F.head, fontSize: 38, color: th.ink }, o), 'Title');
+  T(s, title, Object.assign({ x: M, y: 0.72, w: 8.3, h: 0.85, fontFace: F.head, fontSize: 38, color: th.ink }, o), 'Title');
   if (tag) {
     T(s, [{ text: 'DISTANCE  ', options: { color: th.mute } }, { text: tag, options: { color: th.acc, bold: true } }],
-      { x: 8.9, y: 0.42, w: 3.83, h: 0.25, fontFace: F.mono, fontSize: 10.5, charSpacing: 3, align: 'right' }, 'DistTag');
-    line(s, 10.6, 0.74, 12.73, 0.74, { color: th.acc, width: 1.25 }, 'DistTagRule');
+      { x: 10.25, y: 7.1, w: 2.63, h: 0.22, fontFace: F.mono, fontSize: 9, charSpacing: 2, align: 'right' }, 'DistTag');
+    line(s, 11.7, 7.37, 12.88, 7.37, { color: th.acc, width: 1 }, 'DistTagRule');
   }
 }
 // persistent frame bar: map link, distance scale with jet marker, logo
+// main-slide logo: large, top right, same place on every slide between the opening and the closing
+const LOGO_TOP = { w: 3.6, x: W - 0.6 - 3.6, y: 0.3 };
 const FB_X = (i) => 3.55 + i * 1.08;
 function frameBar(s, station, linkHub) {
   const th = s._th;
-  line(s, 0.45, 7.0, 10.1, 7.0, { color: th.line, width: 0.5 }, 'fb_rule');
+  line(s, 0.45, 7.0, 12.88, 7.0, { color: th.line, width: 0.5 }, 'fb_rule');
   T(s, '◂ THE DISTANCE · MAP', { x: 0.45, y: 7.12, w: 2.4, h: 0.24, fontFace: F.mono, fontSize: 8, charSpacing: 2, color: th.mute, hyperlink: { slide: linkHub, tooltip: 'Back to the mission map' } }, 'fb_map');
   line(s, FB_X(0) - 0.25, 7.27, FB_X(6) + 0.25, 7.27, { color: th.line, width: 0.75 }, 'fb_scale');
   ST.forEach((c, i) => {
@@ -119,9 +121,9 @@ function frameBar(s, station, linkHub) {
     T(s, c.key === 'question' ? '?' : c.key.toUpperCase(), { x: FB_X(i) - 0.5, y: 7.31, w: 1.0, h: 0.15, fontFace: F.mono, fontSize: 6, charSpacing: 1, align: 'center', color: i === station ? th.acc : th.mute, bold: i === station }, 'fb_l' + i);
   });
   jet(s, FB_X(station), 7.13, 0.34, 'right', { fill: { color: th.acc } }, '!!marker');
-  logo(s, 10.31, 6.96, 2.6, th.dark, 'fb_logo');
+  logo(s, LOGO_TOP.x, LOGO_TOP.y, LOGO_TOP.w, th.dark, 'fb_logo');
 }
-function credit(s, text) { T(s, text, { x: M, y: 6.66, w: 9.45, h: 0.3, valign: 'bottom', fontFace: F.mono, fontSize: 6, color: s._th.mute }, 'Credit'); }
+function credit(s, text) { T(s, text, { x: M, y: 6.66, w: 12.1, h: 0.3, valign: 'bottom', fontFace: F.mono, fontSize: 6, color: s._th.mute }, 'Credit'); }
 // stacked counter: values[] in identical boxes; returns step list
 function counter(s, values, o, prefix) {
   values.forEach((v, i) => T(s, String(v), o, prefix + i));
@@ -236,7 +238,7 @@ function hub(k) {
   T(s, [{ text: c.num + '  ', options: { color: th.acc } }, { text: c.name.replace('THE ', 'The ').replace('SMILE', 'Smile').replace('DUEL', 'Duel').replace('BOMBER', 'Bomber').replace('RADAR', 'Radar').replace('GHOST', 'Ghost').replace('GAMER', 'Gamer').replace('QUESTION', 'Question') }],
     { x: M, y: 5.6, w: 8, h: 0.6, fontFace: F.head, fontSize: 28, color: 'FFFFFF' }, 'NextName');
   T(s, 'Click a card to jump to a chapter  ·  click anywhere else to continue', { x: M, y: 6.3, w: 7, h: 0.2, fontFace: F.mono, fontSize: 7.5, color: th.mute }, 'Hint');
-  logo(s, 9.98, 6.5, 2.9, true, 'fb_logo');
+  logo(s, LOGO_TOP.x, LOGO_TOP.y, LOGO_TOP.w, true, 'fb_logo');
   anim(s, { trig: 'auto', fx: 'fadeUp', names: ['NextK', 'NextName'], dur: 500, delay: 300 });
   return s;
 }
@@ -750,9 +752,9 @@ hub(5);
   const px = 2.05, py = 1.35, pw = 3.5, ph = pw / PLAN.aspect;
   const P = (u, v) => [px + u * pw, py + v * ph];
   T(s, 'CHAPTER 5 · THE GAMER', { x: M, y: 0.42, w: 5, h: 0.25, fontFace: F.mono, fontSize: 10.5, charSpacing: 3, color: th.acc, bold: true }, 'Kicker');
-  T(s, [{ text: 'DISTANCE  ', options: { color: th.mute } }, { text: 'A SCREEN', options: { color: th.acc, bold: true } }], { x: 8.9, y: 0.42, w: 3.83, h: 0.25, fontFace: F.mono, fontSize: 10.5, charSpacing: 3, align: 'right' }, 'DistTag');
-  line(s, 10.6, 0.74, 12.73, 0.74, { color: th.acc, width: 1.25 }, 'DistTagRule');
-  T(s, 'Why he smiled: the helmet', { x: 6.45, y: 0.95, w: 6.4, h: 0.6, fontFace: F.head, fontSize: 30, color: th.ink }, 'Title');
+  T(s, [{ text: 'DISTANCE  ', options: { color: th.mute } }, { text: 'A SCREEN', options: { color: th.acc, bold: true } }], { x: 10.25, y: 7.1, w: 2.63, h: 0.22, fontFace: F.mono, fontSize: 9, charSpacing: 2, align: 'right' }, 'DistTag');
+  line(s, 11.7, 7.37, 12.88, 7.37, { color: th.acc, width: 1 }, 'DistTagRule');
+  T(s, 'Why he smiled: the helmet', { x: 6.45, y: 1.08, w: 6.4, h: 0.6, fontFace: F.head, fontSize: 30, color: th.ink }, 'Title');
   // 1 radar
   const [nx, ny] = P(0.5, 0.02);
   shp(s, pres.ShapeType.pie, { x: nx - 0.75, y: ny - 0.75, w: 1.5, h: 1.5, angleRange: [235, 305], fill: { color: th.hud, transparency: 78 }, line: { color: th.hud, width: 0.75 } }, 'Radar');
@@ -903,8 +905,8 @@ hub(6);
   const s = opener('distance', 6, null);
   const th = TH.black; s._th = th;
   // white dot of the cover image sits at the exact centre (6.667, 3.75)
-  T(s, 'USED OVER YEMEN  ·  SYRIA  ·  IRAN  ·  GAZA', { x: 0, y: 0.95, w: W, h: 0.3, fontFace: F.mono, fontSize: 11, charSpacing: 4, color: th.mute, align: 'center' }, 'Used');
-  T(s, 'the most advanced jets, over an area with no air defence', { x: 0, y: 1.32, w: W, h: 0.3, fontFace: F.head, fontSize: 15, italic: true, color: th.mute, align: 'center' }, 'NoAD');
+  T(s, 'USED OVER YEMEN  ·  SYRIA  ·  IRAN  ·  GAZA', { x: 0, y: 1.2, w: W, h: 0.3, fontFace: F.mono, fontSize: 11, charSpacing: 4, color: th.mute, align: 'center' }, 'Used');
+  T(s, 'the most advanced jets, over an area with no air defence', { x: 0, y: 1.55, w: W, h: 0.3, fontFace: F.head, fontSize: 15, italic: true, color: th.mute, align: 'center' }, 'NoAD');
   T(s, 'An evolution of distance: between the one who kills and the one who is killed.', { x: 1.0, y: 2.35, w: W - 2.0, h: 0.5, fontFace: F.head, fontSize: 22, color: th.ink, align: 'center' }, 'Evo');
   line(s, 0.9, 3.75, 6.55, 3.75, { color: '5A5A5A', width: 0.75 }, 'LineL');
   line(s, 6.78, 3.75, 12.43, 3.75, { color: '5A5A5A', width: 0.75 }, 'LineR');
