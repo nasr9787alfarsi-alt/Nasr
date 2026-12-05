@@ -741,27 +741,12 @@ def render_shot(shot, t):
         text(d, (W / 2, 400), "TO SALALAH", F(84, "ExtraBold", True), fill=(*GOLD, 255), anchor="mm")
         over(c, glow(L, 20, 0.6), a)
     elif vis == "logo":
+        # Official logo: exact supplied image, uniform 2x scale only, static; whole-image fade in/out only.
         c = Image.new("RGBA", (W, H), (255, 255, 255, 255))
-        emb = chars.img("pdo_emblem.png"); wm = chars.img("pdo_wordmark.png")
-        s = 0.9 + 0.1 * eout(lt / 1.2)
-        ew = int(330 * s); e2 = emb.resize((ew, int(emb.height * ew / emb.width)), Image.LANCZOS)
-        a = ease(lt / 0.8)
-        L = layer(); L.alpha_composite(e2, ((W - e2.width) // 2, 760 - e2.height // 2))
-        over(c, L, a)
-        ww = 760; w2 = wm.resize((ww, int(wm.height * ww / wm.width)), Image.LANCZOS)
-        L = layer(); L.alpha_composite(w2, ((W - ww) // 2, 1000))
-        # wipe reveal
-        k = eout((lt - 0.7) / 1.0)
-        if k > 0:
-            m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rectangle((0, 0, int(W * k), H), fill=255)
-            L.putalpha(ImageChops.multiply(L.getchannel("A"), m))
-            c.alpha_composite(L)
-        L = layer(); d = ImageDraw.Draw(L)
-        d.line((W / 2 - 60, 1150, W / 2 + 60, 1150), fill=(*RED, 255), width=5)
-        d.text((W / 2, 1210), "HARWEEL FIELD  ·  SOUTHERN OMAN", font=F(30, "SemiBold"), fill=(70, 78, 90, 255),
-               anchor="mm")
-        over(c, L, ease((lt - 1.6) / 0.6))
-        show_cap = False
+        lg = chars.img("pdo_logo.png")
+        lg = lg.resize((lg.width * 2, lg.height * 2), Image.LANCZOS)
+        L = layer(); L.alpha_composite(lg, ((W - lg.width) // 2, (H - lg.height) // 2))
+        over(c, L, ease((lt - 0.2) / 0.9))
         fo = ease((lt - (D - 1.0)) / 1.0)
         if fo > 0:
             over(c, Image.new("RGBA", (W, H), (0, 0, 0, 255)), fo)

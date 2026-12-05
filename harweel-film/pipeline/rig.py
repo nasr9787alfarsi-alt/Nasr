@@ -101,9 +101,11 @@ e = Image.fromarray((np.dstack([rgb2, al]) * 255).clip(0, 255).astype(np.uint8),
 e = e.filter(ImageFilter.SMOOTH_MORE) if False else e
 W, H = e.size
 
-# PDO badge on the chest pocket (viewer-right pocket), sized like a real patch
-bd = badge.resize((150, 150), Image.LANCZOS)
-e.alpha_composite(bd, (int(W * 0.545), int(H * 0.282)))
+# Official PDO logo, complete and unmodified (only proportional scaling), on its own white ground
+logo = Image.open(f"{O}/pdo_logo.png").convert("RGBA")
+lw = int(W * 0.40)
+lg = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
+e.alpha_composite(lg, (int(W * 0.285), int(H * 0.262)))
 # Oman flag patch on the left upper sleeve (as in the reference photo)
 fl = Image.new("RGBA", (78, 52), (0, 0, 0, 0)); d = ImageDraw.Draw(fl)
 d.rectangle((0, 0, 77, 17), fill=(255, 255, 255, 255)); d.rectangle((0, 17, 77, 34), fill=(219, 22, 31, 255))

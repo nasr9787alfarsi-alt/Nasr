@@ -39,13 +39,19 @@ Map positions are approximate. The source video also marked its maps "approximat
 | | Teacher | Engineer |
 |---|---|---|
 | Source | Your Drive sheet `شخصيات/استاذ` (front and side poses, 18 expression heads) | Your Drive sheet `شخصيات/مهندس` (main pose and mouth chart) |
-| Changes | None to the design; upscaled ×4 for sharpness | Coverall recoloured from orange to **PDO blue**. **Official PDO emblem** on a white chest patch. Oman flag on the sleeve (as in your reference photo). |
+| Changes | None to the design; upscaled ×4 for sharpness | Coverall recoloured from orange to **PDO blue**. The **complete official PDO logo** (unmodified) on a white chest patch. Oman flag on the sleeve (as in your reference photo). |
 | Role | Storyteller: asks the questions, sets up the mystery | Expert: explains, demonstrates, drives the company pickup |
 | Voice | Warm British male, slightly lowered pitch (Piper `en_GB-alan`) | Calm, confident American male (Piper `en_US-ryan-high`) |
 | Lip-sync | Swaps between 5 mouth-shape heads, driven by the voice's loudness, plus blinks | Swaps 11 mouth shapes from the sheet's chart, driven by the voice's loudness |
 
-No female characters appear. All dialogue and on-screen text is in English; the film contains no Arabic.
-Logo: the official emblem and the English wordmark "Petroleum Development Oman" are cropped from your logo file without redrawing. The Arabic wordmark and the "For Oman" mark are left out because the film must contain no Arabic.
+No female characters appear. All dialogue, captions and graphics are in English. The only Arabic in the film is inside the official logo, which is kept exactly as supplied.
+
+**Logo rule (non-negotiable):** wherever the logo appears (outro, chest patch, pickup door), it is the **exact supplied logo image**. That means:
+- Arabic and English names, the emblem and the "For Oman" mark are all present.
+- It is not redrawn, AI-upscaled, recoloured, separated or distorted.
+- The only changes are trimming the blank white margin and uniform proportional scaling.
+
+In the outro the logo is static on white, with a simple fade of the whole image and nothing overlaid. The file you supplied is small (551×180), so a high-resolution official logo file would give a sharper outro.
 
 ---
 
@@ -64,7 +70,7 @@ Logo: the official emblem and the English wordmark "Petroleum Development Oman" 
 ### SCENE 02 — MEET THE TEACHER AND THE ENGINEER (0:18–0:42)
 *Eye level on a flat desert pad, with the Harweel facility in the distance. The Teacher steps in, smiling at camera. Chip: "HARWEEL FIELD · DISCOVERED 1997". A large gold **1997** lands with an impact.*
 **T:** Welcome to Harweel. In 1997, Petroleum Development Oman found oil here, hidden in a very unusual way.
-*Engine sound. The white company pickup (PDO door badge, roof beacon, whip flag) pulls in and stops. The Teacher turns towards it, pointing. The Engineer in a blue PDO coverall steps out and walks up.*
+*Engine sound. The white company pickup (official PDO logo on the doors, roof beacon, whip flag) pulls in and stops. The Teacher turns towards it, pointing. The Engineer in a blue PDO coverall steps out and walks up.*
 **E:** Unusual is the right word. Finding it was one thing. Getting it out was another story.
 **T:** So how did the oil get trapped? And how did engineers reach it?
 **E:** *(thumbs up)* Let me show you.
@@ -119,7 +125,7 @@ Logo: the official emblem and the English wordmark "Petroleum Development Oman" 
 *Golden-hour aerial of the facility, flare burning. Teacher and Engineer stand together in the foreground, looking out.*
 **T:** This is Harweel. Oil once trapped in salt...
 **E:** ...and today, the start of gas that reaches Salalah. Thanks to the engineers, and the people, behind it.
-*The characters fade as the camera rises and pulls back into a wide aerial. Title: FROM SALT · TO SALALAH. Cut to white: the PDO emblem scales in, the wordmark wipes on, then "HARWEEL FIELD · SOUTHERN OMAN". Fade out.*
+*The characters fade as the camera rises and pulls back into a wide aerial. Title: FROM SALT · TO SALALAH. Cut to white: the official PDO logo, exactly as supplied and static, fades in, holds, and the film fades out.*
 
 ---
 
@@ -160,7 +166,7 @@ This is a **fully rendered pre-visualisation (animatic-plus)**, not the final Pi
 | Professional lip-sync | Driven by voice loudness, using your mouth charts | Phoneme-accurate lip-sync (e.g. Rhubarb or an animator pass) |
 | Human-quality voices | Neural text-to-speech, two consistent male voices | Record two professional voice actors with this script (timing is already locked) |
 | High-detail 3D environments | Clean stylised Cycles sets at 720×1280, upscaled to 1080×1920 | Higher-detail models, GPU rendering at native 1080×1920 or 4K |
-| Company pickup | Generic white double-cab with PDO door badge, beacon and whip flag | **The Chevrolet photo was not among the attachments.** Send it and the truck can be matched. |
-| Brand approval | Official emblem and English wordmark, cropped from your file | PDO brand team sign-off |
+| Company pickup | Generic white double-cab with the official PDO logo on the doors, beacon and whip flag | **The Chevrolet photo was not among the attachments.** Send it and the truck can be matched. |
+| Brand approval | Exact supplied logo, unmodified | PDO brand team sign-off; a high-resolution logo file |
 
 All facts, the structure, the shot list, the timing and the language are final and can be reused unchanged by the studio.
