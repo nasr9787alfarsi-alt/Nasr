@@ -1,286 +1,294 @@
-# HARWEEL: The Oil Beneath the Salt
-## Stage 1: Pre-production
-**Format:** 16:9 · 1920×1080 · 24 fps · H.264 MP4 · stereo · **Estimated duration:** about 4 min 15 s · **Language:** English
+# HARWEEL: OIL TRAPPED BETWEEN LAYERS
+### A cinematic 3D animated film for PDO
+## First Delivery: pre-production (rev. 2, following the Master Director's Blueprint)
+
+**Format:** fully 3D-animated, landscape 16:9 · 1920×1080 · 24 fps · H.264 MP4 · stereo · AgX colour management · target length **2:20**
+
+This revision replaces rev. 1. The whole film takes place in one Blender-built animated world: characters, desert, plant, geology, pipeline and map. There is no live action, stock footage, photos or slides.
 
 ---
 
-## 1. Source analysis (original Arabic video, 116 s)
+## 1. Source analysis
 
-The source is a motion-graphics explainer: Arabic titles, English subtitles, maps, simple diagrams, and four aerial photos of the Rabab Harweel Integrated Project. It ends with the PDO logo. I checked every fact below frame by frame against the on-screen Arabic and English text.
+The source is a 116 s Arabic motion-graphics video with English subtitles, ending on the PDO logo. I checked every fact frame by frame against the on-screen Arabic and English text.
 
-**Central message:** Harweel's oil was trapped in an unusually difficult place. Injecting the field's own problem gas back into the reservoir turned it into a success, and today Harweel also feeds gas to Salalah.
+| # | Fact, as the source states it | Time | Used in |
+|---|---|---|---|
+| F1 | **1997**: PDO discovered oil under the sands of southern Oman, hidden in an unusual way | 0:03 | Sc 02 |
+| F2 | Oil trapped in rocks **between salt layers**, **3–5 km** deep | 0:09 | Sc 03 |
+| F3 | Source rocks about **540 million years** old; among the oldest commercial oil in the world | 0:15 | Sc 03 |
+| F4 | Zalzala, Sakhiya and Dafiq were found around it and form the **Harweel cluster** | 0:21 | optional map label (Sc 06) |
+| F5 | **2004**: first oil from **Zalzala** | 0:30 | Sc 02 |
+| F6 | The rocks are **very tight**; oil does not move easily | 0:33 | Sc 04 |
+| F7 | Pressure reaches **14,000 psi** in **most** reservoirs | 0:36 | Sc 04 |
+| F8 | The produced gas is **sour**: it contains **hydrogen sulphide (H₂S)** | 0:42 | Sc 04 |
+| F9 | Without a solution, only about **a tenth** of the oil would be recovered | 0:48 | Sc 04 |
+| F10 | The idea: **inject the sour gas back** into the reservoirs, **with gas from the nearby Rabab field**. The gas **dissolves in the oil and helps it move to the production wells** | 0:51–1:00 | Sc 05 |
+| F11 | **First tested in Zalzala** | 1:03 | Sc 06 |
+| F12 | Recovery **expected** to rise from **a tenth to more than 30%** (Oil & Gas Journal estimate, 2007) | 1:06 | Sc 06 |
+| F13 | **2014**: full injection at Zalzala; **full capacity a year later** | 1:12 | Sc 06 |
+| F14 | **2019**: Rabab Harweel Integrated Project starts production, the **largest project in the company's history at the time** | 1:18 | Sc 07 |
+| F15 | **Sweet gas** to the **Salalah gas line**; **condensate** to the main oil line **via Marmul** | 1:24 | Sc 08 |
+| F16 | **By 2024**: Zalzala injection alone produced about **54 million extra barrels** | 1:30 | Sc 09 |
+| F17 | **2024**: a new **176 km** gas line beside the old one, **Harweel to Raysut** (Saih project, opened **August 2024**) | 1:36 | Sc 08 |
+| F18 | Closing: "This is Harweel: oil once trapped in salt, and today the start of gas that reaches Salalah." | 1:45 | optional, Sc 09 |
 
-| # | Verified fact | Source time |
+**How the source draws the solution (1:00–1:15).** This drives Asset B.
+- **Production well on the left**, drawn as a solid dark line.
+- **Injection well on the right**, drawn dotted yellow and labelled "sour gas + Rabab gas".
+- Both wells are drawn as vertical lines that reach into one reservoir band (المكمن). Oil is shown as dark dots.
+- The injected-gas zone grows **from the injection well towards the production well** ("the gas dissolves in the oil").
+- The oil dots are carried ahead of it and **gather at the production well** ("the oil reaches the well").
+- The reservoir is a band of **rock with oil in it**, not an open underground lake.
+
+**Points where the blueprint and the source differ, or need a decision:**
+1. **Pressure, "some" vs "most" reservoirs.** The blueprint says *some* reservoirs; the source says **most** reservoirs (في أغلب المكامن). The script follows the source.
+2. **Rock tightness.** The blueprint's challenge list omits it, but the source names it as challenge 1. The script includes it in one short line, because it is the reason the gas solution is needed.
+3. **Zalzala first oil, 2004.** The blueprint lists it as a fact but places no scene for it. It is added to the Scene 02 timeline.
+4. **Mountains.** The blueprint asks for mountains in the distance, but the source photos of the plant show a **flat gravel plain to a hazy horizon**. Scene 01 keeps the plain true to the photos and adds only faint, low ridges far away in the haze, as the director's mood. Please confirm, or ask me to remove them.
+5. **Concept images (the five supplied).** They are used only for mood, palette and composition, and contain errors that **will not be copied**:
+   - wrong dates ("Discovery 1950s", "First oil 1967", "Gas injection 1990s");
+   - wrong map positions (Harweel and Zalzala placed near Muscat);
+   - **injection and production wells swapped** (the source has the injector on the right);
+   - oil shown as an open cavern or lake;
+   - an invented pump-jack;
+   - mangled AI-drawn PDO logos and text.
+6. **Narrator.** The blueprint adds a narrator alongside the two characters. That makes three voices: Narrator, Teacher and Engineer.
+
+**Not stated in the source, and so shown only as clearly conceptual visuals:**
+- real well positions, spacing, trajectories and completions;
+- real layer thicknesses, rock types and geometry. The source only says rock, between salt layers, at 3–5 km;
+- the gas-processing sequence;
+- exact pipeline routes. The source's own maps are schematic.
+
+The cutaway carries a small tag, **"Illustrative – not to scale"**, and the map carries **"Approximate"**.
+
+---
+
+## 2. References still missing (please send)
+
+| Needed for | Missing | Until it arrives |
 |---|---|---|
-| F1 | 1997: PDO found oil under the sands of southern Oman, hidden in an unusual way | 0:03 |
-| F2 | The oil is trapped in rocks **between salt layers**, **3–5 km** deep | 0:09 |
-| F3 | Source rocks formed about **540 million years ago**, among the **oldest commercial oil in the world** | 0:15 |
-| F4 | Similar fields found around it: **Zalzala, Sakhiya, Dafiq**, known together as the **Harweel cluster** | 0:21 |
-| F5 | **2004**: first oil from the **Zalzala** field | 0:30 |
-| F6 | Problem 1: the rocks are **very tight**; the oil does not move through them easily | 0:33 |
-| F7 | Problem 2: pressure in **most reservoirs** is high, reaching **14,000 psi** | 0:36 |
-| F8 | Problem 3: the gas produced with the oil is **sour**, containing **hydrogen sulphide (H₂S)** | 0:42 |
-| F9 | Without a solution, only about **a tenth** of the oil would be recovered | 0:48 |
-| F10 | Solution: **inject the sour gas back** into the reservoirs, **with gas from the nearby Rabab field**. The gas **dissolves in the oil** and helps it **move to the production wells** | 0:51–0:60 |
-| F11 | Injection was **first tested in the Zalzala field** | 0:63 |
-| F12 | Recovery was **expected** to rise from **a tenth to more than 30%** (Oil & Gas Journal estimate, 2007) | 0:66 |
-| F13 | **2014**: full injection started at Zalzala; **full capacity a year later** | 0:72 |
-| F14 | **2019**: the **Rabab Harweel Integrated Project** started production, the **largest project in the company's history at the time** | 0:78 |
-| F15 | **Sweet gas** flows into the **Salalah gas line**; **condensate** goes to the main oil line **via Marmul** | 0:84 |
-| F16 | **By 2024**, injection at **Zalzala alone** produced about **54 million extra barrels** | 0:90 (the counter animates, "16" is a mid-roll frame; it settles on 54) |
-| F17 | **2024**: a new **176 km** gas line beside the old one, **Harweel to Raysut** (Saih project, opened **August 2024**) | 0:96 |
-| F18 | Closing: "This is Harweel: oil once trapped in salt, and today the start of gas that reaches Salalah." | 1:45 |
-
-**How the source diagram shows the solution** (0:51–1:15), which the film's visualisation will follow:
-- **Right well:** injection well (بئر حقن), carrying sour gas, then "+ Rabab gas".
-- **Left well:** production well (بئر إنتاج).
-- The injected gas spreads through the reservoir (المكمن) from the injector towards the producer. The label "the gas dissolves in the oil" appears.
-- Oil droplets ahead of the gas front are pushed towards the producer; the label "oil reaches the well" appears.
-
-**Things the source does NOT state, which the film will not invent:**
-- How the fields are laid out geographically: the source shows the cluster as a 2×2 name grid, not a map.
-- Well depths, well counts, how far apart the wells are.
-- Reservoir rock type and porosity numbers.
-- How the gas is processed, compressor details, H₂S concentrations.
-- Any safety incidents, costs, or production rates other than F12 and F16.
-
-**Unclear items, flagged rather than guessed:**
-1. Spelling of سخية. I use "Sakhiya", as in the source's English subtitle.
-2. The 30% figure is an **expected** recovery from a 2007 estimate, not a measured result. The film will say "expected".
-3. The source marks its map positions and pipeline routes as approximate. Our maps will be labelled the same way.
+| **Sc 06 / 08 map** | A reliable map showing Harweel, Zalzala, Rabab, Marmul, Salalah, Raysut and the gas lines. The source map is schematic, and the concept-image maps are wrong. | Coastline and terrain from public-domain geographic data (Natural Earth / SRTM). Sites and routes shown as **"approximate"** markers and schematic links until you send a route map. |
+| **Company vehicle** (if wanted) | Front, side, rear and roof photos of the 2024 Land Cruiser with PDO livery and the roof number | The vehicle is left out. The new blueprint does not require it. |
+| **Final logo** | A high-resolution or vector PDO logo. The supplied file is 551×180 px. | The supplied file is used unmodified, scaled no larger than looks sharp. |
+| **Sc 07 plant** | More photos of Rabab Harweel (ground level, the compressor area, the flare) | The plant is built from the 4 aerial photos in the source and is **illustrative, not the actual layout**. |
+| **Sc 02 history** | Any approved 1997-era imagery | The "earlier period" is suggested only by light, colour and an empty landscape. No discovery operation is invented. |
 
 ---
 
-## 2. Missing references (needed before the scenes that use them)
+## 3. Screenplay with exact dialogue
 
-| Item | Brief says | What I have | Impact |
+**Voices:** NARRATOR (mature, cinematic) · TEACHER (warm, experienced) · ENGINEER (practical field engineer).
+
+### SCENE 01: THE DESERT REVEAL (0:00–0:12)
+- EXT. SOUTHERN OMAN DESERT. EARLY MORNING.
+- Low sun, long shadows, haze. A slow aerial glides over the gravel plain; a distant plant and its flare appear on the horizon.
+- The camera descends and tracks towards the plant: pipe racks, white process modules, air-cooler decks.
+- Close, lateral move along a valve manifold: flanges, bolts, handwheels.
+- The camera tilts down to where the pipe enters the sand. The sand fills the frame.
+
+**NARRATOR:** Deep beneath the deserts of southern Oman lies a remarkable engineering story.
+
+### SCENE 02: THE DISCOVERY, 1997 (0:12–0:26)
+- The sand forms into a 3D timeline: a glowing rail over the desert floor with illuminated markers for **1997, 2004, 2014, 2019 and 2024**.
+- The camera rides the light line to **1997**. The marker ignites, and the world around it shifts to an emptier, warmer, untouched desert: no plant, only the horizon. The camera pushes through the marker.
+
+**NARRATOR:** In 1997, PDO discovered oil hidden beneath the Harweel area. *(beat)* In 2004, the first oil flowed from the nearby Zalzala field.
+
+- The 2004 marker ignites as it passes.
+
+### SCENE 03: OIL TRAPPED BETWEEN LAYERS (0:26–0:44)
+- The camera drops vertically through the desert surface into the geological cutaway (Asset A). The layers reveal one by one under a sweeping light.
+- A pause on a thick, crystalline **salt** layer, then the reservoir rock, then salt again below it. A slim depth overlay at the frame edge reads **3–5 km**.
+- A slow push into the reservoir: amber oil glints in the rock's pores, sealed above and below.
+
+**NARRATOR:** The oil was trapped between layers of rock and salt, around three to five kilometres below the surface.
+
+- Callout: "Source rocks ≈ 540 million years".
+
+**NARRATOR:** The source rocks date back approximately five hundred and forty million years.
+
+### SCENE 04: THE ENGINEERING CHALLENGE (0:44–1:02)
+- EXT. HARWEEL FIELD, a viewing area beside the plant. The cutaway model stands at full scale in the world, like a "window into the ground".
+- The ENGINEER studies it. The TEACHER walks in, book under his arm, slows, and looks into the model.
+
+**TEACHER:** *(curious, stepping closer)* What made this reservoir so challenging?
+
+- The ENGINEER turns to him, then points into the cutaway.
+
+**ENGINEER:** First, the rock is very tight. The oil doesn't move through it easily.
+
+- Over the Teacher's shoulder. A callout blooms beside the reservoir: **Up to 14,000 psi**.
+
+**ENGINEER:** The pressure is extremely high, up to fourteen thousand psi in most of the reservoirs. And the gas produced with the oil is sour. It contains hydrogen sulphide.
+
+- Callout: **Sour gas · H₂S**.
+
+**TEACHER:** *(thoughtful, takes off his glasses)* So how could we recover more of the oil?
+
+- Close-up on the Engineer. The callout **≈ 10% recovery** appears.
+
+**ENGINEER:** Without a new approach, recovery was expected to be only around ten percent.
+
+### SCENE 05: THE BREAKTHROUGH IDEA (1:02–1:25)
+- Both men walk to the side of the model. The camera arcs around them and pushes past their shoulders **into** the cutaway, which becomes the whole environment.
+
+**ENGINEER:** The idea was to reinject the sour gas into the reservoir, together with gas from the nearby Rabab field.
+
+- The injection well (right) lights blue. Gas travels down the well, then a second stream joins it, labelled "Rabab gas". At the reservoir, the gas enters the rock.
+
+**TEACHER (O.S.):** And that would help the trapped oil move?
+
+**ENGINEER (O.S.):** Yes. The gas dissolves in the oil, and helps it move towards the production wells.
+
+- Blue gas spreads gradually through the pores. Where it meets amber oil, the oil brightens and loosens, then drifts left towards the production well and rises up it in gold.
+- The whole reservoir never turns blue: only the zone around the injector.
+
+### SCENE 06: THE ZALZALA TEST AND FULL INJECTION (1:25–1:43)
+- A match cut: the reservoir's rock surface becomes the 3D terrain of a clean relief map, labelled "Approximate". The camera tilts top-down and pushes to the **Zalzala** marker.
+
+**NARRATOR:** The approach was first tested at Zalzala, where recovery was expected to rise from around ten percent to more than thirty percent.
+
+- Two slim bars rise: **≈10% → >30%**, captioned "Expected · Oil & Gas Journal estimate, 2007".
+- The timeline rail returns and the **2014** marker ignites.
+
+**NARRATOR:** In 2014, full injection began at Zalzala, reaching full capacity a year later.
+
+- Back in the cutaway: the injector's gas stream thickens to steady full flow.
+
+### SCENE 07: THE RABAB HARWEEL PROJECT (1:43–1:57)
+- EXT. PLANT. The camera starts low between the process modules and rises in a long crane past the pipe racks and air-cooler decks, revealing the whole facility to the hazy horizon. The **2019** marker ignites over the skyline.
+
+**NARRATOR:** In 2019, the Rabab Harweel Integrated Project began production: at the time, the largest project in the company's history.
+
+### SCENE 08: GAS, CONDENSATE AND THE NEW PIPELINE (1:57–2:09)
+- A close-up of pipework, then a clean overview labelled as illustrative. Two coloured streams leave the plant: **Sweet gas → Salalah gas line**, **Condensate → main line via Marmul**.
+
+**NARRATOR:** Sweet gas flows into the Salalah gas line, while condensate travels to the main line via Marmul.
+
+- The map: Harweel → Raysut lights up beside the existing line. Overlay: **176 KM · NEW GAS LINE · 2024**. Cut to a long tracking shot along the 3D pipeline towards the horizon.
+
+**NARRATOR:** And in 2024, a new one-hundred-and-seventy-six-kilometre gas line was added beside the old one, from Harweel to Raysut.
+
+### SCENE 09: THE RESULT AND CONCLUSION (2:09–2:20 + logo)
+- EXT. A RISE ABOVE THE PLANT. GOLDEN HOUR. The TEACHER and ENGINEER stand in the foreground. The Engineer gestures out over the facility.
+
+**ENGINEER:** By 2024, injection at Zalzala alone had produced about fifty-four million additional barrels.
+
+- A large, elegant number reveal over the plant: **≈ 54 MILLION** additional barrels · Zalzala injection, by 2024.
+- The Teacher glances briefly towards the camera and smiles. The camera pulls back slowly; the characters stay in the foreground.
+
+**NARRATOR:** From oil trapped between layers to an engineering breakthrough, Harweel tells a story of innovation, persistence, and progress.
+
+- Fade to clean white. The **exact supplied PDO logo** fades in and holds; the music resolves. No sound effects after the logo.
+
+---
+
+## 4. Shot-by-shot storyboard
+
+| Sc | Shot | Time | Size / lens | Camera | Picture | Sound |
+|---|---|---|---|---|---|---|
+| 01 | 1A | 0:00–0:04.5 | extreme wide aerial, 35 mm | slow push forward at ~120 m altitude | early sun, long shadows; plant small on the horizon; faint ridges in the haze | wind from silence, low drone |
+| 01 | 1B | 0:04.5–0:08 | wide, 35 mm | descending track towards the plant | flare stack, pipe racks, white modules grow; parallax | distant plant hum enters; music rises; NARRATOR line |
+| 01 | 1C | 0:08–0:10.5 | close-up, 50 mm | lateral dolly at 1.5 m | valve manifold: flanges, bolts, handwheels, low sun glints | mechanical texture, pipe resonance |
+| 01 | 1D | 0:10.5–0:12 | close-up, 35 mm | tilt down along a pipe into the sand | sand fills the frame | soft whoosh into the next scene |
+| 02 | 2A | 0:12–0:16 | low wide, 28 mm | glide along the light rail | timeline markers 1997…2024 above the desert floor | timeline ticks |
+| 02 | 2B | 0:16–0:21 | medium, 35 mm | push into 1997 | marker ignites; world shifts to empty desert | low impact, discovery motif |
+| 02 | 2C | 0:21–0:26 | wide, 35 mm | continue the rail; 2004 passes | 2004 marker lights | click |
+| 03 | 3A | 0:26–0:31 | wide, 24 mm | vertical descent through the surface | layers sweep up past the camera | underground rumble |
+| 03 | 3B | 0:31–0:38 | wide side cutaway, 35 mm | descent with brief pauses | salt / reservoir / salt; 3–5 km overlay | deep tone, soft impact |
+| 03 | 3C | 0:38–0:44 | ECU, 85 mm | slow push into the reservoir | oil glints in pores; 540 Ma callout | tonal swell |
+| 04 | 4A | 0:44–0:49 | medium two-shot, 40 mm | slow dolly | Teacher enters; looks into the model | footsteps on gravel, wind |
+| 04 | 4B | 0:49–0:55 | OTS behind the Teacher, 50 mm | static with a slight drift | Engineer points; 14,000 psi and H₂S callouts | dialogue |
+| 04 | 4C | 0:55–1:02 | CU Engineer, 85 mm, shallow DOF | static | ≈10% callout | music thins |
+| 05 | 5A | 1:02–1:08 | wide, 35 mm | arc around the characters, then push into the model | characters beside, not blocking, the model | valve sound |
+| 05 | 5B | 1:08–1:14 | medium, 35 mm | close on the injector (right) | gas descends; Rabab gas joins | gas-flow ambience |
+| 05 | 5C | 1:14–1:20 | tracking, 35 mm | follows the gas front leftward | dissolving; oil brightens and moves | soft fluid texture |
+| 05 | 5D | 1:20–1:25 | medium, 35 mm | rise along the producer (left) | oil rises in gold | music lifts |
+| 06 | 6A | 1:25–1:33 | top-down, 50 mm | match cut, then push to the Zalzala marker | map; bars 10% → >30% (expected) | confirmation tone |
+| 06 | 6B | 1:33–1:43 | wide | rail, then back to the cutaway | 2014 marker; full injection flow | low pulse, impact |
+| 07 | 7A | 1:43–1:57 | low, then a high crane, 24 mm | long rising crane | whole plant; 2019 marker | industrial ambience, musical expansion |
+| 08 | 8A | 1:57–2:02 | CU, then wide overview | dolly | pipework; sweet gas and condensate streams | resonance |
+| 08 | 8B | 2:02–2:05 | top-down map | push | Harweel → Raysut; 176 km overlay | transition tone |
+| 08 | 8C | 2:05–2:09 | low tracking, 24 mm | long track along the pipeline | pipe to the horizon | pipeline hum, music builds |
+| 09 | 9A | 2:09–2:14 | medium two-shot, 40 mm | slow push | Engineer gestures; 54 million reveal | music peak |
+| 09 | 9B | 2:14–2:20 | wide pull-back | crane back | characters in the foreground; plant at golden hour | resolve |
+| 09 | 9C | 2:20–2:24 | — | — | white; exact PDO logo | final chord only |
+
+Rendered previs frames for each shot will be added as each scene is built. Scene 01's frames come from its actual render.
+
+---
+
+## 5. Voice direction
+
+| Role | Voice | Direction |
+|---|---|---|
+| NARRATOR | Kokoro `bm_lewis` (deep, mature British male) | Cinematic and unhurried, with weight on dates and numbers. Never "announcer". |
+| TEACHER | Kokoro `bm_george` (warm British male, -5% speed) | Curious and kind; questions rise naturally; thinks before he speaks. |
+| ENGINEER | Kokoro `am_michael` (American male) | Practical and confident, slightly dry; lands the numbers cleanly. |
+
+- **Honest note:** these are high-quality synthetic (TTS) voices, not actors. The script and timing are locked, so voice actors can re-record later and the lip-sync will be regenerated from the new audio.
+- **Processing chain:** high-pass at 80 Hz, gentle de-ess, light compression, presence EQ, a short room or exterior reverb to match each shot, and loudness normalisation.
+
+## 6. Sound design and music plan
+
+- **Ambient layers:** desert wind, distant plant hum, subtle machinery, an underground low drone, and pipeline resonance. All are synthesised here.
+- **Mechanical effects:** valve handwheels, metal ticks, gas-flow hiss. Each plays only when its source is on screen.
+- **Transitions:** soft whooshes, sub-impacts on 1997, 2014 and 2019, and timeline clicks. Used sparingly.
+- **Music:** an original score composed and synthesised for this film, so there are no licence issues. It moves through three stages:
+
+| Stage | Scenes | Character |
+|---|---|---|
+| Discovery | 01–03 | D minor pads, a slow rising motif, low pulse |
+| Challenge and solution | 04–06 | a focused rhythmic ostinato, brighter harmony as the idea lands |
+| Achievement | 07–09 | broad major-key strings and brass-like synth, resolving on the logo |
+
+- **Mix:** music ducks about 9 dB under dialogue; ambience is in stereo with dialogue centred. The final target is about -16 LUFS integrated, true peak below -1 dBTP.
+
+## 7. 3D asset library
+
+| ID | Asset | Contents | Status |
 |---|---|---|---|
-| **Company vehicle** (2024 Land Cruiser, PDO marking, red roof, black roof number) | "follow the supplied vehicle references precisely" | **No vehicle images were in the files I received.** | Scenes 2 and 6 use the vehicle. Please send front, side, rear and roof photos (or the official livery drawing). Until then the vehicle stays out of every shot. |
-| **House / environment references** | "Study the supplied environment and house references" | **None received.** The source video has no house; its only real locations are 4 aerial photos of the plant, which I use as the plant reference. | If a house belongs in the story, please send the images and say where it fits. Otherwise none appears. |
-| Full PDO logo | exact supplied artwork | 551×180 px file | It will look soft at 1080p. A high-resolution or vector logo is strongly recommended for the ending. |
-| Wellhead appearance | not specified | none | I will use a standard surface wellhead exterior. No internal construction is shown. |
+| CH | Characters | Teacher and Engineer, rigged (V3, approved as preliminary) | **done** |
+| C | Harweel industrial environment | desert terrain and far ridges, sky; process modules (steel frames, platforms, stairs), air-cooler decks, vertical vessels, horizontal drums, tanks, pipe racks, flare stack, equipment houses, admin buildings, roads, fences, light poles, barriers; hero valve manifold | **built for Scene 01** |
+| A | Geological cutaway | independent layer meshes with natural surfaces and materials; a front cutaway that can be animated; desert surface; "not to scale" tag | next |
+| B | Injection visualisation | injection (right) and production (left) wells: exterior wellheads, casings; gas (blue shader front and bubbles); oil (amber droplets); flow indicators; a controller with injection, gas-front and production values | next |
+| D | Processing overview | generic vessels, separators and pipework, labelled "illustrative" | later |
+| E | Pipeline | a modular, curve-driven pipe with joints, girth welds and supports | later |
+| F | Oman map | relief from public-domain DEM data; labels; "approximate" markers | needs map reference |
+| G | Graphics kit | timeline rail and markers, callouts, number reveal, depth overlay | later |
 
----
+## 8. Blender project structure
 
-## 3. Screenplay
+```
+film16x9/
+  PREPRODUCTION.md              this document
+  assets/
+    env_harweel/                Asset C builder script → Harweel_Environment.blend
+    geology/                    Asset A/B (cutaway + injection system)
+    pipeline/  map/  graphics/
+  scenes/
+    sc01_desert_reveal/         sc01 build/render scripts, sound mix script, sc01.blend
+    sc02_.../ … sc09_.../
+  edit/                         master assembly: per-scene MP4s + mix → final film
+  previews/                     approval MP4s
+```
 
-**T** = Teacher (mature British voice) · **E** = Engineer (American voice) · V.O. = voice-over · [F#] = fact source
+- Each scene has its own `.blend` file that **links** the shared assets: characters from `PDO_Character_Production`, and the environments.
+- Collections in each file: `CHARACTERS`, `RIGS`, `GEOLOGY`, `INJECTION`, `PRODUCTION`, `FACILITY`, `PROCESSING`, `PIPELINE`, `MAP`, `CAMERAS`, `LIGHTING`, `GRAPHICS`.
+- Sound is assembled outside Blender by a scripted mixer, so the mix is reproducible.
+- Every asset is generated by a script kept in the repo, so it can be rebuilt and edited.
 
-### SCENE 1: BENEATH THE SAND (0:00–0:45) ← *Stage 2 approval scene*
-*EXT. SOUTHERN OMAN DESERT, DAWN.*
-- Black. Wind rises. Fade up on an extreme close-up of wind-blown sand streaming over a ripple crest in cold blue pre-dawn light.
-- The camera glides low along the ripples, rises over a dune crest, and reveals a vast flat gravel plain. On the horizon, the Harweel plant in silhouette, its flare stack burning as the sun breaks the horizon.
+## 9. Rendering: hardware facts and plan
 
-**T (V.O.):** Have you ever heard of Harweel?
+- **Hardware:** this production machine has **4 CPU cores and no GPU**.
+  - Cycles measured about 25–60 s per 1080p frame on simple scenes.
+  - EEVEE runs only through software OpenGL and is no faster.
+  - **4K is not feasible.** A full 1080p film is about 3,400 frames, so many render hours, done scene by scene after approval.
+- **Previews:** rendered at **1920×1080, 24 fps**, with reduced samples and denoising. Final renders use more samples.
+- **Haze:** aerial perspective is done in the shaders, so the preview and final match without expensive volumetrics.
 
-- *EXT. WELLHEAD PAD, SUNRISE.* Low angle. The Engineer walks in, backlit by the rising sun, long shadow across the gravel. He stops at a wellhead and rests a gloved hand on the valve wheel.
+## 10. Approval gate
 
-**T (V.O.):** From up here, it looks like any other oil field in southern Oman.
-
-- Close-up: the Engineer looks down at the ground. Extreme close-up: the wellhead flange where the steel enters the earth.
-
-**T (V.O.):** But the real story is hidden far below.
-
-- The camera drops along the well casing **into the ground**. A cross-section rushes upwards: desert sand, rock layers, then bright, thick bands of salt. A small depth marker: 1 km… 3 km… 5 km.
-
-**T (V.O.):** Three to five kilometres down, between thick layers of salt… [F2]
-
-- The descent slows inside a dark, glistening layer of rock, oil shining in its pores, sealed above and below by salt. The camera pulls back to show the whole stack.
-
-**T (V.O.):** …there is oil. Trapped inside the rock. [F2]
-
-- Title: **HARWEEL**, subtitle *The oil beneath the salt*. A deep boom, then silence.
-
-### SCENE 2: THE FIELD (0:45–1:25)
-*EXT. HARWEEL FIELD, MORNING.* (Vehicle shots pending references. The fallback is that the Teacher arrives on foot from the site office.)
-- Wide tracking shot: the Teacher walks along the plant fence, book under his arm, looking up at the pipe racks. The Engineer turns from the wellhead and walks to meet him.
-
-**T:** So this is Harweel.
-**E:** Welcome. Petroleum Development Oman found oil here in 1997, hidden in a very unusual way. [F1]
-**T:** Unusual is putting it mildly. Salt, kilometres down…
-
-- They walk together along the pipe rack (tracking, then over-the-shoulder).
-
-**T:** I've read that the rock here is remarkably old.
-**E:** The source rocks formed about five hundred and forty million years ago. That makes this some of the oldest commercial oil in the world. [F3]
-**T:** *(stops, takes off his glasses)* Five hundred and forty million…
-
-### SCENE 3: THE CLUSTER (1:25–1:50)
-*INT. FIELD OPERATIONS ROOM.* A large wall display. The Engineer brings up a schematic of the four fields, a 2×2 layout as in the source, not a geographic map.
-
-**E:** Harweel wasn't alone. Similar fields were found around it: Zalzala, Sakhiya and Dafiq. Together, the Harweel cluster. [F4]
-**E:** And in 2004, the first oil came from Zalzala. [F5] *(Zalzala highlights)*
-**T:** So the oil was there all along. Why was it so hard to get it out?
-**E:** Three reasons.
-
-### SCENE 4: THE PROBLEM (1:50–2:40)
-- **4.1 Tight rock:** a technical visualisation zooms into the reservoir rock at grain scale. On the left, normal rock: oil droplets slip easily through connected pores. On the right, tight rock: the pores are narrow and the droplets barely creep.
-
-**E (V.O.):** First, the rock is very tight. The oil doesn't move through it easily. [F6]
-
-- **4.2 Pressure:** the camera pulls out to the reservoir layer, squeezed between the salt. Back at the wellhead, a gauge needle sweeps up to **14,000 psi**.
-
-**E:** Second, the pressure. In most of the reservoirs, it reaches fourteen thousand psi. [F7]
-
-- **4.3 Sour gas:** *EXT. PROCESS AREA.* Pipework and vessels, with gas flow shown as a subtle overlay. Label: H₂S, hydrogen sulphide.
-
-**E:** And third, the gas that comes up with the oil is sour. It contains hydrogen sulphide. [F8]
-**T:** *(concerned)* And without a solution?
-**E:** We would recover only about one tenth of the oil. [F9]
-
-- Ten barrels in a row; only one fills.
-
-### SCENE 5: THE IDEA (2:40–3:20)
-**T:** *(thinking)* So the gas itself is part of the problem.
-**E:** It is. And that's exactly where the idea came from.
-
-- **Technical visualisation:** a 3D cutaway of the reservoir between the salt layers. The production well is on the left and the injection well on the right, matching the source diagram.
-
-**E (V.O.):** Inject the sour gas back into the reservoirs, together with gas from the nearby Rabab field. [F10]
-
-- Gas flows down the injection well and spreads through the rock. Where it meets the oil, the droplets loosen and move towards the production well, which lifts the oil up.
-
-**E (V.O.):** The gas dissolves in the oil, and helps it move to the production wells. [F10]
-**T:** So the problem gas becomes the solution.
-**E:** It was first tested in the Zalzala field. [F11] Recovery was expected to rise from a tenth to more than thirty percent. [F12]
-
-- On-screen bars: 10% → 30%+. Small caption: "Expected · Oil & Gas Journal estimate, 2007".
-
-### SCENE 6: THE RESULT (3:20–4:00)
-- Aerial over the plant, morning haze.
-
-**E (V.O.):** In 2014, full injection started at Zalzala, and it reached full capacity a year later. [F13]
-
-- Slow aerial push-in over the Rabab Harweel Integrated Project.
-
-**E (V.O.):** In 2019, the Rabab Harweel Integrated Project started production. At the time, the largest project in the company's history. [F14]
-
-- A 3D relief map of southern Oman, marked "approximate". Lines draw out: sweet gas to the Salalah gas line; condensate to the main oil line via Marmul.
-
-**T:** And where does it all go?
-**E:** Sweet gas flows into the Salalah gas line, and condensate goes to the main oil line, via Marmul. [F15]
-**E:** In 2024, a new one hundred and seventy-six kilometre gas line was added beside the old one, from Harweel to Raysut. [F17]
-
-- A counter rolls to **54 million** extra barrels.
-
-**T:** And the oil?
-**E:** By 2024, injection at Zalzala alone had produced about fifty-four million extra barrels. [F16]
-
-### SCENE 7: FROM SALT TO SALALAH (4:00–4:15 + logo)
-*EXT. RIDGE ABOVE THE FIELD, GOLDEN HOUR.* The two men stand looking out over the plant as the flare glows.
-
-**T:** This is Harweel. Oil once trapped in salt…
-**E:** …and today, the start of gas that reaches Salalah. [F18]
-
-- The camera cranes up and back into a wide aerial. Fade to white. The **exact supplied PDO logo** fades in, holds for 4 s, then fades out. Silence after the music's final note.
-
----
-
-## 4. Storyboard and shot list
-
-Scene 1 will be delivered as a rendered preview (Stage 2). The other scenes are planned below and will be boarded with previs frames after Scene 1 is approved.
-
-| Shot | Time | Framing / lens | Camera | Action | Audio |
-|---|---|---|---|---|---|
-| 1.1 | 0:00–0:06 | ECU, 85 mm, 5 cm off the ground | slow dolly forward | sand streaming over a ripple crest; pre-dawn blue | wind rises from black; low drone |
-| 1.2 | 0:06–0:14 | wide, 35 mm | crane up over the dune and push in | reveal of the plain and the plant silhouette; flare; sun breaks the horizon | "Have you ever heard of Harweel?"; music enters |
-| 1.3 | 0:14–0:21 | low-angle medium wide, 35 mm | slow lateral track | Engineer walks in, backlit; stops and rests a hand on the wellhead wheel | footsteps on gravel; wellhead hum |
-| 1.4 | 0:21–0:25 | CU face, then ECU flange, 85 mm | rack focus / cut | he looks down; the steel enters the ground | V.O. "…hidden far below." |
-| 1.5 | 0:25–0:35 | follows the casing, 24 mm | vertical descent through the cross-section | layers rush up; small depth readout 1→5 km; salt glows white | whoosh into a deep rumble; V.O. |
-| 1.6 | 0:35–0:45 | ECU, pulling back to wide | slow pull-back | oil glistening in rock between salt; title HARWEEL | boom, then silence |
-| 2.1 | 0:45–0:55 | wide tracking | dolly alongside | Teacher walks the fence line; Engineer turns to meet him | ambience, footsteps |
-| 2.2 | 0:55–1:10 | two-shot, then over-the-shoulder | handheld-smooth | greeting; the 1997 line | dialogue |
-| 2.3 | 1:10–1:25 | medium tracking | Steadicam-style lead | walk along the pipe rack; the 540-million-years line; Teacher stops | dialogue, plant hum |
-| 3.1 | 1:25–1:50 | OTS to the wall display | slow push | field schematic; Zalzala highlights | room tone, UI ticks |
-| 4.1 | 1:50–2:05 | macro, grain scale | glide between grains | normal vs tight pores | E V.O., soft pulse |
-| 4.2 | 2:05–2:15 | ECU gauge | push in | needle to 14,000 psi | creak, rising tone |
-| 4.3 | 2:15–2:30 | medium in the process area | crane down | sour gas overlay; Teacher's concern | hiss, hum |
-| 4.4 | 2:30–2:40 | graphic insert | static | 1 in 10 barrels | music drops out |
-| 5.1 | 2:40–3:05 | 3D cutaway | orbit and push | injection → spread → oil moves to the producer | E V.O.; music lifts |
-| 5.2 | 3:05–3:20 | two-shot, operations room | slow dolly | Zalzala test; 10% → 30%+ (expected) | dialogue |
-| 6.1 | 3:20–3:30 | aerial | push | plant; 2014/2015 | E V.O. |
-| 6.2 | 3:30–3:40 | aerial | descending orbit | Rabab Harweel Integrated Project, 2019 | E V.O. |
-| 6.3 | 3:40–3:52 | 3D relief map | tilt and track | gas and condensate routes; the 176 km line | dialogue |
-| 6.4 | 3:52–4:00 | graphic | static | 54 million counter | dialogue |
-| 7.1 | 4:00–4:12 | wide, golden hour | crane up and back | final lines | music resolves |
-| 7.2 | 4:12–4:20 | white | static | exact PDO logo | final chord |
-
----
-
-## 5. Environments
-
-| # | Environment | Purpose | Reference |
-|---|---|---|---|
-| E1 | Desert dunes and gravel plain (dawn and golden hour) | opening, ending | southern Oman terrain; source photos |
-| E2 | Harweel plant: distant silhouette and mid-ground | establishing, aerials | **4 aerial photos of the Rabab Harweel Integrated Project in the source**: flat gravel, silver pipe racks, white and pale-blue process buildings, beige admin blocks, flare stack, roads, fence |
-| E3 | Wellhead pad | Engineer intro, gauge | standard surface wellhead exterior |
-| E4 | Field road, fence line, pipe rack walkway | meeting and walk | source photos |
-| E5 | Field operations room | cluster schematic, Zalzala test | invented interior (storytelling location, no facts attached) |
-| E6 | Geological cross-section | descent and title | source diagram: sand / rock / salt / oil-bearing rock |
-| E7 | Pore-scale rock | tight rock | source "normal vs tight rock" panel |
-| E8 | Reservoir cutaway with two wells | solution | source injection diagram |
-| E9 | 3D relief map of southern Oman | gas routes | source maps, marked approximate |
-
-## 6. 3D assets
-
-- **Characters:** Teacher and Engineer (approved V3 assets, unchanged).
-- **Environment:** dune terrain, gravel ground, sky/sun system, plant buildings (modular kit: process sheds, pipe racks, vessels, tanks, flare stack, admin blocks), fence, road, wellhead pad and wellhead, pressure gauge, operations room (wall display, desks, chairs).
-- **Technical:** layered geology block, well casings, gas-flow particles, oil droplets, pore-scale grains, barrels, map relief and route lines.
-- **Branding:** exact PDO emblem (coverall and helmet, already on the character) and the exact full PDO logo (ending only).
-- **Pending references:** company vehicle.
-
-## 7. Voice and sound direction
-
-- **Teacher:** mature British male (Kokoro `bm_george`, slowed 5%). Warm and curious, with a smile in the voice; pauses before key facts.
-- **Engineer:** American male (Kokoro `am_michael`). Practical, confident and a little dry; lands the numbers clearly.
-- **Honest note:** these are high-quality synthetic (text-to-speech) voices, not human actors. Timing is locked, so actors can re-record the same script later without re-animating.
-- **Lip-sync:** phoneme timings from the voice engine drive the rig's English viseme shapes (AA, EE, OO, OH, M/B/P, F/V, L, CH and others), plus blinks and eye darts.
-- **Music:** an original score composed for the film and synthesised here, so no licensing problems.
-  - Mysterious low strings and a pulse for the opening.
-  - Warmer themes for the characters.
-  - A tense ostinato under the problem.
-  - Rising arpeggios for the solution.
-  - Resolves to a major chord for the logo.
-- **Music under speech:** the score drops under all dialogue and falls silent on key points (the one-tenth line, the 54 million).
-- **Sound effects** (generated or synthesised, all matched to on-screen action):
-  - wind and sand, gravel footsteps, wellhead hum, distant flare roar;
-  - pipe creak at the gauge, gas hiss, underground rumble and descent whoosh;
-  - a sub-boom on the title, operations-room tone, soft UI ticks;
-  - a closing shimmer on the logo.
-
-## 8. Cinematography plan
-
-- **Lens language:**
-  - 24–35 mm for environments and walks;
-  - 50 mm for dialogue two-shots;
-  - 85 mm for close-ups and inserts;
-  - 100 mm macro feel for pore-scale shots.
-- **Movement motivated by story:**
-  - crane reveals for places;
-  - tracking for walks;
-  - slow push-ins for realisations;
-  - vertical descent for the geology journey.
-- **Composition:** rule of thirds; the characters' eyelines lead into the subject; widescreen negative space for the few labels, which stay in the lower third or beside the subject and never over faces or equipment.
-- **Light (one key per scene):**
-  - cold blue dawn turning warm at sunrise for the opening;
-  - hard white mid-morning sun with sand haze for the field;
-  - cool practical light for the operations room;
-  - a dark stage with a rim light for the technical visualisations;
-  - golden hour for the ending.
-- **Depth of field:** shallow only on character close-ups, deep on all technical shots.
-- **Continuity:** a fixed screen direction (the plant is screen-left of the wellhead pad), consistent sun direction per scene, and the same costumes and props in every shot.
-
-## 9. Production and render plan (honest)
-
-- **Hardware:**
-  - The only renderer that works here is CPU Cycles (4 cores, no GPU). It measured about 25–60 s per 1080p frame.
-  - EEVEE runs only through software OpenGL, at about 25 s per frame even for an empty test scene, so it is no faster.
-  - **4K is not feasible.** The full film at 1920×1080 is about 6,100 frames, roughly 60–90 hours of rendering, split across sessions.
-- **Previews:** Stage 2 previews render at 1280×720 with reduced samples (noise is removed by the denoiser). The approved scenes are re-rendered at 1920×1080 for the final film.
-- **Characters:** posed and animated with the V3 rigs: walk cycles, gestures, facial expressions, visemes and blinks. Clothing follows the rig (no cloth simulation).
-
-## 10. Approval gates
-
-1. **Stage 1:** this document. Please confirm the story and send the vehicle references.
-2. **Stage 2:** the Scene 1 preview MP4 (in progress).
-3. Full production starts only after Scene 1 is approved.
+This document and the **Scene 01 MP4 preview** make up the First Delivery. Work stops after it until you approve.
