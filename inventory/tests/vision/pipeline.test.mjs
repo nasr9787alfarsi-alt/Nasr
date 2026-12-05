@@ -89,7 +89,7 @@ const B = await part({ shape: "circle", body: "#d22", accent: "#ff0", label: "ST
   ok(cosine(va, va3) > 0.9999, "embedding is deterministic");
   ok(cosine(va, va2) > cosine(va, vb), "same part (rotated, brighter) is closer than a different part", { same: cosine(va, va2), diff: cosine(va, vb) });
   ok(toPgVector(va).startsWith("[") && toPgVector(va).split(",").length === 384, "pgvector literal");
-  ok(bandOf(0.9) === "strong" && bandOf(0.5) === "possible" && bandOf(0.1) === "weak", "band labels");
+  ok(bandOf(0.9) === "strong" && bandOf(0.7) === "possible" && bandOf(0.1) === "weak", "band labels");
 }
 
 // --------------------------------------------- private storage + indexing ----

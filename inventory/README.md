@@ -473,5 +473,32 @@ Runs inside the normal Next.js Node server (any Linux/Windows/macOS host, VM or 
 ### 18.5 Taking good reference photos
 2–5 photos per product: front with the label readable, one side, one at an angle, and — for items that look identical to others — a close-up of the rating/part-number label. Plain background, good light, the part filling most of the frame. Add the technician photos from identification requests: they are the most realistic references.
 
-### 18.6 Measured accuracy
-See the report in the P4 delivery notes; reproduce with `npm run vision:eval -- manifest.json --configs all`. A manifest lists photos with a `product` id (several photos of the same physical item) and an optional `family` (look-alike group). Run it on photos of **your own stock** before relying on the labels, and adjust `VISION_STRONG` / `VISION_POSSIBLE` from its calibration output.
+### 18.6 Measured accuracy (5 Dec 2026, this container: 4 vCPU, no GPU)
+Protocol: every photo of a product that has several photos is used as a search photo against the whole catalogue with that photo removed ("leave-one-out"); a hit counts when the correct product is ranked 1st (top-1) or within the first 5 (top-5). Reproduce with `npm run vision:eval -- manifest.json --configs all`.
+
+**A. Real photos, product benchmark** — Stanford Online Products (real seller photos from different angles, backgrounds and lighting; MIT licence), 6 look-alike families (fans, kettles, lamps, toasters, coffee makers, staplers): 1,194 photos, 435 products, 998 search photos. Not electrical parts, but many near-identical products per family.
+
+| Configuration | top-1 | top-5 | ms per photo |
+|---|---|---|---|
+| **8-bit, whole photo, CLS+mean (used)** | **74.1 %** | **88.4 %** | 51 |
+| 8-bit, CLS token only | 72.3 % | 86.5 % | 50 |
+| 8-bit, mean of patches | 73.7 % | 87.2 % | 49 |
+| 8-bit, centre crop | 71.1 % | 87.2 % | 48 |
+| full precision (fp32) | 74.5 % | 88.7 % | 69 |
+
+192 of the 258 misses were a **look-alike from the same family** ranked first — the case where the label must be checked.
+Label calibration from the same run: top result ≥ 0.80 → correct 92 % of the time (half of all searches); ≥ 0.60 → 79 %; below 0.60 → unreliable. Hence the defaults *Strong ≥ 0.80*, *Possible ≥ 0.60*, otherwise *Weak*.
+
+**B. Same photos with SYNTHETIC distortions** (computer-generated, not real captures): top-1 / top-5 — rotated 25°: 66.1 / 83.2 %; dim light: 73.5 / 88.2 %; over-exposed: 69.0 / 85.5 %; warm light: 71.4 / 87.7 %; blur: 72.5 / 87.3 %; tight crop: 69.9 / 85.8 %; low-quality JPEG: 72.8 / 88.3 %; skewed perspective: 69.7 / 84.8 %.
+
+**C. Real electrical components** (Wikimedia Commons, 33 photos: relays, RCDs, fuses, terminals, push buttons, cable glands). Only 3 items had verified multi-angle photos (6 searches) because Wikimedia limited downloads from the test machine: 4/6 top-1, 6/6 top-5. Too small to be a statistic. Both misses were the same relay shot front-with-label vs. side-in-hand, beaten by other items photographed **on the same background** — use plain, varied backgrounds for reference photos.
+
+**Not yet measured:** your own stock, photographed by your technicians on their phones. That is the test that matters (section 18.7).
+
+**Speed (measured):** fingerprint 50–100 ms per photo on 2 CPU threads; whole search request ~80–110 ms on the server; search upload ~100 KB.
+
+### 18.7 Before relying on it — real-world test
+1. Pick ~50 frequently used items, including look-alike sets (e.g. MCBs 6/10/16/20 A of one series, contactors with different coil voltages).
+2. Add 3 reference photos each (front/label, side, angle).
+3. Let two technicians take 2 new photos of each item on site (different light, in hand, in the panel).
+4. Put those photos in a manifest (`{"items":[{"file":"…","product":"<part no>","family":"mcb"}]}`, reference + new photos) and run `npm run vision:eval`. Set `VISION_STRONG` / `VISION_POSSIBLE` from its calibration lines.
