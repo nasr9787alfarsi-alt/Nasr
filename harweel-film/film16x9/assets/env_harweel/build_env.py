@@ -16,6 +16,7 @@ import envlib as E
 from envlib import MB
 import detail as D
 import manifold as MF
+import geology as GEO
 
 OUT = os.path.abspath(sys.argv[1])
 ASSET_DIR = os.path.dirname(OUT)
@@ -1062,13 +1063,42 @@ scatter(250, -260, -330, 220, 140, shrubs, 0.3, 0.9, "Shrub_NearPlant")
 k = 0
 while k < 260:
     x, y = -200 + rng.uniform(-16, 16), MY + rng.uniform(-6, 5)
-    if abs(y - MY) < 1.4 and X0 < x < X1 + 1.2:
+    if abs(y - MY) < 1.7 and X0 < x < X1 + 1.2:
         continue
     s = float(rng.uniform(0.02, 0.09)) * (2.5 if rng.random() < 0.08 else 1)
     o = bpy.data.objects.new(f"Pebble_{k:04d}", rocks[k % 4]); o.location = (x, y, -0.3 * s)
     o.rotation_euler = tuple(rng.uniform(0, 6.28, 3)); o.scale = (s, s, s); c_veg.objects.link(o); k += 1
-for i, (x, y, s) in enumerate(((-209, -136.2, 0.5), (-190.5, -135.8, 0.42), (-198, -128.3, 0.38), (-214, -128.8, 0.55))):
+for i, (x, y, s) in enumerate(((-211, -137.2, 0.5), (-198, -128.3, 0.38), (-214, -128.8, 0.55))):
     o = bpy.data.objects.new(f"Shrub_Manifold_{i}", shrubs[i]); o.location = (x, y, -0.05); o.scale = (s, s, s * 0.8); c_veg.objects.link(o)
+
+
+# tyre tracks on the sand: service vehicles along the manifold corridor and onto it from the inner south road;
+# blank yellow pipeline marker posts (no text) where the export lines run underground
+def surf_z(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    z = np.asarray(ground_z(x, y), float).reshape(x.shape)
+    inp = (x > PX0 + 0.5) & (x < PX1 - 0.5) & (y > PY0 + 0.5) & (y < PY1 - 0.5)
+    z[inp] = patch_z(x[inp], y[inp])
+    return z
+
+
+C_TRK = coll("TERRAIN_TyreTracks", C_TERR)
+for nm, ctrl, w, g in (
+        ("Track_ManifoldSouth", [(-172.0, -147.6), (-180.0, -143.5), (-191.0, -138.2), (-204.0, -137.5), (-220.0, -137.9), (-236.0, -139.6)], 0.34, 1.86),
+        ("Track_ManifoldSouth2", [(-176.5, -147.8), (-186.0, -142.0), (-198.0, -139.4), (-214.0, -139.1), (-232.0, -140.8)], 0.3, 1.7),
+        ("Track_ManifoldNorth", [(-183.5, -126.9), (-196.0, -127.4), (-209.0, -127.2), (-222.0, -128.0), (-238.0, -130.5)], 0.32, 1.86),
+        ("Track_GateShoulder", [(-131.0, -176.0), (-136.0, -184.0), (-146.0, -194.0), (-160.0, -206.0)], 0.32, 1.8),
+        ("Track_ModuleAccess", [(-150.0, -55.4), (-160.0, -53.8), (-168.0, -49.5), (-172.5, -43.2)], 0.32, 1.86),
+        ("Track_RoadShoulder", [(-112.0, -66.2), (-140.0, -66.6), (-168.0, -66.0), (-200.0, -66.8), (-236.0, -66.4)], 0.3, 1.8)):
+    D.track_strip(nm, D.smooth_path(ctrl, 0.4), surf_z, C_TRK, M["track"], width=w, gauge=g)
+mb = MB()
+for k, x in enumerate(np.arange(-184.0, -120.0, 16.0)):
+    mx, my = x, MY - 1.6
+    z0 = float(surf_z(np.array([mx]), np.array([my]))[0])
+    mb.cyl((mx, my, z0 - 0.3), (mx, my, z0 + 1.35), 0.055, "marker", seg=12)
+    mb.cyl((mx, my, z0 + 1.35), (mx, my, z0 + 1.42), 0.065, "marker", seg=12)
+    mb.box((mx, my, z0 + 1.1), (0.006, 0.22, 0.3), "jbox")  # blank plate: no text or logo
+mb.build("FAC_PipelineMarkers", c_man, M)
 
 # ================================================================================================ sky + sun
 SUN_AZ, SUN_EL = math.radians(15.0), math.radians(8.0)  # azimuth from +X (east) towards +Y (north): east-north-east, as at a summer sunrise in southern Oman
@@ -1155,91 +1185,15 @@ C_GEO = coll("GEO_SectionTeaser")
 YW = E.SECTION_Y + 0.012
 
 
-def mat_strata(name, c_hi, c_lo, bed_scale, grain, joints=False):
-    m, N, L = E.new_mat(name)
-    tc = N.new("ShaderNodeTexCoord"); co = tc.outputs["Object"]
-    sep = N.new("ShaderNodeSeparateXYZ"); L.new(co, sep.inputs[0])
-    # bedding: bands along Z, gently warped
-    warp = E.noise(N, L, co, 0.05, 3)
-    wz = N.new("ShaderNodeMath"); wz.operation = "MULTIPLY_ADD"; wz.inputs[1].default_value = 1.2
-    L.new(warp.outputs["Fac"], wz.inputs[0]); L.new(sep.outputs["Z"], wz.inputs[2])
-    cb = N.new("ShaderNodeCombineXYZ"); L.new(wz.outputs[0], cb.inputs["Z"]); L.new(sep.outputs["X"], cb.inputs["X"])
-    wv = N.new("ShaderNodeTexWave"); wv.bands_direction = "Z"; wv.inputs["Scale"].default_value = bed_scale
-    wv.inputs["Distortion"].default_value = 1.5; wv.inputs["Detail"].default_value = 2; L.new(cb.outputs[0], wv.inputs["Vector"])
-    n = E.noise(N, L, co, grain, 6, 0.65)
-    f = N.new("ShaderNodeMath"); f.operation = "MULTIPLY_ADD"; f.inputs[1].default_value = 0.45
-    L.new(wv.outputs["Fac"], f.inputs[0]); L.new(n.outputs["Fac"], f.inputs[2])
-    tex = E.ramp(N, L, f.outputs[0], [(0.2, (0.86, 0.86, 0.86)), (0.9, (1.08, 1.08, 1.08))])
-    uvs = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["UV"], uvs.inputs[0])
-    grad = E.ramp(N, L, uvs.outputs["Y"], [(0.0, (0.0, 0.0, 0.0)), (0.035, (0.0, 0.0, 0.0)), (0.06, (0.35, 0.35, 0.35)), (0.85, (0.85, 0.85, 0.85)),
-                                           (0.955, (1.0, 1.0, 1.0)), (0.975, (1.25, 1.25, 1.25)), (1.0, (1.1, 1.1, 1.1))])
-    gs = N.new("ShaderNodeSeparateColor"); L.new(grad.outputs[0], gs.inputs[0])
-    lay = N.new("ShaderNodeMix"); lay.data_type = "RGBA"; lay.clamp_factor = False; L.new(gs.outputs[0], lay.inputs["Factor"])
-    lay.inputs["A"].default_value = tuple(c_lo) + (1,); lay.inputs["B"].default_value = tuple(c_hi) + (1,)
-    col = N.new("ShaderNodeMix"); col.data_type = "RGBA"; col.blend_type = "MULTIPLY"; col.inputs["Factor"].default_value = 1.0
-    L.new(lay.outputs["Result"], col.inputs["A"]); L.new(tex.outputs[0], col.inputs["B"])
-    # depth darkening: the deeper, the darker (light fades into the earth)
-    dk = N.new("ShaderNodeMapRange"); dk.inputs["From Min"].default_value = -6; dk.inputs["From Max"].default_value = -46
-    dk.inputs["To Min"].default_value = 0.0; dk.inputs["To Max"].default_value = 0.92; dk.interpolation_type = "SMOOTHSTEP"
-    L.new(sep.outputs["Z"], dk.inputs["Value"])
-    mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; L.new(dk.outputs[0], mul.inputs["Factor"])
-    L.new(col.outputs["Result"], mul.inputs["A"]); mul.inputs["B"].default_value = (0.012, 0.018, 0.04, 1)  # deep navy: the unknown below
-    b = E.principled(N, None, 0.92, 0.0, 0.3)
-    L.new(mul.outputs["Result"], b.inputs["Base Color"])
-    vor = N.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = grain * 18; L.new(co, vor.inputs["Vector"])
-    bh = N.new("ShaderNodeMath"); bh.operation = "ADD"; L.new(wv.outputs["Fac"], bh.inputs[0]); L.new(vor.outputs["Distance"], bh.inputs[1])
-    nrm = E.bump(N, L, bh.outputs[0], 0.12, 0.05)
-    if joints:
-        br = N.new("ShaderNodeTexBrick"); br.inputs["Scale"].default_value = 0.22; br.inputs["Mortar Size"].default_value = 0.03
-        br.offset = 0.5; br.squash = 1.0
-        bc = N.new("ShaderNodeCombineXYZ"); L.new(sep.outputs["X"], bc.inputs["X"]); L.new(sep.outputs["Z"], bc.inputs["Y"]); L.new(bc.outputs[0], br.inputs["Vector"])
-        nrm = E.bump(N, L, br.outputs["Fac"], 0.5, 0.08, normal=nrm)
-    L.new(nrm, b.inputs["Normal"])
-    # light sweep (scene property 'sweep_z' = depth of the band, 'sweep_amt' = brightness): reveals layers one by one
-    az = N.new("ShaderNodeAttribute"); az.attribute_type = "VIEW_LAYER"; az.attribute_name = "sweep_z"
-    aa = N.new("ShaderNodeAttribute"); aa.attribute_type = "VIEW_LAYER"; aa.attribute_name = "sweep_amt"
-    d = N.new("ShaderNodeMath"); d.operation = "SUBTRACT"; L.new(sep.outputs["Z"], d.inputs[0]); L.new(az.outputs["Fac"], d.inputs[1])
-    g = N.new("ShaderNodeMath"); g.operation = "DIVIDE"; g.inputs[1].default_value = 3.5; L.new(d.outputs[0], g.inputs[0])
-    g2 = N.new("ShaderNodeMath"); g2.operation = "MULTIPLY"; L.new(g.outputs[0], g2.inputs[0]); L.new(g.outputs[0], g2.inputs[1])
-    g3 = N.new("ShaderNodeMath"); g3.operation = "MULTIPLY"; g3.inputs[1].default_value = -1; L.new(g2.outputs[0], g3.inputs[0])
-    g4 = N.new("ShaderNodeMath"); g4.operation = "EXPONENT"; L.new(g3.outputs[0], g4.inputs[0])
-    g5 = N.new("ShaderNodeMath"); g5.operation = "MULTIPLY"; L.new(g4.outputs[0], g5.inputs[0]); L.new(aa.outputs["Fac"], g5.inputs[1])
-    em = N.new("ShaderNodeEmission"); L.new(col.outputs["Result"], em.inputs["Color"]); L.new(g5.outputs[0], em.inputs["Strength"])
-    ad = N.new("ShaderNodeAddShader"); L.new(b.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1])
-    # fully invisible (no shading, no shadow) until the world is cut open: no seam where the wall meets the ground
-    ac = N.new("ShaderNodeAttribute"); ac.attribute_type = "VIEW_LAYER"; ac.attribute_name = "cut_on"
-    hid = N.new("ShaderNodeBsdfTransparent")
-    sh = N.new("ShaderNodeMixShader"); L.new(ac.outputs["Fac"], sh.inputs[0]); L.new(hid.outputs[0], sh.inputs[1]); L.new(ad.outputs[0], sh.inputs[2])
-    return E.finish(m, sh.outputs[0], cut=False)
+def section_top(x):
+    """Ground height along the section line (the face's top edge sits 1 cm above it: the lip)."""
+    t = ground_z(x, np.full_like(x, YW))
+    inp = (x > PX0) & (x < PX1)
+    t[inp] = np.maximum(t[inp], patch_z(x[inp], np.full(inp.sum(), YW)))
+    return t + 0.01
 
 
-STRATA = [  # name, depth range (m, positive down, near-surface only), light colour, dark colour, bedding, grain, joints
-    ("L01_SurfaceSand", 0.0, 1.4, (0.86, 0.58, 0.34), (0.62, 0.38, 0.20), 0.16, 0.9, False),
-    ("L02_GravelCrust", 1.4, 3.3, (0.86, 0.76, 0.58), (0.58, 0.47, 0.33), 0.12, 1.6, False),
-    ("L03_Sandstone", 3.3, 9.5, (0.82, 0.44, 0.22), (0.50, 0.22, 0.11), 0.07, 0.6, False),
-    ("L04_Mudstone", 9.5, 14.8, (0.56, 0.47, 0.43), (0.30, 0.24, 0.22), 0.22, 0.8, False),
-    ("L05_Limestone", 14.8, 25.5, (0.84, 0.80, 0.70), (0.52, 0.50, 0.44), 0.05, 0.5, True),
-    ("L06_Sandstone", 25.5, 37.0, (0.72, 0.40, 0.22), (0.40, 0.19, 0.10), 0.07, 0.6, False),
-    ("L07_Shale", 37.0, 49.0, (0.38, 0.36, 0.40), (0.18, 0.17, 0.21), 0.28, 0.9, False),
-    ("L08_Deeper", 49.0, 600.0, (0.30, 0.27, 0.30), (0.14, 0.13, 0.16), 0.08, 0.4, False),
-]
-wx = np.unique(np.concatenate([np.arange(-6000, -400, 40.0), np.arange(-400, 60, 0.5), np.arange(60, 6001, 40.0)]))
-top = ground_z(wx, np.full_like(wx, YW))
-inp = (wx > PX0) & (wx < PX1)
-top[inp] = np.maximum(top[inp], patch_z(wx[inp], np.full(inp.sum(), YW))) + 0.01
-pr = np.random.default_rng(54)
-for k, (nm, d0, d1, chi, clo, bed, grain, jt) in enumerate(STRATA):
-    def boundary(d, kk):
-        if d == 0.0:
-            return top
-        a = 0.25 + 0.06 * d
-        return top - d + a * np.sin(wx / (55 + 13 * kk) + kk * 1.7) + 0.35 * a * np.sin(wx / (17 + 3 * kk) + kk)
-    zt, zb = boundary(d0, k), boundary(d1, k + 1)
-    Xg = np.stack([wx, wx]); Yg = np.full_like(Xg, YW); Zg = np.stack([zb, zt])
-    mat = mat_strata("Strata_" + nm, chi, clo, bed, grain, jt)
-    Uu = np.stack([wx, wx]); Vv = np.stack([np.zeros_like(wx), np.ones_like(wx)])
-    ob = E.grid_mesh("GEO_Section_" + nm, Xg, Yg, Zg, C_GEO, mat, uv=(Uu, Vv))
-    ob.data.polygons.foreach_set("use_smooth", np.zeros(len(ob.data.polygons), bool))
+GEO.build(C_GEO, YW, section_top, GEO.materials(E), np.random.default_rng(54))
 
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)

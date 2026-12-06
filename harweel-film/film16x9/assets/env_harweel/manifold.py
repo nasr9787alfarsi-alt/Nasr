@@ -61,6 +61,23 @@ def helix(mb, cx, cy, z0, z1, R, pitch, rt, mat):
     mb.sweep(pts, rt, mat, up=(0, 0, 1), seg=5)
 
 
+def flat_bar(mb, pts, a, b, depth_dir, mat):
+    """Rectangular-section bar along a polyline: a = width in the bend plane, b = depth along depth_dir."""
+    P = np.array(pts, float); Dd = np.array(depth_dir, float)
+    verts, faces = [], []
+    for i, p in enumerate(P):
+        t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; t /= np.linalg.norm(t)
+        side = np.cross(t, Dd); side /= np.linalg.norm(side)
+        for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            verts.append(tuple(p + side * sa * a / 2 + Dd * sb * b / 2))
+    for i in range(len(P) - 1):
+        for k in range(4):
+            k2 = (k + 1) % 4
+            faces.append((4 * i + k, 4 * i + k2, 4 * (i + 1) + k2, 4 * (i + 1) + k))
+    faces.append((0, 3, 2, 1)); n = 4 * (len(P) - 1); faces.append((n, n + 1, n + 2, n + 3))
+    mb.add(verts, faces, mat)
+
+
 def gate_valve(mb, x, y, z, r, open_frac=0.85):
     """Flanged OS&Y gate valve (rising stem) in a line along +X at (y, z), pipe outer radius r."""
     Lff = 0.98
@@ -95,14 +112,15 @@ def gate_valve(mb, x, y, z, r, open_frac=0.85):
     for sy in (-1, 1):
         stud(mb, (x, y + sy * 0.095, zb1 + 0.02), (x, y + sy * 0.095, zb1 + 0.16), 0.008)
         hexnut(mb, (x, y + sy * 0.095, zb1 + 0.128), (0, 0, 1), 0.026, 0.018)
-    # arched yoke (two cast arms) and yoke head
+    # yoke: two flat cast legs (bowed, rectangular section) from the bonnet to the yoke head, either side of the stem
     zy = zb1 + 0.46
-    for sy in (-1, 1):
+    for sx in (-1, 1):
         pts = []
-        for t in np.linspace(0, 1, 14):
-            off = (r * 0.46 + 0.035) * (1 - t) + 0.07 * t + 0.07 * math.sin(math.pi * t)
-            pts.append((x, y + sy * off, zb1 + 0.04 + (zy - zb1 - 0.04) * t))
-        mb.sweep(pts, 0.027, "valve", up=(1, 0, 0), seg=10)
+        for t in np.linspace(0, 1, 16):
+            off = (r * 0.46 + 0.05) * (1 - t) + 0.085 * t + 0.075 * math.sin(math.pi * t)
+            pts.append((x + sx * off, y, zb1 + 0.02 + (zy - zb1 - 0.02) * t))
+        flat_bar(mb, pts, 0.05, 0.075, (0, 1, 0), "valve")
+        mb.box((x + sx * (r * 0.46 + 0.05), y, zb1 + 0.035), (0.09, 0.11, 0.03), "valve")  # leg foot pad
     mb.cyl((x, y, zy - 0.02), (x, y, zy + 0.07), 0.085, "valve", seg=32)
     hexnut(mb, (x, y, zy + 0.1), (0, 0, 1), 0.11, 0.05, mat="bolt")  # yoke nut
     # handwheel: dished, five tapered spokes, grip knuckles
