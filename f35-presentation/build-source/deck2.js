@@ -63,21 +63,21 @@ hub(2);
   photo(s, 'p_hiroshima.jpg', 3.35, 2.25, 2.3, 2.7, c.a, 'Hiro', { altText: 'Hiroshima, 1945' });
   T(s, 'HIROSHIMA', { x: 3.35, y: 5.05, w: 2.3, h: 0.25, fontFace: F.semi, fontSize: 10, bold: true, charSpacing: 3, color: INK }, 'HiroL');
   T(s, 'From ten kilometres up, a city is just a shape on a map.', { x: 3.35, y: 5.4, w: 2.9, h: 0.9, fontFace: F.script, fontSize: 14, color: c.b }, 'Shape');
-  // B-29 plan view, to scale (42 m span, 30 m length): too big for the slide, it runs off the edge
-  const k = 7.9 / 42, bx = 10.55, by = 1.45;
-  const half = [[0, 0], [0.9, 0.6], [1.45, 2.0], [1.5, 9.0], [21, 11.2], [21, 13.0], [1.5, 15.0], [1.3, 24.5], [6.6, 26.2], [6.6, 27.8], [0.9, 28.6], [0.25, 30], [0, 30]];
+  // B-29 plan view, to scale (43 m span, 30 m length): too big for the slide, it runs off the edge
+  const k = 7.9 / 43, bx = 10.55, by = 1.45;
+  const half = [[0, 0], [0.9, 0.6], [1.45, 2.0], [1.5, 9.0], [21.5, 11.2], [21.5, 13.0], [1.5, 15.0], [1.3, 24.5], [6.6, 26.2], [6.6, 27.8], [0.9, 28.6], [0.25, 30], [0, 30]];
   const pts = [...half.map(([x, y]) => [bx + x * k, by + y * k]), ...half.slice().reverse().map(([x, y]) => [bx - x * k, by + y * k])];
   poly(s, pts, { fill: { color: c.b, transparency: 88 }, line: { color: '9BD7DA', width: 1.5 } }, 'Plan'); glow(s, 'Plan', c.b, 8, 55);
   line(s, bx, by - 0.12, bx, by + 30 * k + 0.12, { color: MUTE, width: 0.5, dashType: 'dash' }, 'CL');
   [-15.5, -8.5, 8.5, 15.5].forEach((x, i) => oval(s, { x: bx + x * k - 0.1, y: by + 9.6 * k, w: 0.2, h: 0.5, line: { color: '9BD7DA', width: 0.75 } }, 'Eng' + i));
-  line(s, bx - 21 * k, by + 19.5 * k, bx + 21 * k, by + 19.5 * k, { color: '76DFA5', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimSpan');
-  T(s, '42 m', { x: 11.15, y: by + 19.5 * k - 0.42, w: 1.2, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: '76DFA5' }, 'DimSpanL');
+  line(s, bx - 21.5 * k, by + 19.5 * k, bx + 21.5 * k, by + 19.5 * k, { color: '76DFA5', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimSpan');
+  T(s, '≈ 43 m', { x: 11.15, y: by + 19.5 * k - 0.42, w: 1.2, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: '76DFA5' }, 'DimSpanL');
   line(s, 6.4, by, 6.4, by + 30 * k, { color: '76DFA5', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimLen');
-  T(s, '30 m', { x: 6.5, y: by + 0.55, w: 0.9, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: '76DFA5' }, 'DimLenL');
-  T(s, 'B-29 SUPERFORTRESS · PLAN VIEW, APPROXIMATE, TO SCALE', { x: 6.5, y: 6.62, w: 5.5, h: 0.2, fontFace: F.semi, fontSize: 7.5, charSpacing: 2, color: DIM }, 'PlanCap');
+  T(s, '≈ 30 m', { x: 6.5, y: by + 0.55, w: 0.9, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: '76DFA5' }, 'DimLenL');
+  T(s, 'B-29 · PLAN VIEW, APPROX. TO SCALE', { x: 6.5, y: 6.62, w: 5.5, h: 0.2, fontFace: F.semi, fontSize: 7.5, charSpacing: 2, color: DIM }, 'PlanCap');
   card(s, 6.6, 5.45, 2.55, 1.05, c.a, 'MCard', 30);
-  T(s, 'Bomb and aircraft, developed together: the Manhattan Project.', { x: 6.75, y: 5.55, w: 2.3, h: 0.85, fontFace: F.body, fontSize: 11, color: INK }, 'Manh');
-  credit(s, 'Photo: Hiroshima, 1945, US government (public domain). Plan drawing made for this deck from the 30 m × 42 m dimensions shown in the video.', 6.84);
+  T(s, 'The bomb: the Manhattan Project. The aircraft: B-29s specially modified to carry it.', { x: 6.75, y: 5.55, w: 2.3, h: 0.85, fontFace: F.body, fontSize: 11, color: INK }, 'Manh');
+  credit(s, 'Photo: Hiroshima, 1945, US government (public domain). B-29 drawing made for this deck to its real size (≈ 30 × 43 m).', 6.84);
   chrome(s, 'bomber', SLIDE_NO.hub3);
   steps(s, [
     { trig: 'auto', fx: 'wipeUp', names: ['Alt'], dur: 800, delay: 300 },
@@ -109,7 +109,7 @@ hub(3);
   [1.85, 1.45, 1.05].forEach((r, i) => { oval(s, { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, line: { color: i ? c.b : c.a, width: i ? 1 : 2.5, transparency: i ? 40 : 0 } }, 'Ring' + i); glow(s, 'Ring' + i, c.a, i ? 4 : 10, 60); });
   T(s, '102', { x: cx - 1.4, y: cy - 0.72, w: 2.8, h: 1.0, fontFace: F.black, fontSize: 60, color: INK, align: 'center' }, 'Num');
   grad(s, 'Num', 'ACEBC8', c.a);
-  T(s, 'ISRAELI AIRCRAFT LOST\nIN 18 DAYS · OCTOBER 1973', { x: cx - 0.95, y: cy + 0.3, w: 1.9, h: 0.45, fontFace: F.semi, fontSize: 7, charSpacing: 1, bold: true, color: INK, align: 'center' }, 'NumL');
+  T(s, 'ISRAELI AIRCRAFT\nLOST · OCTOBER 1973', { x: cx - 0.95, y: cy + 0.3, w: 1.9, h: 0.45, fontFace: F.semi, fontSize: 7, charSpacing: 1, bold: true, color: INK, align: 'center' }, 'NumL');
   T(s, 'Almost all shot down from the ground, according to a Times of Israel report shown in the video.', { x: M, y: 6.15, w: 4.4, h: 0.5, fontFace: F.body, fontSize: 9.5, color: MUTE }, 'NumS');
   // radar diagram
   const dx = 7.2, dy = 5.55;
@@ -365,15 +365,15 @@ const partCtr = (k, exploded) => { const [x0, y0, x1, y1] = XP.parts[k]; const [
   const cx = 8.95, cy = 4.15;
   const ring = (r, col, nm, lab, val, ly) => {
     oval(s, { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, fill: { color: col, transparency: 88 }, line: { color: col, width: 1.75 } }, nm); glow(s, nm, col, 8, 55);
-    T(s, [{ text: lab + '  ', options: { bold: true, color: INK } }, { text: val, options: { color: col } }], { x: cx + 0.12, y: ly, w: 3.6, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2 }, nm + 'L');
+    T(s, [{ text: lab + '  ', options: { bold: true, color: INK } }, { text: val, options: { color: col } }], { x: cx + 0.12, y: ly, w: (lab.length + val.length + 2) * 0.1 + 0.12, h: 0.26, fill: { color: '0E1314', transparency: 15 }, fontFace: F.semi, fontSize: 10.5, charSpacing: 2 }, nm + 'L');
   };
   ring(2.45, '9BD7DA', 'Su', 'SU-35', '1–3 m²', cy - 2.4);
   ring(1.5, c.a, 'Ra', 'RAFALE', '0.1–1 m²', cy - 1.45);
   oval(s, { x: cx - 0.1, y: cy - 0.1, w: 0.2, h: 0.2, fill: { color: 'FFFFFF' } }, 'F35'); glow(s, 'F35', '00B477', 14, 90);
-  T(s, [{ text: 'F-35  ', options: { bold: true, color: INK } }, { text: '0.001–0.005 m²  ·  a golf ball', options: { color: '76DFA5' } }], { x: cx + 0.25, y: cy + 0.12, w: 4.0, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2 }, 'F35L');
+  T(s, [{ text: 'F-35  ', options: { bold: true, color: INK } }, { text: '0.001–0.005 m²  ·  a golf ball', options: { color: '76DFA5' } }], { x: cx + 0.25, y: cy + 0.12, w: 3.75, h: 0.26, fill: { color: '0E1314', transparency: 15 }, fontFace: F.semi, fontSize: 10.5, charSpacing: 2 }, 'F35L');
   oval(s, { x: cx - 0.95, y: cy + 0.75, w: 0.11, h: 0.11, fill: { color: '9BD7DA' } }, 'F22'); glow(s, 'F22', c.a, 8, 80);
-  T(s, [{ text: 'F-22  ', options: { bold: true, color: INK } }, { text: 'a marble', options: { color: c.a } }], { x: cx - 2.4, y: cy + 0.95, w: 1.6, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2, align: 'right' }, 'F22L');
-  T(s, 'ESTIMATES SHOWN IN THE VIDEO; REAL VALUES ARE SECRET · RINGS ILLUSTRATIVE, NOT TO SCALE', { x: 5.8, y: 6.75, w: 6.93, h: 0.2, fontFace: F.semi, fontSize: 7, charSpacing: 1, color: DIM, align: 'right' }, 'Est');
+  T(s, [{ text: 'F-22  ', options: { bold: true, color: INK } }, { text: 'a marble', options: { color: c.a } }], { x: cx - 2.12, y: cy + 0.95, w: 1.32, h: 0.26, fill: { color: '0E1314', transparency: 15 }, fontFace: F.semi, fontSize: 10.5, charSpacing: 2, align: 'right' }, 'F22L');
+  T(s, 'Estimates shown in the video (real values are classified). Rings not to scale.', { x: 5.8, y: 6.72, w: 6.93, h: 0.22, fontFace: F.body, fontSize: 7, charSpacing: 0, color: DIM, align: 'right' }, 'Est');
   chrome(s, 'ghost', SLIDE_NO.hub5);
   steps(s, [
     { trig: 'auto', fx: 'fade', names: ['Def', 'Len', 'Est'], dur: 500, delay: 1200 },
@@ -561,21 +561,24 @@ hub(6);
   bgImg(s, 'question', '!!z_question'); zoomTarget(s, 'question');
   const c = CH.question;
   T(s, '06  ·  THE QUESTION', { x: M, y: 0.58, w: 7.6, h: 0.24, fontFace: F.semi, fontSize: 10.5, charSpacing: 4, color: c.b }, 'Kicker');
-  T(s, 'USED OVER  YEMEN  ·  SYRIA  ·  IRAN  ·  GAZA', { x: 1.5, y: 1.55, w: 10.33, h: 0.32, fontFace: F.semi, fontSize: 13, charSpacing: 6, color: INK, align: 'center' }, 'Used');
-  T(s, 'the most advanced jets in the world, over an area with no air defence', { x: 1.5, y: 1.95, w: 10.33, h: 0.36, fontFace: F.script, fontSize: 14, color: 'BFBFBF', align: 'center' }, 'NoAD');
-  T(s, 'An evolution of distance: between the one who kills and the one who is killed.', { x: 1.0, y: 2.75, w: 11.33, h: 0.5, fontFace: F.head, bold: true, fontSize: 21, color: INK, align: 'center' }, 'Thesis');
+  T(s, 'USED OVER  YEMEN  ·  SYRIA  ·  IRAN  ·  GAZA', { x: 1.0, y: 1.72, w: 11.33, h: 0.32, fontFace: F.semi, fontSize: 13, charSpacing: 6, color: INK, align: 'center' }, 'Used');
+  T(s, 'Gaza, in the documentary’s words: the most advanced jets in the world, over an area with no air defence', { x: 1.0, y: 2.1, w: 11.33, h: 0.36, fontFace: F.light, fontSize: 15, color: 'BFBFBF', align: 'center' }, 'NoAD');
+  T(s, 'An evolution of distance: between the one who kills and the one who is killed.', { x: 1.0, y: 2.7, w: 11.33, h: 0.5, fontFace: F.semi, fontSize: 21, color: INK, align: 'center' }, 'Thesis');
   const stops = [['METRES', 'the duel'], ['~10 KM', 'the bomber'], ['BEYOND SIGHT', 'radar'], ['INVISIBLE', 'stealth'], ['A SCREEN', 'the gamer'], ['DOTS', '']];
-  const x0 = 1.3, x1 = 12.0, ly = 4.05;
+  const x0 = 1.3, x1 = 12.0, ly = 3.7;
   line(s, x0, ly, x1, ly, { color: '3F3F3F', width: 1 }, 'Axis');
   stops.forEach(([a, b], i) => {
     const x = x0 + i * (x1 - x0) / 5;
     oval(s, { x: x - 0.07, y: ly - 0.07, w: 0.14, h: 0.14, fill: { color: i === 5 ? 'FFFFFF' : '797979' } }, 'Dt' + i);
-    T(s, [{ text: a, options: { bold: true, color: INK } }, { text: b ? '\n' + b : '', options: { color: '797979' } }], { x: x - 0.9, y: ly + 0.2, w: 1.8, h: 0.5, fontFace: F.semi, fontSize: 8.5, charSpacing: 2, align: 'center' }, 'Sl' + i);
+    T(s, [{ text: a, options: { bold: true, color: INK } }, { text: b ? '\n' + b : '', options: { color: '797979' } }], { x: x - 0.95, y: ly + 0.2, w: 1.9, h: 0.55, fontFace: F.semi, fontSize: 10.5, charSpacing: 2, align: 'center' }, 'Sl' + i);
   });
   jet(s, x0, ly - 0.28, 0.3, 'right', { fill: { color: 'FFFFFF' } }, 'Mk');
-  T(s, 'Douhet’s theory is still applied, although international law says civilians must be protected.', { x: 1.5, y: 5.05, w: 10.33, h: 0.3, fontFace: F.body, fontSize: 12.5, color: 'BFBFBF', align: 'center' }, 'Law');
-  T(s, '“The fighter of this era does not see the lives he takes.”', { x: 1.5, y: 5.45, w: 10.33, h: 0.45, fontFace: F.body, italic: true, fontSize: 16, color: INK, align: 'center' }, 'Souls');
-  T(s, 'Can we still call this a war?', { x: 1.5, y: 6.0, w: 10.33, h: 0.65, fontFace: F.head, bold: true, fontSize: 28, color: INK, align: 'center' }, 'War');
+  T(s, 'Douhet’s theory is still applied, although international law says civilians must be protected.', { x: 1.0, y: 4.62, w: 11.33, h: 0.3, fontFace: F.body, fontSize: 13, color: 'BFBFBF', align: 'center' }, 'Law');
+  T(s, '“The fighter of this era does not see the lives he takes.”', { x: 1.0, y: 4.98, w: 11.33, h: 0.45, fontFace: F.light, italic: true, fontSize: 17, color: INK, align: 'center' }, 'Souls');
+  // the finale: alone on its own click, large, with room around it
+  line(s, W / 2 - 0.45, 5.72, W / 2 + 0.45, 5.72, { color: '00B477', width: 2 }, 'WarRule');
+  T(s, 'Can we still call this a war?', { x: 0.8, y: 5.86, w: W - 1.6, h: 0.95, fontFace: F.semi, fontSize: 42, color: INK, align: 'center', valign: 'middle' }, 'War');
+  tglow(s, 'War', '00B477', 5, 22);
   chrome(s, 'question', SLIDE_NO.hub6);
   steps(s, [
     { trig: 'auto', fx: 'fade', names: ['Used'], dur: 900, delay: 1400 },
@@ -586,7 +589,8 @@ hub(6);
     { trig: 'with', fx: { path: [[x1 - x0, 0]] }, names: ['Mk'], dur: 3600, delay: 0 },
     { trig: 'click', fx: 'fade', names: ['Law'], dur: 700 },
     { trig: 'after', fx: 'fade', names: ['Souls'], dur: 900, delay: 400 },
-    { trig: 'after', fx: 'fade', names: ['War'], dur: 1200, delay: 1500 },
+    { trig: 'click', fx: 'fade', names: ['WarRule'], dur: 600 },
+    { trig: 'after', fx: 'zoom', names: ['War'], dur: 1600, delay: 900 },
   ]);
 }
 {

@@ -198,3 +198,29 @@ The spoken content and the figures are the same as v3. These new graphics are ma
 - **Sensor wheel and helmet HUD (slides 26–27).** Sensor positions are approximate. The HUD targets are illustrative.
 
 Nothing new was added that is not in the documentary.
+
+## Final pass: fact check against outside sources, and corrections
+
+I checked every factual claim and attribution against primary or reputable outside sources. Where the documentary and those sources disagree, the slide now follows the sources, or attributes the wording clearly to the documentary.
+
+| Slide | Claim | Finding | What the deck now says |
+|---|---|---|---|
+| 3 | Smith delivers the first F-35 to Eglin, July 2011; he was nervous | **Confirmed.** Arrived 14 July 2011 (Eglin AFB news) | Unchanged |
+| 3 | "I've never seen a pilot come back… without a huge smile" | **Attribution corrected.** The quote is from Lt Col Matt Renbarger, 58th Fighter Squadron commander, about pilots in general, not Smith speaking about himself (af.mil) | Source line: "Lt Col Matt Renbarger, 58th Fighter Squadron · USAF". The script introduces him by name |
+| 7 | Phantom Mach 2.2, "1.5× faster than the F-35" | Phantom Mach 2.2 confirmed. The F-35's published top speed is about Mach 1.6, so the documentary's ratio (2.2 / 1.6 ≈ 1.4) is close but not exact | The slide and script give both figures: Phantom Mach 2.2, F-35 about Mach 1.6. The "1.5×" wording is removed |
+| 7 | $1 trillion | **Clarified.** Bloomberg (April 2011) reported a *preliminary Pentagon estimate* of up to $1 trillion to *operate and support* the fleet over its life | "Up to $1 trillion to operate: a preliminary Pentagon estimate (Bloomberg, 2011)" |
+| 10 | B-29 30 m × 42 m; designed together with the bomb | **Corrected.** Length 30.18 m, wingspan 43.05 m (National Museum of the USAF). The bomb (Manhattan Project) and aircraft were not designed together: standard B-29s were modified under the Silverplate programme | Drawing redrawn to 43 m. Card: "The bomb: the Manhattan Project. The aircraft: B-29s specially modified to carry it." |
+| 12 | 102 Israeli aircraft lost, October 1973 | **Confirmed** as the official IAF figure. "In 18 days" depends on which dates count as the end of the war | "Israeli aircraft lost · October 1973". The "18 days" detail is dropped |
+| 23 | F-35 used over Yemen, Syria, Iran, Gaza | **Confirmed** by public reporting: Hodeidah strike, July 2024; Syria 2018–19; Iran 2024–25; Gaza from IDF statements | Unchanged |
+| 23 | Gaza "has no air defence" | This is the documentary's own characterisation, not a verifiable fact | Attributed: "Gaza, in the documentary's words: …" |
+| 23 | "From the moment the pistol was invented, the brave and the coward became equal" | This is the documentary's closing saying. I did not trace it to a firmly documented original author, so no author is named | "The saying that closes the documentary" |
+
+**Sources consulted**
+- Eglin AFB, "First F-35 arrives at Eglin" (2011): eglin.af.mil/News/Article-Display/Article/391611
+- US Air Force, "F-35: New fighter creates new culture" (Renbarger quote): af.mil/News/Article-Display/Article/467082
+- National Museum of the USAF, B-29 fact sheet: nationalmuseum.af.mil … /Article/196252
+- National WWII Museum, "Delivering atomic bombs: the Silverplate B-29": nationalww2museum.org
+- Air & Space Forces Magazine, July 2011 editorial ($1 trillion estimate): airandspaceforces.com/article/0711edit
+- SLDinfo (2011) on the preliminary operating-cost estimate
+- Jewish Virtual Library, "Israel Air Force in the Yom Kippur War" (102 aircraft)
+- The Aviationist (July 2024), Hodeidah strike; The War Zone (twz.com) on F-35I combat use

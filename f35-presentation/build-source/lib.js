@@ -53,7 +53,7 @@ function newSlide(id, section) {
   const s = pres.addSlide({ masterName: 'CANVAS', sectionTitle: _sec });
   s._no = SN; s._id = id;
   ANIM[SN] = { steps: [], transition: 'morph', glow: {}, grad: {}, tilt: {}, tglow: {} };
-  s.addNotes(SCRIPT[SN - 1].text.replace(/\[CLICK\]/g, '▶ CLICK'));
+  s.addNotes(SCRIPT[SN - 1].text.replace(/\[CLICK\]/g, '▶ CLICK').replace(/\[PAUSE\]/g, '(pause)'));
   return s;
 }
 const AN = (s) => ANIM[s._no];
@@ -68,8 +68,8 @@ const tilt = (s, name, y, x = 0, z = 0) => { AN(s).tilt[name] = { x, y, z }; };
 
 function T(s, text, o, name) {
   if (name === 'Title' && !o.align) o = Object.assign({ align: 'left' }, o);
-  // readable minimum: 9 pt for every label (credits 7 pt)
-  const minSz = /^Credit|^Note/.test(name || '') ? 7 : 9;
+  // readable at presentation distance: 10 pt minimum for content (chrome 9 pt, credits 7 pt)
+  const minSz = /^Credit|^Note/.test(name || '') ? 7 : (/^fb_|^Hint|^nav/.test(name || '') ? 9 : 10);
   if (o.fontSize && o.fontSize < minSz) o = Object.assign({}, o, { fontSize: minSz });
   s.addText(text, Object.assign({ isTextBox: true, fontFace: F.body, color: INK, margin: 0, valign: 'top', fit: 'none' }, o, { objectName: nm(name) }));
   return name;
@@ -139,9 +139,9 @@ function bottomBar(s, ch, hubNo) {
   rect(s, { x: x0, y: 7.057, w: xe - x0, h: 0.046, fill: { color: c.a } }, '!!prog');
   glow(s, '!!prog', c.a, 5, 55);
   jet(s, xe + 0.14, 7.08, 0.28, 'right', { fill: { color: INK } }, '!!marker');
-  T(s, '◂  MISSION MAP', { x: 0.6, y: 7.17, w: 2.2, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 3, color: DIM, hyperlink: { slide: hubNo, tooltip: 'Back to the mission map' } }, 'fb_map');
+  T(s, '◂  MISSION MAP', { x: 0.6, y: 7.25, w: 2.2, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 3, color: DIM, hyperlink: { slide: hubNo, tooltip: 'Back to the mission map' } }, 'fb_map');
   if (c.num) T(s, [{ text: `${c.num} · ${c.name}`, options: { color: MUTE } }, { text: `     DISTANCE: ${c.dist.toUpperCase()}`, options: { color: c.a, bold: true } }],
-    { x: 7.2, y: 7.17, w: 5.53, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 3, align: 'right' }, 'fb_ch');
+    { x: 7.2, y: 7.25, w: 5.53, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 3, align: 'right' }, 'fb_ch');
 }
 function chrome(s, ch, hubNo) { swoosh(s, ch); midLogo(s); bottomBar(s, ch, hubNo); }
 function header(s, ch, title, slogan, o = {}) {

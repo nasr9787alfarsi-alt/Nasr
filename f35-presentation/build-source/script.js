@@ -22,7 +22,7 @@ module.exports = [
  {
   "id": "smile",
   "t": "The smile",
-  "text": "July 2011. Lieutenant Colonel Eric Smith takes off from a Lockheed Martin hangar in Texas, to deliver a new F-35 to a base in Florida. He is nervous: billions of dollars in sales depend on this aircraft.\n\n[CLICK] He lands, and he climbs out smiling.\n\nFighter pilots normally come back exhausted and shaking. [CLICK] An Air Force official was quoted saying: \"I've never seen a pilot come back from his first sortie without a huge smile on his face. Programs like this only come around every thirty years or so.\"\n\nWhy was he smiling? To answer that, we have to go back more than a century.",
+  "text": "July 2011. Lieutenant Colonel Eric Smith takes off from a Lockheed Martin hangar in Texas, to deliver a new F-35 to a base in Florida. He is nervous: billions of dollars in sales depend on this aircraft.\n\n[CLICK] He lands, and he climbs out smiling.\n\nFighter pilots normally come back exhausted and shaking. [CLICK] The squadron commander, Lieutenant Colonel Matt Renbarger, put it this way: \"I've never seen a pilot come back from his first sortie without a huge smile on his face. Programs like this only come around every thirty years or so.\"\n\nWhy was he smiling? To answer that, we have to go back more than a century.",
   "src": [
    "N 2:18–3:05: July 2011, lieutenant colonel Eric Smith, Lockheed hangar in Texas, base in Florida, nervous, billions in sales",
    "N 3:38–4:10: climbs out smiling; pilots normally exhausted and shaking",
@@ -93,7 +93,7 @@ module.exports = [
  {
   "id": "paradox",
   "t": "The F-35 paradox",
-  "text": "[CLICK] Speed. The old Phantom reaches Mach 2.2: about one and a half times faster than the F-35, says the documentary. But, as in motor racing, the corners matter too.\n\n[CLICK] Turning. Wing loading is the weight each square metre of wing must carry; lower means more agile. Roughly 300 kilograms for the Rafale, 400 for the Su-35, and about 500 for the F-35.\n\n[CLICK] Weapons. Four air-to-air missiles inside the body, up to ten in total, and a 25-millimetre gun. Russian fighters carry ten to fourteen missiles and a 30-millimetre gun.\n\n[CLICK] Cost. In 2011, Bloomberg reported that its operating costs could reach one trillion dollars.\n\nSlower, less agile, fewer weapons, more expensive. Yet most NATO countries are buying it. Why? Because the rules of war had already changed.",
+  "text": "[CLICK] Speed. The old Phantom reaches Mach 2.2; the F-35, about Mach 1.6. But, as in motor racing, the corners matter too.\n\n[CLICK] Turning. Wing loading is the weight each square metre of wing must carry; lower means more agile. Roughly 300 kilograms for the Rafale, 400 for the Su-35, and about 500 for the F-35.\n\n[CLICK] Weapons. Four air-to-air missiles inside the body, up to ten in total, and a 25-millimetre gun. Russian fighters carry ten to fourteen missiles and a 30-millimetre gun.\n\n[CLICK] Cost. In 2011, Bloomberg reported a Pentagon estimate: up to a trillion dollars to operate the fleet.\n\nSlower, less agile, fewer weapons, more expensive. Yet most NATO countries are buying it. Why? Because the rules of war had already changed.",
   "src": [
    "N 9:04–9:39 + V 9:15: Phantom Mach 2.2; \"1.5x faster than the F-35\"; racing analogy",
    "N 9:40–10:20 + V 9:42, 10:00, 10:03: wing loading; F-35 ~500, Su-35S 400, Rafale 300 kg/m²",
@@ -125,7 +125,7 @@ module.exports = [
  {
   "id": "b29",
   "t": "Ten kilometres up",
-  "text": "And then, Hiroshima. One bomb, weighing about four and a half tonnes. To drop it safely, the aircraft had to fly higher than ten kilometres.\n\n[CLICK] The aircraft was the B-29: thirty metres long, with a forty-two-metre wingspan. The bomb and the aircraft were developed together, as part of the Manhattan Project.\n\nFrom ten kilometres up, a city is just a shape on a map.",
+  "text": "And then, Hiroshima. One bomb, weighing about four and a half tonnes. To drop it safely, the aircraft had to fly higher than ten kilometres.\n\n[CLICK] The aircraft was the B-29: thirty metres long, with a wingspan of about forty-three metres. The bomb came from the Manhattan Project, and the B-29s that carried it were specially modified for the mission.\n\nFrom ten kilometres up, a city is just a shape on a map.",
   "src": [
    "N 13:28–14:30 + V 13:51, 14:18, 14:24: one bomb ~4.5 t, >10 km altitude, B-29 30 m x 42 m, designed together, Manhattan Project, Silverplate",
    "Omitted: the death toll (narration says \"hundreds of thousands\"; not verifiable from the video)",
@@ -144,7 +144,7 @@ module.exports = [
  {
   "id": "radar",
   "t": "The sky becomes a screen",
-  "text": "Back to October 1973. The Phantom was the best aircraft of its time. Yet in eighteen days, Israel lost 102 aircraft, almost all shot down from the ground, according to a Times of Israel report shown in the video.\n\nEgypt used ground-based missiles guided by radar. Here is how radar works.\n\n[CLICK] It sends out a wave.\n[CLICK] The wave hits the aircraft and reflects back.\n[CLICK] And that echo guides the missile to the aircraft.\n\nA cheap missile could now destroy an expensive aircraft and its pilot. The fight moved from the sky to information, to screens.",
+  "text": "Back to October 1973. The Phantom was the best aircraft of its time. Yet in that war, Israel lost 102 aircraft, almost all shot down from the ground, according to a Times of Israel report.\n\nEgypt used ground-based missiles guided by radar. Here is how radar works.\n\n[CLICK] It sends out a wave.\n[CLICK] The wave hits the aircraft and reflects back.\n[CLICK] And that echo guides the missile to the aircraft.\n\nA cheap missile could now destroy an expensive aircraft and its pilot. The fight moved from the sky to screens.",
   "src": [
    "N 15:05–15:28 + V 15:18: Phantoms best; 102 lost in 18 days; Times of Israel: 326 aircraft at start, 102 shot down, almost all by anti-aircraft fire incl. SAMs",
    "N 15:29–15:54 + V 15:30, 16:24: radar transmitted/reflected waves; radar-guided ground missiles",
@@ -172,7 +172,7 @@ module.exports = [
  {
   "id": "ghost",
   "t": "How to hide a building",
-  "text": "How do you hide an aircraft the size of a building, full of missiles, with an engine hot enough to melt its own body?\n\n[CLICK] The key came from a Soviet scientist, Pyotr Ufimtsev. He studied how radar waves scatter from edges, and published it openly. Lockheed's engineers read it.\n\n[CLICK] They built a model made of flat facets, put it on a test pole in front of a radar… and the radar saw nothing.\n\n[CLICK] That work produced the F-117 Nighthawk. Slower than sound, it went in first in the Gulf War and destroyed Iraq's air defences, so the bombers could follow.",
+  "text": "How do you hide an aircraft the size of a building, with an engine hot enough to melt its own body?\n\n[CLICK] The key came from a Soviet scientist, Pyotr Ufimtsev. He studied how radar waves scatter from edges, and published it openly. Lockheed's engineers read it.\n\n[CLICK] They built a model made of flat facets, put it on a test pole in front of a radar… and the radar saw nothing.\n\n[CLICK] That work produced the F-117 Nighthawk. Slower than sound, it went in first in the Gulf War and destroyed Iraq's air defences, so the bombers could follow.",
   "src": [
    "N 17:20–17:57: hide a building-sized aircraft, missiles, guns, engine heat",
    "N 18:54–20:00 + V 19:30–19:36: Ufimtsev diffraction research published openly; Lockheed read it; faceted model; test pole; radar saw nothing",
@@ -233,7 +233,7 @@ module.exports = [
  },
  {
   "id": "helm_a",
-  "text": "Now we can answer our question. Why did Eric Smith come back smiling? The answer is in his helmet.\n\n[CLICK] In the nose, the APG-81 radar by Northrop Grumman tracks targets in the air and on the ground, and maps the ground in high detail.\n\n[CLICK] Around the aircraft are six infrared sensors.\n\n[CLICK] Under the nose, a camera, with a laser that guides missiles.\n\n[CLICK] Other fighters have sensors like these. Here, they all work together through software, and the result appears inside the pilot's helmet.",
+  "text": "Now we can answer our question. Why did Eric Smith come back smiling? The answer is in his helmet.\n\n[CLICK] In the nose, the APG-81 radar by Northrop Grumman tracks targets in the air and on the ground, and maps the terrain.\n\n[CLICK] Around the aircraft are six infrared sensors.\n\n[CLICK] Under the nose, a camera, with a laser that guides missiles.\n\n[CLICK] Other fighters have sensors like these. Here, they all work together through software, and the result appears inside the pilot's helmet.",
   "src": [
    "N 22:26: why did the pilot smile → the helmet (V 22:54 helmets)",
    "N 23:14–23:46 + V 23:18, 23:30, 23:42: APG-81 (Northrop Grumman), air & ground tracking, high-resolution ground mapping; six IR sensors; nose camera with laser",
@@ -281,8 +281,8 @@ module.exports = [
  {
   "id": "distance",
   "t": "The distance",
-  "pause": 3,
-  "text": "The F-35 has been used over Yemen, Syria and Iran. And, most notably, over Gaza: the most advanced jets in the world, over an area with no air defence.\n\n[CLICK] The documentary's final thought: maybe the F-35's evolution is, at heart, an evolution of distance. The distance between the one who kills and the one who is killed. Metres, in a duel. Ten kilometres, for a bomber. Beyond sight, with radar. Invisible, with stealth. And now, a screen, where the gamer sees only dots.\n\n[CLICK] Douhet's theory is still being applied, although international law says civilians must be protected. And, in the documentary's words, the fighter of this era does not see the lives he takes.\n\nSo it asks: can we still call this a war?",
+  "pause": 6,
+  "text": "The F-35 has been used over Yemen, Syria and Iran. And, most notably, over Gaza. In the documentary's words: the most advanced jets in the world, over an area with no air defence.\n\n[CLICK] The documentary's final thought: maybe the F-35's evolution is, at heart, an evolution of distance. Between the one who kills and the one who is killed. Metres, in a duel. Ten kilometres, for a bomber. Beyond sight, with radar. Invisible, with stealth. And now, a screen, where the gamer sees only dots.\n\n[CLICK] Douhet's theory is still being applied, although international law says civilians must be protected. And, in the documentary's words, the fighter of this era does not see the lives he takes.\n\n[CLICK] So it asks:\n\n[PAUSE] Can we still call this a war?",
   "src": [
    "N 27:26–27:50 + V 27:30: used on Yemen, Syria, Iran; most importantly Gaza; no air defence",
    "N 27:51–28:17: evolution of distance between killer and killed; gamer at 10 km sees dots",

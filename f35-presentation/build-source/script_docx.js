@@ -3,8 +3,8 @@ const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, Tab
 const S = require('./script.js');
 const ANIM = JSON.parse(fs.readFileSync(process.argv[2]));
 const OUT = process.argv[3];
-const ACC = 'B3261E', DARK = '1E1E1E', MUTED = '6B6B6B', FONT = 'Segoe UI';
-const words = t => t.replace(/\[CLICK\]/g, '').split(/\s+/).filter(Boolean).length;
+const ACC = '00B477', DARK = '1E1E1E', MUTED = '6B6B6B', FONT = 'Segoe UI';
+const words = t => t.replace(/\[CLICK\]|\[PAUSE\]/g, '').split(/\s+/).filter(Boolean).length;
 const secs = x => Math.round(words(x.text) / 130 * 60 + (x.pause || 0));
 const clicks = t => (t.match(/\[CLICK\]/g) || []).length;
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -18,8 +18,9 @@ const trDesc = (i, x) => {
   if (/^asm_/.test(x.id)) return 'Morph: the 3D parts move (assemble / explode)';
   return TR[t];
 };
-const runs = line => line.split(/(\[CLICK\])/).filter(Boolean).map(p => p === '[CLICK]'
+const runs = line => line.split(/(\[CLICK\]|\[PAUSE\])/).filter(Boolean).map(p => p === '[CLICK]'
   ? new TextRun({ text: '▶ CLICK  ', bold: true, color: ACC, font: FONT, size: 20 })
+  : p === '[PAUSE]' ? new TextRun({ text: '❚❚ PAUSE (2–3 s)  ', bold: true, color: '089AA2', font: FONT, size: 20 })
   : new TextRun({ text: p.replace(/^\s+/, ''), font: FONT, size: 23, color: DARK }));
 const total = S.reduce((a, x) => a + secs(x), 0), totalWords = S.reduce((a, x) => a + words(x.text), 0), totalClicks = S.reduce((a, x) => a + clicks(x.text), 0);
 const P = (t, o = {}) => new Paragraph({ spacing: { after: 80 }, children: [new TextRun(Object.assign({ text: t, font: FONT, size: 21, color: MUTED }, o))] });

@@ -38,8 +38,6 @@ function zoomTarget(s, k) { trans(s, 'morph', 1600, 'whoosh.wav'); }
     img(s, sh.file, { x: PX + sh.x * PS, y: PY + sh.y * PS, w: sh.w * PS, h: sh.h * PS, altText: i === 0 ? 'Title: THE DISTANCE' : '' }, 'Shard' + i);
     shardNames.push(['Shard' + i, sh]);
   });
-  oval(s, { x: PX + 2.8 - 0.4, y: PY + 0.75 - 0.4, w: 0.8, h: 0.8, fill: { color: 'FFFFFF', transparency: 30 } }, 'Flash');
-  glow(s, 'Flash', '9BD7DA', 30, 80);
   T(s, 'The F-35 and a century of air war', { x: M - 0.2, y: 3.85, w: 6.0, h: 0.5, fontFace: F.light, fontSize: 24, color: INK, align: 'center' }, 'Sub');
   line(s, PX + 2.8 - 0.4, 4.5, PX + 2.8 + 0.4, 4.5, { color: '00B477', width: 1.5 }, 'Rule');
   T(s, 'AFTER THE AL DAHEEH DOCUMENTARY (ARABIC)', { x: M - 0.2, y: 4.68, w: 6.0, h: 0.25, fontFace: F.semi, fontSize: 9.5, charSpacing: 4, color: MUTE, align: 'center' }, 'Src');
@@ -56,9 +54,7 @@ function zoomTarget(s, k) { trans(s, 'morph', 1600, 'whoosh.wav'); }
   ]);
   shardNames.forEach(([n, sh], i) => anim(s, { trig: i ? 'with' : 'after', fx: { fly: [sh.dx, sh.dy], rot: sh.rot }, names: [n], dur: 1000, delay: 200 + (i * 37) % 260 }));
   steps(s, [
-    { trig: 'with', fx: 'zoom', names: ['Flash'], dur: 220, delay: 1250, snd: 'impact.wav' },
-    { trig: 'with', fx: 'fadeOut', names: ['Flash'], dur: 700, delay: 1470 },
-    { trig: 'after', fx: 'fadeUp', names: ['Sub', 'Rule', 'Src'], dur: 700 },
+    { trig: 'after', fx: 'fadeUp', names: ['Sub', 'Rule', 'Src'], dur: 700, snd: 'impact.wav' },   // impact as the title locks into place
     { trig: 'after', fx: 'fade', names: ['fb_logo'], dur: 900, delay: 200 },
   ]);
 }
@@ -128,7 +124,7 @@ hub(0);
   T(s, 'He climbs out smiling. Fighter pilots normally come back exhausted and shaking.', { x: 1.45, y: 3.9, w: 4.4, h: 0.55, fontFace: F.body, fontSize: 11.5, color: MUTE }, 'B2t');
   card(s, M, 4.75, 5.35, 1.55, c.a, 'QCard', 30);
   T(s, '“I’ve never seen a pilot come back from his first sortie without a huge smile on his face. Programs like this only come around every thirty years or so.”', { x: M + 0.25, y: 4.9, w: 4.9, h: 0.95, fontFace: F.body, italic: true, fontSize: 12, color: INK }, 'Quote');
-  T(s, 'US AIR FORCE OFFICIAL, QUOTED IN AN EGLIN AFB ARTICLE SHOWN IN THE VIDEO', { x: M + 0.25, y: 5.93, w: 4.9, h: 0.2, fontFace: F.semi, fontSize: 7, charSpacing: 2, color: c.b }, 'QSrc');
+  T(s, 'LT COL MATT RENBARGER, 58TH FIGHTER SQUADRON · USAF', { x: M + 0.25, y: 5.93, w: 4.9, h: 0.22, fontFace: F.semi, fontSize: 7, charSpacing: 1, color: c.b }, 'QSrc');
   // isometric build: platform rises, route appears, the jet drops in
   img(s, 'platform_smile.png', { x: 6.35, y: 2.55, w: 6.6, h: 4.125, altText: '' }, 'Plat');
   const r = (x, y) => [x, y];
@@ -263,7 +259,7 @@ hub(1);
   header(s, 'duel', 'On paper, it should lose', 'by the old rules');
   const c = CH.duel;
   const P = '00B477', V = '089AA2', C2 = '59BDC2';
-  const rows = [['Speed', 'The old Phantom is about 1.5× faster.'], ['Turning', 'Its wings carry more weight: less agile.'], ['Weapons', 'Fewer missiles, a smaller gun.'], ['Cost', 'Operating costs could reach $1 trillion (Bloomberg, 2011).']];
+  const rows = [['Speed', 'The old Phantom: Mach 2.2. The F-35: about Mach 1.6.'], ['Turning', 'Its wings carry more weight: less agile.'], ['Weapons', 'Fewer missiles, a smaller gun.'], ['Cost', 'Up to $1 trillion to operate: a preliminary Pentagon estimate (Bloomberg, 2011).']];
   rows.forEach(([h, t], i) => {
     const y = 2.25 + i * 0.98;
     T(s, String(i + 1).padStart(2, '0'), { x: M, y, w: 0.6, h: 0.4, fontFace: F.head, bold: true, fontSize: 20, color: c.a }, 'Rn' + i);
@@ -287,7 +283,7 @@ hub(1);
   gauge(2, 'WEAPONS', 'air-to-air missiles', [[1.0, 359, V], [0.78, 10 / 14 * 360, P], [0.6, 4 / 14 * 360, 'FFFFFF']], [['RUSSIAN JETS  ·  10–14', '9BD7DA'], ['F-35  ·  4 INSIDE, UP TO 10', '76DFA5']]);
   T(s, '$1 trillion', { x: 5.0, y: 5.72, w: 3.6, h: 0.6, fontFace: F.black, fontSize: 30, color: INK }, 'Cost');
   grad(s, 'Cost', 'D9D9D9', '00B477');
-  T(s, 'possible operating cost, reported by Bloomberg in 2011', { x: 5.02, y: 6.3, w: 3.8, h: 0.22, fontFace: F.body, fontSize: 9, color: MUTE }, 'CostS');
+  T(s, 'lifetime operating cost, preliminary Pentagon estimate (Bloomberg, 2011)', { x: 5.02, y: 6.3, w: 3.8, h: 0.22, fontFace: F.body, fontSize: 9, color: MUTE }, 'CostS');
   T(s, 'Slower, less agile, fewer weapons, more expensive.\nYet most NATO countries are buying it.', { x: 8.75, y: 5.75, w: 4.0, h: 0.7, fontFace: F.head, bold: true, fontSize: 13, color: INK }, 'Yet');
   chrome(s, 'duel', SLIDE_NO.hub2);
   const g = (gi, n) => { const a = []; for (let k = 0; k < n; k++) a.push(`G${gi}a${k}`); return a; };
