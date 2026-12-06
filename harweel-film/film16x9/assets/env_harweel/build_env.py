@@ -14,10 +14,13 @@ import numpy as np
 from mathutils import Vector
 import envlib as E
 from envlib import MB
+import detail as D
+import manifold as MF
 
 OUT = os.path.abspath(sys.argv[1])
 ASSET_DIR = os.path.dirname(OUT)
 rng = np.random.default_rng(1997)
+RD = np.random.default_rng(2031)  # revision 3 secondary detail: separate stream, so the main plant layout is unchanged
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
@@ -44,7 +47,7 @@ M["steel"] = E.mat_paint("Steel_PaintedWhite", (0.74, 0.75, 0.76), 0.5)
 M["galv"] = E.mat_paint("Steel_Galvanised", (0.55, 0.57, 0.58), 0.42, metal=0.85, grime=0.15)
 M["yellow"] = E.mat_paint("Steel_SafetyYellow", (0.82, 0.55, 0.04), 0.5)
 M["alu"] = E.mat_paint("Pipe_AluminiumCladding", (0.80, 0.81, 0.83), 0.28, metal=1.0, grime=0.12, bump_s=0.02)
-M["pipeg"] = E.mat_paint("Pipe_PaintGrey", (0.70, 0.69, 0.66), 0.42, var=0.14, nscale=2.5, bump_s=0.12, coat=0.15, ao=True)
+M["pipeg"] = E.mat_paint("Pipe_PaintGrey", (0.70, 0.69, 0.66), 0.42, var=0.14, nscale=2.5, bump_s=0.12, coat=0.15, ao=True, wear=0.7, dirt_h=1.2)
 M["pipew"] = E.mat_paint("Pipe_PaintWhite", (0.80, 0.80, 0.79), 0.4)
 M["pipey"] = E.mat_paint("Pipe_PaintYellowGas", (0.80, 0.62, 0.12), 0.45)
 M["vessel"] = E.mat_paint("Vessel_White", (0.83, 0.83, 0.82), 0.35)
@@ -53,9 +56,9 @@ M["beige"] = E.mat_paint("Wall_Beige", (0.80, 0.66, 0.45), 0.85, grime=0.2)
 M["beige2"] = E.mat_paint("Wall_BeigeTrim", (0.86, 0.72, 0.28), 0.8)
 M["concrete"] = E.mat_paint("Concrete", (0.62, 0.60, 0.56), 0.9, grime=0.4)
 M["dark"] = E.mat_paint("Steel_DarkGrey", (0.22, 0.23, 0.24), 0.45, metal=0.3, grime=0.3)
-M["valve"] = E.mat_paint("Valve_Body_BlueGrey", (0.13, 0.21, 0.32), 0.38, metal=0.1, grime=0.3, coat=0.3, ao=True)
-M["wheel"] = E.mat_paint("Valve_Handwheel_Red", (0.62, 0.05, 0.03), 0.4, grime=0.15, coat=0.4, ao=True)
-M["bolt"] = E.mat_paint("Bolts_Zinc", (0.42, 0.43, 0.44), 0.35, metal=1.0, grime=0.2, bump_s=0, ao=True)
+M["valve"] = E.mat_paint("Valve_Body_BlueGrey", (0.13, 0.21, 0.32), 0.36, metal=0.1, grime=0.3, coat=0.35, ao=True, wear=1.0, dirt_h=1.2)
+M["wheel"] = E.mat_paint("Valve_Handwheel_Red", (0.62, 0.05, 0.03), 0.38, grime=0.15, coat=0.45, ao=True, wear=0.8, dirt_h=1.2)
+M["bolt"] = E.mat_paint("Bolts_Zinc", (0.42, 0.43, 0.44), 0.32, metal=1.0, grime=0.2, bump_s=0, ao=True, dirt=0.15, streak=0.0)
 M["cont_b"] = E.mat_paint("Container_Blue", (0.18, 0.30, 0.45), 0.6)
 M["cont_w"] = E.mat_paint("Container_White", (0.78, 0.78, 0.76), 0.6)
 M["shrub"] = E.mat_paint("Shrub_DesertGreen", (0.26, 0.27, 0.16), 0.9, var=0.2, grime=0.0, nscale=3.0, bump_s=0.3)
@@ -121,6 +124,75 @@ def mat_fans(name):
 
 
 M["fans"] = mat_fans("AirCooler_FanDeck")
+
+
+def mat_grating(name):
+    """Galvanised bar grating: bearing bars every 33 mm, cross bars every 100 mm (world XY). The pattern fades to its
+    average tone beyond ~14 m from the camera, so it never shimmers in wide shots."""
+    m, N, L = E.new_mat(name)
+    gp = N.new("ShaderNodeNewGeometry")
+    sp = N.new("ShaderNodeSeparateXYZ"); L.new(gp.outputs["Position"], sp.inputs[0])
+
+    def bars(sock, pitch, duty):
+        dv = N.new("ShaderNodeMath"); dv.operation = "DIVIDE"; dv.inputs[1].default_value = pitch; L.new(sock, dv.inputs[0])
+        fr = N.new("ShaderNodeMath"); fr.operation = "FRACT"; L.new(dv.outputs[0], fr.inputs[0])
+        lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = duty; L.new(fr.outputs[0], lt.inputs[0])
+        return lt.outputs[0]
+    mx = N.new("ShaderNodeMath"); mx.operation = "MAXIMUM"
+    L.new(bars(sp.outputs["X"], 0.033, 0.16), mx.inputs[0]); L.new(bars(sp.outputs["Y"], 0.1, 0.06), mx.inputs[1])
+    cam = N.new("ShaderNodeCameraData")
+    fd = N.new("ShaderNodeMapRange"); fd.inputs["From Min"].default_value = 6.0; fd.inputs["From Max"].default_value = 14.0
+    fd.inputs["To Min"].default_value = 1.0; fd.inputs["To Max"].default_value = 0.0; L.new(cam.outputs["View Distance"], fd.inputs["Value"])
+    pat = N.new("ShaderNodeMix"); pat.data_type = "FLOAT"; L.new(fd.outputs[0], pat.inputs["Factor"])
+    pat.inputs["A"].default_value = 0.3; L.new(mx.outputs[0], pat.inputs["B"])
+    col = E.ramp(N, L, pat.outputs["Result"], [(0.0, (0.05, 0.05, 0.05)), (1.0, (0.56, 0.58, 0.59))])
+    n = E.noise(N, L, gp.outputs["Position"], 2.0, 3)
+    dust = N.new("ShaderNodeMix"); dust.data_type = "RGBA"; dust.blend_type = "MULTIPLY"; dust.inputs["Factor"].default_value = 0.35
+    L.new(col.outputs[0], dust.inputs["A"]); L.new(n.outputs["Color"], dust.inputs["B"])
+    b = E.principled(N, None, 0.45, 0.8)
+    L.new(dust.outputs["Result"], b.inputs["Base Color"])
+    L.new(E.bump(N, L, mx.outputs[0], 0.4, 0.004), b.inputs["Normal"])
+    return E.finish(m, b.outputs[0])
+
+
+def mat_track(name):
+    """Tyre track on sand: tinted transparency (darkens whatever sand is beneath, so it always matches), chevron tread,
+    soft broken edges. No shadow, no haze of its own; cut away with the world in the transition."""
+    m, N, L = E.new_mat(name)
+    tc = N.new("ShaderNodeTexCoord")
+    sp = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["UV"], sp.inputs[0])
+    cv = N.new("ShaderNodeMath"); cv.operation = "SUBTRACT"; cv.inputs[1].default_value = 0.5; L.new(sp.outputs["Y"], cv.inputs[0])
+    ab = N.new("ShaderNodeMath"); ab.operation = "ABSOLUTE"; L.new(cv.outputs[0], ab.inputs[0])
+    ch = N.new("ShaderNodeMath"); ch.operation = "MULTIPLY_ADD"; ch.inputs[1].default_value = 0.035; L.new(ab.outputs[0], ch.inputs[0]); L.new(sp.outputs["X"], ch.inputs[2])
+    dv = N.new("ShaderNodeMath"); dv.operation = "DIVIDE"; dv.inputs[1].default_value = 0.085; L.new(ch.outputs[0], dv.inputs[0])
+    fr = N.new("ShaderNodeMath"); fr.operation = "FRACT"; L.new(dv.outputs[0], fr.inputs[0])
+    tr = N.new("ShaderNodeMapRange"); tr.inputs["From Min"].default_value = 0.35; tr.inputs["From Max"].default_value = 0.5
+    tr.inputs["To Min"].default_value = 0.74; tr.inputs["To Max"].default_value = 0.88; L.new(fr.outputs[0], tr.inputs["Value"])
+    n = E.noise(N, L, tc.outputs["Object"], 1.6, 4)
+    ed = N.new("ShaderNodeMath"); ed.operation = "MULTIPLY_ADD"; ed.inputs[1].default_value = 0.22; L.new(n.outputs["Fac"], ed.inputs[0]); L.new(ab.outputs[0], ed.inputs[2])
+    em = N.new("ShaderNodeMapRange"); em.inputs["From Min"].default_value = 0.5; em.inputs["From Max"].default_value = 0.6
+    em.inputs["To Min"].default_value = 1.0; em.inputs["To Max"].default_value = 0.0; L.new(ed.outputs[0], em.inputs["Value"])
+    nf = N.new("ShaderNodeMapRange"); nf.inputs["From Min"].default_value = 0.3; nf.inputs["From Max"].default_value = 0.6
+    nf.inputs["To Min"].default_value = 0.4; nf.inputs["To Max"].default_value = 1.0; L.new(n.outputs["Fac"], nf.inputs["Value"])
+    k = N.new("ShaderNodeMath"); k.operation = "MULTIPLY"; L.new(em.outputs[0], k.inputs[0]); L.new(nf.outputs[0], k.inputs[1])
+    tint = N.new("ShaderNodeMix"); tint.data_type = "RGBA"; L.new(k.outputs[0], tint.inputs["Factor"]); tint.inputs["A"].default_value = (1, 1, 1, 1)
+    tcol = N.new("ShaderNodeCombineColor"); L.new(tr.outputs[0], tcol.inputs[0]); L.new(tr.outputs[0], tcol.inputs[2])
+    tg = N.new("ShaderNodeMath"); tg.operation = "MULTIPLY"; tg.inputs[1].default_value = 0.97; L.new(tr.outputs[0], tg.inputs[0]); L.new(tg.outputs[0], tcol.inputs[1])
+    L.new(tcol.outputs[0], tint.inputs["B"])
+    tb = N.new("ShaderNodeBsdfTransparent"); L.new(tint.outputs["Result"], tb.inputs["Color"])
+    out = N.get("Material Output") or N.new("ShaderNodeOutputMaterial")
+    cg = N.new("ShaderNodeGroup"); cg.node_tree = E.cut_group()
+    L.new(tb.outputs[0], cg.inputs[0]); L.new(cg.outputs[0], out.inputs["Surface"])
+    return m
+
+
+M["grating"] = mat_grating("Grating_Galvanised")
+M["cable"] = E.mat_paint("Cable_BlackRubber", (0.03, 0.03, 0.032), 0.55, grime=0.5, dirt=0.4, streak=0.0, bump_s=0.0)
+M["jbox"] = E.mat_paint("JunctionBox_Stainless", (0.62, 0.63, 0.64), 0.3, metal=0.9, grime=0.2, bump_s=0.0)
+M["jbox_door"] = E.mat_paint("JunctionBox_Door", (0.70, 0.71, 0.72), 0.22, metal=0.9, grime=0.15, bump_s=0.0)
+M["fireproof"] = E.mat_paint("Fireproofing_Concrete", (0.66, 0.64, 0.60), 0.9, var=0.12, grime=0.35, nscale=1.5, bump_s=0.15)
+M["track"] = mat_track("Ground_TyreTrack")
+M["marker"] = E.mat_paint("Marker_Post_Yellow", (0.85, 0.62, 0.05), 0.5, grime=0.3)
 
 
 def mat_sand(name):
@@ -405,19 +477,32 @@ road("Road_To_Flare", [(262, 140), (330, 205)], 6, False)
 
 
 def pipe_rack(mb, x0, x1, y, width=8.0, levels=(6.0, 9.0), axis="x", npipe=8, cooler=None):
-    """Two-level pipe rack: portal bents every 6 m, longitudinal struts, pipes on each level. cooler=(a,b) adds air-cooler deck."""
+    """Two-level pipe rack: portal bents every 6 m with fireproofed legs, longitudinal struts, X-bracing every 4th bay,
+    pipes on T-shoes (U-bolts on every other bent), a cable tray tier on top, junction boxes and access ladders.
+    cooler=(a,b) adds an air-cooler deck with a handrailed walkway."""
     L = abs(x1 - x0); nb = max(2, int(L / 6) + 1)
     def P(s, t, z):  # s along, t across
         return (s, y + t, z) if axis == "x" else (y + t, s, z)
     lo, hi = min(x0, x1), max(x0, x1)
-    for i in range(nb):
-        s = lo + (hi - lo) * i / (nb - 1)
+    ss = [lo + (hi - lo) * i / (nb - 1) for i in range(nb)]
+    for i, s in enumerate(ss):
         top = levels[-1] + (5.0 if cooler and cooler[0] <= s <= cooler[1] else 0)
         for t in (-width / 2, width / 2):
             mb.beam(P(s, t, 0), P(s, t, top), 0.38, "steel")
             mb.box(P(s, t, 0.15), (0.9, 0.9, 0.3), "concrete")
+            px, py, _ = P(s, t, 0)
+            D.fireproofing(mb, px, py, min(4.2, levels[0] - 0.4))
         for z in levels:
             mb.beam(P(s, -width / 2, z), P(s, width / 2, z), 0.32, "steel")
+        if i % 4 == 1 and i + 1 < nb:  # longitudinal X-bracing in the column planes
+            for t in (-width / 2, width / 2):
+                mb.beam(P(s, t, 4.4), P(ss[i + 1], t, levels[0]), 0.16, "steel")
+                mb.beam(P(ss[i + 1], t, 4.4), P(s, t, levels[0]), 0.16, "steel")
+        if RD.random() < 0.22:  # junction box on a leg, conduit up to the tray tier
+            t = width / 2 * (1 if RD.random() < 0.5 else -1)
+            px, py, _ = P(s, t, 0)
+            face = (0, math.copysign(1, t)) if axis == "x" else (math.copysign(1, t), 0)
+            D.junction_box(mb, px + face[0] * 0.25, py + face[1] * 0.25, 1.45, face, conduit_to=levels[-1] + 1.0)
     for t in (-width / 2, width / 2):
         mb.beam(P(lo, t, levels[-1]), P(hi, t, levels[-1]), 0.25, "steel")
     radii = [0.45, 0.32, 0.25, 0.4, 0.18, 0.3, 0.22, 0.15, 0.36, 0.2]
@@ -428,8 +513,25 @@ def pipe_rack(mb, x0, x1, y, width=8.0, levels=(6.0, 9.0), axis="x", npipe=8, co
         while k < npipe and t < width / 2 - 0.4:
             r = radii[(k + li * 3) % len(radii)]
             t += r
-            mb.cyl(P(lo, t, z + r + 0.16), P(hi, t, z + r + 0.16), r, pm[(k + li * 2) % len(pm)], seg=12, caps=False)
+            zc = z + 0.16 + 0.13 + r  # pipe sits on a 0.13 m T-shoe
+            mb.cyl(P(lo, t, zc), P(hi, t, zc), r, pm[(k + li * 2) % len(pm)], seg=14, caps=False)
+            for i, s in enumerate(ss):
+                D.pipe_shoe(mb, s, y + t, z + 0.16, axis, clamp=(i % 2 == 0 and r < 0.36), pr=r)
             t += r + 0.22; k += 1
+    # cable tray tier above the top level, on short posts at every bent
+    tz = levels[-1] + 1.15
+    tt = width / 2 - 0.55
+    if not cooler or cooler[1] - cooler[0] < L * 0.9:
+        for s in ss:
+            mb.beam(P(s, tt, levels[-1] + 0.16), P(s, tt, tz), 0.1, "steel")
+            mb.beam(P(s, tt - 0.35, tz - 0.05), P(s, tt + 0.35, tz - 0.05), 0.08, "steel")
+        D.tray_run(mb, P(lo, tt, tz), P(hi, tt, tz), w=0.6, ncab=6)
+    # access ladders to the first level at both ends
+    for s in (lo + 0.6, hi - 0.6):
+        if axis == "x":
+            D.caged_ladder(mb, (s, y - width / 2 - 0.25, 0.0), levels[0] + 0.16, (0, -1))
+        else:
+            D.caged_ladder(mb, (y - width / 2 - 0.25, s, 0.0), levels[0] + 0.16, (-1, 0))
     if cooler:
         a, b = cooler
         zt = levels[-1] + 5.0
@@ -438,23 +540,19 @@ def pipe_rack(mb, x0, x1, y, width=8.0, levels=(6.0, 9.0), axis="x", npipe=8, co
         for i in range(nf):
             for t in (-width / 4 - 0.5, width / 4 + 0.5):
                 c = P(a + 2 + 4 * i, t, zt + 0.25)
-                mb.cyl(c, (c[0], c[1], c[2] + 0.9), 1.75, "fans", seg=16, caps=True, smooth=True)
-        for i in range(int((b - a) / 6) + 1):
-            for t in (-width / 2 - 1, width / 2 + 1):
-                mb.beam(P(a + 6 * i, t, zt + 0.25), P(a + 6 * i, t, zt + 1.4), 0.08, "yellow")
-            mb.beam(P(a, -width / 2 - 1, zt + 1.4), P(b, -width / 2 - 1, zt + 1.4), 0.06, "yellow")
-            mb.beam(P(a, width / 2 + 1, zt + 1.4), P(b, width / 2 + 1, zt + 1.4), 0.06, "yellow")
+                mb.cyl(c, (c[0], c[1], c[2] + 0.9), 1.75, "fans", seg=24, caps=True, smooth=True)
+                mb.cyl((c[0], c[1], c[2] + 0.9), (c[0], c[1], c[2] + 1.0), 1.8, "galv", seg=24, caps=False)  # fan ring lip
+        # walkways with rails along both long edges of the deck, plus header boxes under the deck
+        for t in (-width / 2 - 0.5, width / 2 + 0.5):
+            mb.box(P((a + b) / 2, t, zt + 0.3), (b - a, 0.9, 0.05) if axis == "x" else (0.9, b - a, 0.05), "grating")
+            D.rail_run(mb, P(a, t + math.copysign(0.45, t), 0)[:2], P(b, t + math.copysign(0.45, t), 0)[:2], zt + 0.3)
+        for t in (-width / 4 - 0.5, width / 4 + 0.5):
+            mb.box(P((a + b) / 2, t, zt - 0.55), (b - a - 1, 0.7, 0.6) if axis == "x" else (0.7, b - a - 1, 0.6), "steel")
+        D.caged_ladder(mb, P(a - 0.4, -width / 2 - 0.4, 0.0), zt + 0.3, (-1, 0) if axis == "x" else (0, -1))
 
 
-def handrail(mb, x0, y0, x1, y1, z):
-    for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
-        a, b = Vector((a[0], a[1], z)), Vector((b[0], b[1], z))
-        mb.beam(a + Vector((0, 0, 1.1)), b + Vector((0, 0, 1.1)), 0.06, "yellow")
-        mb.beam(a + Vector((0, 0, 0.55)), b + Vector((0, 0, 0.55)), 0.05, "yellow")
-        n = max(1, int((b - a).length / 2.0))
-        for k in range(n):
-            p = a + (b - a) * (k / n)
-            mb.beam(p, p + Vector((0, 0, 1.1)), 0.05, "yellow")
+def handrail(mb, x0, y0, x1, y1, z, gap=None):
+    D.rail_rect(mb, x0, y0, x1, y1, z, gap)
 
 
 def stair(mb, x, y, h, dirx=1):
@@ -465,17 +563,41 @@ def stair(mb, x, y, h, dirx=1):
         ex = x + 4.5 * dirx if k % 2 == 0 else x
         yy = y + (0 if k % 2 == 0 else 1.2)
         for t in (0, 1.0):
-            mb.beam((sx, yy + t, z), (ex, yy + t, z1), 0.12, "yellow")
+            mb.beam((sx, yy + t, z), (ex, yy + t, z1), 0.12, "yellow")  # stringers
+            mb.cyl((sx, yy + t + (0.06 if t else -0.06), z + 1.0), (ex, yy + t + (0.06 if t else -0.06), z1 + 1.0), 0.024, "yellow", seg=6, caps=False)
+            mb.cyl((sx, yy + t + (0.06 if t else -0.06), z + 0.5), (ex, yy + t + (0.06 if t else -0.06), z1 + 0.5), 0.02, "yellow", seg=6, caps=False)
+            for f in (0.0, 0.5, 1.0):
+                p = (sx + (ex - sx) * f, yy + t + (0.06 if t else -0.06), z + (z1 - z) * f)
+                mb.cyl(p, (p[0], p[1], p[2] + 1.0), 0.024, "yellow", seg=6, caps=False)
         n = int((z1 - z) / 0.25)
         for i in range(1, n):
             f = i / n
-            mb.box((sx + (ex - sx) * f, yy + 0.5, z + (z1 - z) * f), (0.28, 1.0, 0.04), "galv")
-        mb.box((ex, y + 0.6, z1), (1.4, 2.4, 0.08), "galv")
+            mb.box((sx + (ex - sx) * f, yy + 0.5, z + (z1 - z) * f), (0.28, 1.0, 0.04), "grating")
+        mb.box((ex, y + 0.6, z1), (1.4, 2.4, 0.08), "grating")
+        D.rail_run(mb, (ex + 0.7 * dirx * (1 if k % 2 == 0 else -1), y - 0.6), (ex + 0.7 * dirx * (1 if k % 2 == 0 else -1), y + 1.8), z1)
         z = z1; k += 1
 
 
+def pump_set(mb, px, py):
+    """Horizontal centrifugal pump on a baseplate: volute casing, coupling guard, motor with cooling fins and fan cowl."""
+    mb.box((px, py, 0.2), (2.6, 1.1, 0.4), "concrete")
+    mb.box((px, py, 0.45), (2.3, 0.8, 0.1), "steel")
+    mb.cyl((px - 0.75, py - 0.22, 0.85), (px - 0.75, py + 0.22, 0.85), 0.36, "valve", seg=20)  # volute
+    mb.cyl((px - 0.75, py, 1.2), (px - 0.75, py, 1.7), 0.12, "valve", seg=12)  # discharge
+    mb.cyl((px - 0.75, py, 1.7), (px - 0.75, py, 1.78), 0.2, "valve", seg=14)
+    mb.cyl((px - 1.35, py, 0.85), (px - 1.12, py, 0.85), 0.14, "valve", seg=12)  # suction
+    mb.box((px - 0.15, py, 0.82), (0.6, 0.42, 0.42), "yellow")  # coupling guard
+    mb.cyl((px + 0.2, py, 0.85), (px + 1.0, py, 0.85), 0.33, "cont_b", seg=20)  # motor
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        mb.box((px + 0.6, py + 0.34 * math.cos(a), 0.85 + 0.34 * math.sin(a)), (0.75, 0.03, 0.03), "cont_b")
+    mb.cyl((px + 1.0, py, 0.85), (px + 1.2, py, 0.85), 0.3, "cont_b", seg=20)
+    mb.box((px + 0.55, py + 0.4, 1.05), (0.25, 0.08, 0.3), "dark")  # terminal box
+
+
 def module(mb, cx, cy, w, d, h, face):
-    """Steel process module (stick-built frame) with grating floors, rails, bracing, vessels, drums, pumps, piping.
+    """Steel process module (stick-built frame) with grating floors, rails, bracing, vessels, drums, pumps, piping,
+    plus revision 3 detail: fireproofed legs, caged ladders, junction boxes, cable riser, small-bore lines, lighting.
     face: +1/-1 = side towards the main pipe rack (pipes leave on that side)."""
     nx, ny = max(2, round(w / 6.5)), max(2, round(d / 6.5))
     xs = [cx - w / 2 + w * i / nx for i in range(nx + 1)]
@@ -485,6 +607,7 @@ def module(mb, cx, cy, w, d, h, face):
         for y in ys:
             mb.beam((x, y, 0), (x, y, h), 0.36, "steel")
             mb.box((x, y, 0.2), (0.8, 0.8, 0.4), "concrete")
+            D.fireproofing(mb, x, y, (levels[0] if levels else h) - 0.35)
     for z in levels + [h]:
         for x in xs:
             mb.beam((x, ys[0], z), (x, ys[-1], z), 0.3, "steel")
@@ -496,30 +619,43 @@ def module(mb, cx, cy, w, d, h, face):
             for j in range(ny):
                 if (i + j + li) % 4 == 3:
                     continue
-                mb.box(((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, z + 0.17), (xs[i + 1] - xs[i] - 0.05, ys[j + 1] - ys[j] - 0.05, 0.05), "galv")
-        handrail(mb, xs[0], ys[0], xs[-1], ys[-1], z + 0.2)
+                mb.box(((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, z + 0.17), (xs[i + 1] - xs[i] - 0.05, ys[j + 1] - ys[j] - 0.05, 0.05), "grating")
+        handrail(mb, xs[0], ys[0], xs[-1], ys[-1], z + 0.2, gap=(1, (ys[li % ny] + ys[li % ny + 1]) / 2, 1.2))  # opening at the arriving ladder
+        # light fittings under the floor (warm, lit at dawn)
+        for k in range(2):
+            lx, ly = float(RD.uniform(xs[0] + 1, xs[-1] - 1)), float(RD.uniform(ys[0] + 1, ys[-1] - 1))
+            mb.box((lx, ly, z - 0.32), (0.6, 0.18, 0.1), "dark")
+            mb.box((lx, ly, z - 0.375), (0.52, 0.12, 0.012), "lamp")
     # X bracing on the two end frames, first level
     zb = levels[0] if levels else h
     for x in (xs[0], xs[-1]):
         for j in range(ny):
             mb.beam((x, ys[j], 0.3), (x, ys[j + 1], zb), 0.2, "steel")
             mb.beam((x, ys[j + 1], 0.3), (x, ys[j], zb), 0.2, "steel")
+    # caged ladders between levels on the east frame (alternate bays)
+    zl = [0.0] + levels
+    for k in range(len(zl) - 1):
+        yl = ys[k % ny] + (ys[1] - ys[0]) * 0.5
+        D.caged_ladder(mb, (xs[-1] + 0.25, yl, zl[k] + (0.2 if k else 0.0)), zl[k + 1] + 0.2, (1, 0))
     # equipment
     nv = int(rng.integers(1, 4))
     for k in range(nv):
         i, j = int(rng.integers(0, nx)), int(rng.integers(0, ny))
         r = float(rng.uniform(0.8, 1.7)); hh = float(rng.uniform(5, h + 6))
         base_z = 0.0 if rng.random() < 0.7 or not levels else levels[0] + 0.2
-        mb.vessel_v(((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, base_z), r, hh - base_z, "vessel")
+        vx, vy = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+        mb.vessel_v((vx, vy, base_z), r, hh - base_z, "vessel")
+        D.vessel_trim(mb, RD, vx, vy, base_z, r, hh - base_z, ladder=(base_z + 0.6 * r + hh - base_z > h + 1.5))
     if levels and rng.random() < 0.8:
         z = levels[0] + 0.2
         r = float(rng.uniform(0.9, 1.4))
-        mb.vessel_h((cx + rng.uniform(-w / 5, w / 5), cy + rng.uniform(-d / 6, d / 6), z + r + 0.9), r, float(rng.uniform(6, min(12, w - 4))), "vessel", saddle_mat="steel")
+        hx, hy, hL = cx + rng.uniform(-w / 5, w / 5), cy + rng.uniform(-d / 6, d / 6), float(rng.uniform(6, min(12, w - 4)))
+        mb.vessel_h((hx, hy, z + r + 0.9), r, hL, "vessel", saddle_mat="steel")
+        for k in range(3):
+            D.nozzle(mb, (hx - hL / 3 + k * hL / 3, hy, z + r + 0.9 + r * 0.95), (0, 0, 1), float(RD.choice([0.1, 0.14, 0.2])), L=0.3)
     for k in range(int(rng.integers(2, 5))):  # pumps on skids at grade
         px, py = cx + rng.uniform(-w / 2 + 2, w / 2 - 2), cy + rng.uniform(-d / 2 + 2, d / 2 - 2)
-        mb.box((px, py, 0.2), (2.4, 1.0, 0.4), "concrete")
-        mb.cyl((px - 0.8, py, 0.75), (px + 0.4, py, 0.75), 0.32, "valve", seg=12)
-        mb.box((px + 0.9, py, 0.75), (0.8, 0.6, 0.6), "cont_b")
+        pump_set(mb, px, py)
     # piping: risers + runs towards the rack face
     yf = cy + face * d / 2
     for k in range(int(rng.integers(4, 9))):
@@ -528,9 +664,22 @@ def module(mb, cx, cy, w, d, h, face):
         z = float(rng.choice(levels + [h - 1.0])) - 0.6 if levels else h - 1
         mt = str(rng.choice(["alu", "alu", "pipeg", "pipew", "pipey"]))
         py0 = cy + rng.uniform(-d / 3, d / 3)
-        mb.cyl((px, py0, 0.6), (px, py0, z), r, mt, seg=10)
-        mb.cyl((px, py0, z), (px, yf + face * 1.5, z), r, mt, seg=10)
-        mb.cyl((px, yf + face * 1.5, z), (px, yf + face * 1.5, 6.6), r, mt, seg=10)
+        D.bent_pipe(mb, [(px, py0, 0.6), (px, py0, z), (px, yf + face * 1.5, z), (px, yf + face * 1.5, 6.6)], r, mt, (1, 0, 0), bend=r * 2.5, seg=12)
+        mb.cyl((px, py0, 0.6), (px, py0, 0.68), r + 0.07, mt, seg=14)  # flange at the nozzle
+    # small-bore instrument lines and junction boxes on the columns
+    for k in range(int(RD.integers(4, 8))):
+        x, y = xs[int(RD.integers(0, nx + 1))], ys[int(RD.integers(0, ny + 1))]
+        sd = (math.copysign(1, x - cx), 0) if RD.random() < 0.5 else (0, math.copysign(1, y - cy))
+        D.smallbore_run(mb, RD, x, y, 0.4, (levels[0] if levels else h) - 0.5, sd, str(RD.choice(["bolt", "pipew", "galv"])))
+    for k in range(int(RD.integers(2, 5))):
+        x, y = xs[int(RD.integers(0, nx + 1))], ys[int(RD.integers(0, ny + 1))]
+        fdir = (math.copysign(1, x - cx), 0) if abs(x - cx) > abs(y - cy) else (0, math.copysign(1, y - cy))
+        D.junction_box(mb, x + fdir[0] * 0.3, y + fdir[1] * 0.3, 1.5, fdir, conduit_to=(levels[0] if levels else h) - 0.3)
+    # vertical cable riser on the rack face, joining a tray under the first floor
+    if levels:
+        rx = cx + float(RD.uniform(-w / 3, w / 3))
+        D.tray_run(mb, (rx, yf - face * 0.45, 0.3), (rx, yf - face * 0.45, levels[0] - 0.4), w=0.45, ncab=4, side=(1, 0, 0))
+        D.tray_run(mb, (xs[0] + 0.5, yf - face * 0.45, levels[0] - 0.4), (xs[-1] - 0.5, yf - face * 0.45, levels[0] - 0.4), w=0.45, ncab=4)
     stair(mb, xs[0] + 0.6, ys[0] - 2.6, levels[-1] if levels else h)
 
 
@@ -545,14 +694,31 @@ def gable(mb, cx, cy, w, d, h, clad="clad", pitch=0.2):
         v += [(a, b, c + 0.18) for a, b, c in v]
         f = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
         mb.add(v, f if sgn < 0 else [t[::-1] for t in f], "roof")
+        mb.cyl((cx - w / 2 - 0.4, y0 + sgn * 0.1, rz - 0.2), (cx + w / 2 + 0.4, y0 + sgn * 0.1, rz - 0.2), 0.08, "roof", seg=8)  # gutter
     # gable end triangles
     for sx in (-1, 1):
         x = cx + sx * w / 2
         mb.add([(x, cy - d / 2, rz), (x, cy + d / 2, rz), (x, cy, ridge)], [(0, 1, 2) if sx > 0 else (2, 1, 0)], clad)
     mb.box((cx, cy, ridge + 0.4), (w * 0.8, 1.2, 0.7), "roof")  # ridge vent
-    for sx in (-0.3, 0.25):  # roller doors + louvres
-        mb.box((cx + sx * w, cy - d / 2 - 0.06, 0.5 + 2.6), (4.5, 0.12, 5.2), "dark")
+    for sx in (-0.3, 0.25):  # roller doors with canopy and a lamp + louvres
+        dx = cx + sx * w
+        mb.box((dx, cy - d / 2 - 0.06, 0.5 + 2.6), (4.5, 0.12, 5.2), "dark")
+        for zz in np.arange(0.9, 5.6, 0.35):
+            mb.box((dx, cy - d / 2 - 0.13, zz), (4.4, 0.02, 0.05), "roof")  # door slats
+        mb.box((dx, cy - d / 2 - 0.9, 6.0), (5.2, 1.8, 0.12), "roof")
+        mb.box((dx, cy - d / 2 - 0.2, 5.9), (0.5, 0.25, 0.12), "dark")
+        mb.box((dx, cy - d / 2 - 0.2, 5.83), (0.42, 0.18, 0.02), "lamp")
+        mb.box((dx + 3.2, cy - d / 2 - 0.08, 0.5 + 1.05), (0.95, 0.1, 2.1), "dark")  # personnel door
     mb.box((cx, cy + d / 2 + 0.06, 0.5 + h * 0.7), (w * 0.6, 0.12, 1.2), "dark")
+    for k in range(int(w / 6)):  # louvres
+        mb.box((cx - w * 0.3 + 1 + k * 4.5, cy - d / 2 - 0.08, 0.5 + h * 0.78), (1.6, 0.1, 1.0), "galv")
+    for sx in (-1, 1):  # downpipes
+        for sy in (-1, 1):
+            mb.cyl((cx + sx * (w / 2 - 0.3), cy + sy * (d / 2 + 0.35), 0.5), (cx + sx * (w / 2 - 0.3), cy + sy * (d / 2 + 0.35), rz - 0.2), 0.06, "roof", seg=8)
+    D.caged_ladder(mb, (cx + w / 2 + 0.25, cy + d * 0.3, 0.5), rz, (1, 0))  # roof access ladder on the gable end
+    for k in range(2):
+        mb.box((cx - w / 4 + k * w / 2, cy - d / 2 - 0.7, 0.5 + 0.6), (1.2, 0.9, 1.2), "galv")  # condensing units
+        mb.cyl((cx - w / 4 + k * w / 2, cy - d / 2 - 0.7, 0.5 + 1.21), (cx - w / 4 + k * w / 2, cy - d / 2 - 0.7, 0.5 + 1.23), 0.4, "dark", seg=16)
 
 
 def admin(mb, cx, cy, w, d, h):
@@ -563,7 +729,9 @@ def admin(mb, cx, cy, w, d, h):
         for zz in ([1.4] if h < 6 else [1.4, 4.6]):
             n = int(w / 4)
             for i in range(n):
-                mb.box((cx - w / 2 + 2 + i * (w - 4) / max(1, n - 1), cy + fy * (d / 2 + 0.03), 0.4 + zz + 0.6), (1.8, 0.08, 1.3), "glass")
+                wx = cx - w / 2 + 2 + i * (w - 4) / max(1, n - 1)
+                mb.box((wx, cy + fy * (d / 2 + 0.03), 0.4 + zz + 0.6), (1.8, 0.08, 1.3), "glass")
+                mb.box((wx, cy + fy * (d / 2 + 0.1), 0.4 + zz + 1.32), (2.0, 0.22, 0.08), "beige2")  # sun shade
     mb.box((cx, cy - d / 2 - 1.5, 0.4 + 2.8), (6, 3, 0.25), "roofred")
     for k in range(3):
         mb.box((cx - w / 3 + k * w / 3, cy, 0.4 + h + 1.1), (1.6, 1.2, 0.9), "galv")  # HVAC units
@@ -571,25 +739,61 @@ def admin(mb, cx, cy, w, d, h):
 
 def tank(mb, cx, cy, r, h):
     mb.cyl((cx, cy, 0), (cx, cy, 0.35), r + 0.8, "concrete", seg=40)
-    mb.cyl((cx, cy, 0.35), (cx, cy, h), r, "vessel", seg=40, caps=False)
-    mb.cyl((cx, cy, h), (cx, cy, h + r * 0.2), r, "vessel", seg=40, r1=0.6)
-    mb.torus((cx, cy, h + 1.1), (0, 0, 1), r - 0.2, 0.04, "yellow", seg=48, sseg=4)
+    mb.cyl((cx, cy, 0.35), (cx, cy, h), r, "vessel", seg=48, caps=False)
+    mb.cyl((cx, cy, h), (cx, cy, h + r * 0.2), r, "vessel", seg=48, r1=0.6)
+    for z in np.arange(1.9, h, 1.9):  # shell course seams (welded rings)
+        mb.cyl((cx, cy, z), (cx, cy, z + 0.03), r + 0.012, "vessel", seg=48, caps=False)
+    mb.torus((cx, cy, h + 1.1), (0, 0, 1), r - 0.2, 0.025, "yellow", seg=48, sseg=6)
+    mb.torus((cx, cy, h + 0.6), (0, 0, 1), r - 0.2, 0.02, "yellow", seg=48, sseg=6)
+    for k in range(24):
+        t = 2 * math.pi * k / 24
+        mb.cyl((cx + (r - 0.2) * math.cos(t), cy + (r - 0.2) * math.sin(t), h + 0.05), (cx + (r - 0.2) * math.cos(t), cy + (r - 0.2) * math.sin(t), h + 1.1), 0.02, "yellow", seg=5, caps=False)
+    mb.torus((cx, cy, h - 0.3), (0, 0, 1), r + 0.25, 0.05, "pipeg", seg=48, sseg=8)  # fire-water spray ring
+    for a in (0.6, 2.4, 4.1):
+        nx_, ny_ = math.cos(a), math.sin(a)
+        D.nozzle(mb, (cx + r * nx_ * 0.99, cy + r * ny_ * 0.99, 1.1), (nx_, ny_, 0), 0.25, L=0.35, bolts=12)
+    mb.cyl((cx + r * 0.4, cy, h + r * 0.12), (cx + r * 0.4, cy, h + r * 0.12 + 0.8), 0.15, "galv", seg=12)  # vent
     a = 0.0
-    for k in range(int(h / 0.6)):  # spiral stair stringer
+    for k in range(int(h / 0.6)):  # spiral stair: stringer, treads, outer handrail
         t0, t1 = a, a + 0.12
         p0 = (cx + (r + 0.6) * math.cos(t0), cy + (r + 0.6) * math.sin(t0), 0.35 + k * 0.6)
         p1 = (cx + (r + 0.6) * math.cos(t1), cy + (r + 0.6) * math.sin(t1), 0.35 + (k + 1) * 0.6)
-        mb.beam(p0, p1, 0.1, "yellow"); a = t1
+        mb.beam(p0, p1, 0.1, "yellow")
+        q0 = (cx + (r + 1.15) * math.cos(t0), cy + (r + 1.15) * math.sin(t0), 0.35 + k * 0.6 + 1.0)
+        q1 = (cx + (r + 1.15) * math.cos(t1), cy + (r + 1.15) * math.sin(t1), 0.35 + (k + 1) * 0.6 + 1.0)
+        mb.cyl(q0, q1, 0.022, "yellow", seg=5, caps=False)
+        mb.cyl((q0[0], q0[1], q0[2] - 1.0), q0, 0.02, "yellow", seg=5, caps=False)
+        mb.box(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, p0[2] + 0.3), (0.5, 0.5, 0.04), "grating", rz=(t0 + t1) / 2)
+        a = t1
 
 
 def column(mb, cx, cy, r, h):
     mb.box((cx, cy, 0.5), (r * 2 + 2, r * 2 + 2, 1.0), "concrete")
-    mb.vessel_v((cx, cy, 1.0), r, h, "vessel", seg=24)
-    for z in np.arange(8, h, 7.0):
-        mb.cyl((cx, cy, z), (cx, cy, z + 0.12), r + 1.3, "galv", seg=24)
-        mb.torus((cx, cy, z + 1.2), (0, 0, 1), r + 1.25, 0.04, "yellow", seg=28, sseg=4)
-    mb.beam((cx + r + 0.4, cy, 1.0), (cx + r + 0.4, cy, h), 0.12, "yellow")
-    mb.cyl((cx - r - 0.5, cy, 1.0), (cx - r - 0.5, cy, h + 1), 0.3, "alu", seg=10)
+    mb.vessel_v((cx, cy, 1.0), r, h, "vessel", seg=32)
+    zp = list(np.arange(8, h, 7.0))
+    for z in zp:  # platforms: grating ring, toe plate, two-rail handrail with posts
+        mb.cyl((cx, cy, z), (cx, cy, z + 0.12), r + 1.3, "grating", seg=32)
+        mb.cyl((cx, cy, z + 0.12), (cx, cy, z + 0.22), r + 1.3, "yellow", seg=32, caps=False)
+        mb.torus((cx, cy, z + 1.2), (0, 0, 1), r + 1.25, 0.03, "yellow", seg=40, sseg=6)
+        mb.torus((cx, cy, z + 0.65), (0, 0, 1), r + 1.25, 0.025, "yellow", seg=40, sseg=6)
+        for k in range(14):
+            t = 2 * math.pi * k / 14
+            mb.cyl((cx + (r + 1.25) * math.cos(t), cy + (r + 1.25) * math.sin(t), z + 0.12), (cx + (r + 1.25) * math.cos(t), cy + (r + 1.25) * math.sin(t), z + 1.2), 0.025, "yellow", seg=5, caps=False)
+    # caged ladder flights between platforms, alternating sides
+    zs = [1.0] + zp
+    for k in range(len(zs) - 1):
+        a = 0.35 if k % 2 == 0 else -0.35
+        lx, ly = cx + (r + 0.3) * math.cos(a), cy + (r + 0.3) * math.sin(a)
+        D.caged_ladder(mb, (lx, ly, zs[k] + (0.12 if k else 0.0)), zs[k + 1] + 0.12, (math.cos(a), math.sin(a)))
+    mb.cyl((cx - r - 0.5, cy, 1.0), (cx - r - 0.5, cy, h + 1), 0.3, "alu", seg=12)
+    for z in np.arange(4.0, h, 6.0):  # pipe guides on the riser
+        mb.box((cx - r - 0.25, cy, z), (0.5, 0.12, 0.12), "steel")
+    for k, z in enumerate(np.arange(3.5, h - 1, 5.5)):  # nozzles with flanges
+        a = 2.4 + 0.9 * (k % 3)
+        D.nozzle(mb, (cx + r * 0.98 * math.cos(a), cy + r * 0.98 * math.sin(a), z), (math.cos(a), math.sin(a), 0), 0.16, L=0.4, bolts=8)
+    # davit at the top for lifting
+    mb.cyl((cx + r * 0.6, cy - r * 0.6, h + r * 0.5 + 1.0), (cx + r * 0.6, cy - r * 0.6, h + r * 0.5 + 3.2), 0.09, "yellow", seg=10)
+    mb.cyl((cx + r * 0.6, cy - r * 0.6, h + r * 0.5 + 3.1), (cx + r * 0.6 + 2.0, cy - r * 0.6, h + r * 0.5 + 3.1), 0.07, "yellow", seg=10)
     mb.cyl((cx + r * 0.5, cy, h + r * 0.5 + 1.0), (cx + r * 0.5, cy, h + r * 0.5 + 1.35), 0.14, "avlight", seg=10)
 
 
@@ -731,67 +935,30 @@ mb = MB()
 MY = -132.0
 PIPES = [(-132.75, 0.14), (-132.0, 0.19), (-131.25, 0.14)]
 X0, X1, PZ = -213.0, -187.0, 0.78
-for x in np.arange(X0 + 1, X1, 3.0):
-    mb.box((x, MY, 0.2), (0.5, 2.6, 0.4), "concrete")
-    for y, r in PIPES:
-        mb.box((x, y, 0.4 + (PZ - r - 0.4) / 2), (0.3, 0.26, PZ - r - 0.4), "steel")
-        mb.box((x, y, PZ - r - 0.01), (0.34, 0.34, 0.03), "steel")
-
-
-def flange_pair(mb, x, y, z, r, nb=12):
-    for dx in (-0.045, 0.045):
-        mb.cyl((x + dx - 0.035, y, z), (x + dx + 0.035, y, z), r + 0.12, "pipeg", seg=40)
-    for k in range(nb):
-        t = 2 * math.pi * (k + 0.5) / nb
-        yy, zz = y + (r + 0.075) * math.cos(t), z + (r + 0.075) * math.sin(t)
-        mb.cyl((x - 0.13, yy, zz), (x + 0.13, yy, zz), 0.011, "bolt", seg=6)
-        for sx in (-1, 1):
-            mb.cyl((x + sx * 0.08, yy, zz), (x + sx * 0.11, yy, zz), 0.022, "bolt", seg=6)
-
-
-def gate_valve(mb, x, y, z, r):
-    flange_pair(mb, x - 0.42, y, z, r)
-    flange_pair(mb, x + 0.42, y, z, r)
-    mb.cyl((x - 0.38, y, z), (x + 0.38, y, z), r + 0.04, "valve", seg=32)
-    mb.cyl((x, y, z - r - 0.06), (x, y, z + r + 0.16), r + 0.05, "valve", seg=32)
-    mb.head((x, y, z - r - 0.06), (0, 0, -1), r + 0.05, 0.08, "valve", seg=32)
-    mb.cyl((x, y, z + r + 0.16), (x, y, z + r + 0.22), r + 0.09, "valve", seg=32)  # body/bonnet flange
-    for k in range(10):
-        t = 2 * math.pi * k / 10
-        mb.cyl((x + (r + 0.065) * math.cos(t), y + (r + 0.065) * math.sin(t), z + r + 0.13), (x + (r + 0.065) * math.cos(t), y + (r + 0.065) * math.sin(t), z + r + 0.26), 0.012, "bolt", seg=6)
-    mb.cyl((x, y, z + r + 0.22), (x, y, z + r + 0.62), r * 0.62, "valve", seg=24, r1=r * 0.42)
-    for sy in (-1, 1):  # yoke
-        mb.beam((x, y + sy * r * 0.45, z + r + 0.62), (x, y + sy * 0.05, z + r + 1.05), 0.04, "valve")
-    mb.cyl((x, y, z + r + 0.6), (x, y, z + r + 1.25), 0.022, "bolt", seg=10)
-    hz = z + r + 1.08
-    R = 0.18 + r
-    mb.torus((x, y, hz), (0, 0, 1), R, 0.022, "wheel", seg=36, sseg=8)
-    mb.cyl((x, y, hz - 0.04), (x, y, hz + 0.04), 0.05, "wheel", seg=16)
-    for k in range(4):
-        t = math.pi / 4 + k * math.pi / 2
-        mb.cyl((x, y, hz), (x + R * math.cos(t), y + R * math.sin(t), hz), 0.014, "wheel", seg=6)
-
-
+for i, x in enumerate(np.arange(X0 + 1, X1, 3.0)):
+    MF.support(mb, x, MY, PIPES, PZ, clamp=(i % 2 == 0))
 for y, r in PIPES:
-    mb.cyl((X0, y, PZ), (X1 - 0.6, y, PZ), r, "pipeg", seg=36, caps=True)
+    mb.cyl((X0, y, PZ), (X1 - 0.6, y, PZ), r, "pipeg", seg=64, caps=True)
+    for xg in (-210.0, -204.0, -198.0, -192.0):  # girth welds between pipe joints
+        mb.torus((xg, y, PZ), (1, 0, 0), r + 0.003, 0.006, "pipeg", seg=64, sseg=6)
     for xf in (-207.0, -199.5, -191.5):
-        flange_pair(mb, xf, y, PZ, r)
-gate_valve(mb, -203.5, PIPES[1][0], PZ, PIPES[1][1])
-gate_valve(mb, -196.0, PIPES[0][0], PZ, PIPES[0][1])
-gate_valve(mb, -195.0, PIPES[2][0], PZ, PIPES[2][1])
-# gauge riser on the middle line
+        MF.flange_joint(mb, xf, y, PZ, r)
+MF.gate_valve(mb, -203.5, PIPES[1][0], PZ, PIPES[1][1], open_frac=0.9)
+MF.gate_valve(mb, -196.0, PIPES[0][0], PZ, PIPES[0][1], open_frac=0.75)
+MF.gate_valve(mb, -195.0, PIPES[2][0], PZ, PIPES[2][1], open_frac=0.8)
+# gauge on the middle line
 gx, gy = -193.6, PIPES[1][0]
-mb.cyl((gx, gy, PZ + 0.19), (gx, gy, PZ + 0.46), 0.022, "bolt", seg=10)
-mb.box((gx, gy, PZ + 0.38), (0.09, 0.07, 0.07), "valve")
-mb.cyl((gx, gy, PZ + 0.46), (gx, gy, PZ + 0.52), 0.03, "bolt", seg=10)
-mb.cyl((gx, gy + 0.03, PZ + 0.6), (gx, gy - 0.05, PZ + 0.6), 0.085, "dark", seg=32)
+MF.gauge_assembly(mb, gx, gy, PZ, PIPES[1][1])
 # 90-degree elbows turning down into the ground at the east end
 for y, r in PIPES:
     Rb = 0.6
     cxe, cze = X1 - 0.6, PZ - Rb
     pts = [(cxe - 0.3, y, PZ)] + [(cxe + Rb * math.sin(t), y, cze + Rb * math.cos(t)) for t in np.linspace(0, math.pi / 2, 13)] + [(cxe + Rb, y, -1.2)]
-    mb.sweep(pts, r, "pipeg", up=(0, 1, 0), seg=36)
-    mb.cyl((cxe + Rb, y, -0.15), (cxe + Rb, y, 0.42), r + 0.012, "wrap", seg=36, caps=False)  # soil-to-air wrap band
+    mb.sweep(pts, r, "pipeg", up=(0, 1, 0), seg=64)
+    mb.torus((cxe - 0.02, y, PZ), (1, 0, 0), r + 0.003, 0.006, "pipeg", seg=64, sseg=6)
+    mb.torus((cxe + Rb, y, cze), (0, 0, 1), r + 0.003, 0.006, "pipeg", seg=64, sseg=6)
+    mb.cyl((cxe + Rb, y, -0.15), (cxe + Rb, y, 0.42), r + 0.012, "wrap", seg=64, caps=False)  # soil-to-air wrap band
+    mb.torus((cxe + Rb, y, 0.42), (0, 0, 1), r + 0.012, 0.004, "wrap", seg=64, sseg=6)
 mb.build("FAC_HeroManifold", c_man, M)
 # gauge face (UV-mapped disc facing south, -Y)
 gm = bpy.data.meshes.new("FAC_HeroManifold_GaugeFace")
