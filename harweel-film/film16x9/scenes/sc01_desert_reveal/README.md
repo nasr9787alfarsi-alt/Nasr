@@ -111,11 +111,12 @@ Bed thickness varies along the face and the contacts undulate.
 | f207 | A spark on the sand where the export lines go underground. |
 | f208–223 | The spark draws out into the glowing section line. |
 | f224–235 | The camera dives at the line. It is held about 10 cm above the sand through f235's motion-blur interval, so nothing buried ghosts through. |
+| f236–266 | One eased pull-back from the face. The sand pours over the lip close up first, then the layers open out. |
 | f236 | The cut. The world is sliced open along the line. |
 | from f236 | **Sand trickles over the cut edge.** Thin streams pour from the lip, densest at first, then thinning; single grains crumble along the whole edge. |
 | from f236 | **Dust.** A soft burst drifts out from the upper face, and motes float in the section light. |
 | f240–281 | **The warm glowing line travels down through the layers.** Each bed responds as the line passes: it brightens, its contact flares briefly, and it keeps a faint afterglow. Below the line the earth stays in deep navy shadow. A raking strip light rides just above the line, so every ledge throws a moving shadow. |
-| f266 | The camera settles on the layers (Frame C). |
+| f266 | The camera settles on the layers (Frame C) as the light line crosses the mudstone–limestone contact. |
 | f266–281 | The camera pulls back and rises. |
 | f281–288 | Hold on the final composed frame (Frame D). There is no fade: Scene 02 continues from this frame. |
 

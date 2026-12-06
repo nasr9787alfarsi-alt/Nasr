@@ -159,6 +159,12 @@ def _layer_fields(k, X, Z, U, T, detw, rng):
         zz = Z + 0.22 * fbm(X, Z, 0.12, 3, 41)
         bed_p = (zz + 0.12 * np.sin(zz * 3.3)) / 0.55
         blk, g = _blocks(X, bed_p, 0.55, sp, 9, (2.0, 6.0), 0.05, 0.022, keep=0.6, lean=0.3)
+    elif kind in ("mud", "shale"):  # blocky (hackly) breakage along thin beds: small irregular blocks, fine joints
+        zz = Z + 0.1 * fbm(X, Z, 0.15, 3, 43)
+        per = 0.42 if kind == "mud" else 0.3
+        bed_p = zz / per
+        blk, g = _blocks(X, bed_p, per, sp, 13 + k, (0.7, 2.4), 0.05 if kind == "mud" else 0.035, 0.016, keep=0.75, lean=0.2)
+        crack = np.maximum(crack, 0.55 * g * wi)
     if kind in ("sandstone", "lime"):
         pw = np.maximum(0.045, 1.3 * step) / (0.95 if kind == "sandstone" else 0.55)
         part = 0.6 * np.exp(-((bed_p - np.round(bed_p)) / pw) ** 2) * wi * np.clip(0.5 + 1.5 * fbm(X, np.round(bed_p), 0.08, 2, 53), 0.15, 1)

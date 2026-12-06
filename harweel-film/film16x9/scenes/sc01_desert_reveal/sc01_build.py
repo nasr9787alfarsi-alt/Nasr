@@ -91,8 +91,9 @@ k1d = [
     (223, (-188.4, MY - 7.9, 2.4), (EX + 0.4, SY + 0.1, 0.0)),
     (235, (-186.2, SY - 1.05, 0.2), (EX + 1.7, SY + 1.2, -0.45)),
     (236, (-186.4, SY - 1.9, -0.55), (EX + 0.8, SY + 1.5, -1.2)),
-    (248, (-188.5, SY - 5.5, -1.6), (EX + 0.5, SY + 0.5, -3.2)),
-    (266, (-200.0, SY - 12.5, -4.5), (EX + 3.0, SY + 0.5, -11.0)),   # Frame C: settles on the layers as the band crosses them
+    # one eased pull-back from the face: the sand pouring over the lip close up first, then the layers open out and the
+    # camera settles (Frame C) as the light band crosses the mudstone / limestone contact
+    (266, (-209.75, SY - 30.1, 6.25), (EX + 1.0, SY + 0.5, -10.0)),
     (281, (-230.5, SY - 42.5, 10.6), (-170.0, SY + 18.0, 1.0)),
     (288, (-232.0, SY - 44.0, 11.0), (-170.0, SY + 18.0, 1.0)),
 ]
@@ -212,8 +213,8 @@ def emit_mat(name, color, strength):
 
 m_post = emit_mat("PROP_MarkerGlow", (1.0, 0.78, 0.48), 9.0)
 m_year = emit_mat("PROP_YearGlow", (1.0, 0.92, 0.80), 5.0)
-m_post_on = emit_mat("PROP_MarkerGlow_Ignited", (1.0, 0.80, 0.50), 28.0)
-m_year_on = emit_mat("PROP_YearGlow_Ignited", (1.0, 0.94, 0.84), 12.0)
+m_post_on = emit_mat("PROP_MarkerGlow_Ignited", (1.0, 0.80, 0.50), 48.0)
+m_year_on = emit_mat("PROP_YearGlow_Ignited", (1.0, 0.94, 0.84), 16.0)
 # Frame E is seen from the final frame's camera (Scene 02 opens on the identical frame): labels turn towards it
 EYE = Vector(k1d[-1][1])
 YEARS = [(1997, -212.0), (2004, -200.0), (2014, -188.0), (2019, -176.0), (2024, -164.0)]  # 12 m apart along the lip
@@ -233,8 +234,9 @@ for i, (yr, x) in enumerate(YEARS):
     po = bpy.data.objects.new(f"PROP_Marker_{yr}", me); prop.objects.link(po)
     po.location = (x, SY + 0.04, 0.075)
     rd = bpy.data.meshes.new(f"PROP_MarkerRing_{yr}")
-    rv = [(0.42 * math.cos(2 * math.pi * k / 48), 0.42 * math.sin(2 * math.pi * k / 48), 0.0) for k in range(48)]
-    rv += [(0.34 * math.cos(2 * math.pi * k / 48), 0.34 * math.sin(2 * math.pi * k / 48), 0.0) for k in range(48)]
+    ro_, ri_ = (0.62, 0.5) if on else (0.42, 0.34)
+    rv = [(ro_ * math.cos(2 * math.pi * k / 48), ro_ * math.sin(2 * math.pi * k / 48), 0.0) for k in range(48)]
+    rv += [(ri_ * math.cos(2 * math.pi * k / 48), ri_ * math.sin(2 * math.pi * k / 48), 0.0) for k in range(48)]
     rd.from_pydata(rv, [], [(k, (k + 1) % 48, 48 + (k + 1) % 48, 48 + k) for k in range(48)])
     rd.materials.append(m_post_on if on else m_post)
     ro = bpy.data.objects.new(f"PROP_MarkerRing_{yr}", rd); prop.objects.link(ro); ro.location = (x, SY + 0.04, 0.085)
