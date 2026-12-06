@@ -15,7 +15,7 @@ for m in bpy.data.materials:
     if not b: continue
     inp=b.inputs['Base Color']
     mix=nt.nodes.new('ShaderNodeMix'); mix.data_type='RGBA'; mix.blend_type='MULTIPLY'; mix.inputs['Factor'].default_value=1.0
-    mix.inputs[7].default_value=(0.5,0.53,0.56,1)
+    mix.inputs[7].default_value=(0.27,0.29,0.31,1)
     if inp.is_linked: nt.links.new(inp.links[0].from_socket, mix.inputs[6])
     else: mix.inputs[6].default_value=inp.default_value
     nt.links.new(mix.outputs[2], inp)
@@ -24,12 +24,14 @@ def area(name,loc,energy,size,color):
     l=bpy.data.lights.new(name,'AREA'); l.energy=energy; l.size=size; l.color=color
     o=bpy.data.objects.new(name,l); sc.collection.objects.link(o); o.location=loc
     o.rotation_euler=(ctr-Vector(loc)).to_track_quat('-Z','Y').to_euler()
-area('key',(ctr.x-12,ctr.y-14,ctr.z+18),6500,12,(1,1,1))
-area('cyan',(ctr.x+18,ctr.y-8,ctr.z+4),A.get('cyan',9000),10,(0.25,0.85,1.0))
-area('mag',(ctr.x-6,ctr.y+18,ctr.z+6),A.get('mag',12000),10,(1.0,0.2,0.75))
-area('top',(ctr.x,ctr.y,ctr.z+20),2000,16,(0.8,0.8,1))
+# neutral studio lighting: warm-white key, cool fill, neutral rim, faint corporate-teal kicker
+area('key',(ctr.x-12,ctr.y-14,ctr.z+18),5200,12,(1.0,0.97,0.92))
+area('fill',(ctr.x+18,ctr.y-8,ctr.z+4),3200,14,(0.86,0.92,1.0))
+area('rim',(ctr.x-6,ctr.y+18,ctr.z+8),7000,8,(1,1,1))
+area('kick',(ctr.x+10,ctr.y+14,ctr.z-2),A.get('kick',260),8,(0.03,0.6,0.64))
+area('top',(ctr.x,ctr.y,ctr.z+20),1600,16,(1,1,1))
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True
-w.node_tree.nodes['Background'].inputs[0].default_value=(0.6,0.6,0.9,1); w.node_tree.nodes['Background'].inputs[1].default_value=0.18
+w.node_tree.nodes['Background'].inputs[0].default_value=(0.55,0.57,0.58,1); w.node_tree.nodes['Background'].inputs[1].default_value=0.22
 cam=bpy.data.cameras.new('cam'); co=bpy.data.objects.new('cam',cam); sc.collection.objects.link(co); sc.camera=co
 az,el=math.radians(A['az']),math.radians(A['el']); D=A.get('dist',44)
 co.location=ctr+Vector((D*math.cos(el)*math.cos(az),D*math.cos(el)*math.sin(az),D*math.sin(el)))

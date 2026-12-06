@@ -1,64 +1,87 @@
-# The Distance (v4): QC report
+# The Distance (v5): QC report
 
-**Files:**
-- `The_Distance_F-35.pptx`: 32 slides, 8.2 MB, small enough to attach in Outlook.
+**Files**
+- `The_Distance_F-35.pptx`: 32 slides, 7.96 MB (fits an Outlook attachment).
 - `The_Distance_Presenter_Script.docx`: 8 pages.
 
-**How it was checked.** Every check below was run in this build environment: OpenXML schema validation, a LibreOffice render of every slide that I then inspected by eye, and scripted checks of the links, Morph names, the logo and the click cues.
+**How I checked.** I ran OpenXML schema validation and a LibreOffice PDF export of every slide, and inspected each slide by eye. I also ran scripted checks on the slide XML for colours, logo, links, Morph names and click cues.
 
-**What was not tested.** PowerPoint is not available here, so I could not play the deck. Morph motion, animation timing and sound playback have **not** been watched or heard. Please run it once in PowerPoint (Slide Show from the start) before presenting.
+**What I could not do.** This environment has no Microsoft PowerPoint, so I could not run Slide Show mode. Zoom/Morph motion and sound have **not** been watched in PowerPoint. You asked for that test explicitly. I have not claimed it, and the checklist in section 7 covers it in about five minutes.
 
-## 1. Navigation
+## 1. Zoom flash / flicker: cause and fix
+
+**Cause.** Each chapter's first slide (slides 3, 5, 13, 16, 19, 26, 31) had a full-screen **snapshot picture of the finished slide** placed underneath it. The Mission Map panel morphed into that snapshot. At the end of the zoom PowerPoint showed the finished snapshot, faded it out, and then the real slide built itself up with its entrance animations. That is the "destination appears, disappears, then continues" effect.
+
+**The same snapshot caused the slide 31 overlap.** It was rendered with substitute fonts. In PowerPoint, with real Segoe UI, its baked-in text sat a few pixels away from the live text, so every line looked doubled. Slide 31 shows it most because it is almost all text.
+
+**Fix.** The snapshot mechanism is gone from the whole deck: no snapshot images and no fade-out effects are left. A Mission Map panel is now **the chapter's own background picture**, and the chapter opener's background has the same Morph name (`!!z_<chapter>`). Morph therefore zooms one picture from panel size to full screen, while the slide's text and shapes fade in. The scripted check confirms:
+- No `!!z_` object carries any animation.
+- Each opener has exactly one `!!z_` object, its background.
+- No slide has a duplicated background.
+
+**Both directions:**
+- **Map → chapter:** the panel zooms up into the background.
+- **Chapter opener → map** (◂ MISSION MAP): the background shrinks back into its panel.
+- **Map → map:** the panels slide and resize.
+- **Other chapter slides → map:** the panels fade in, because there is no matching object to zoom from.
+
+**Other flash sources checked:**
+- Every slide's background is a full-bleed dark picture on a dark master. There is no white or black canvas to flash between Morph slides.
+- Only the first and last slides use Fade through black, and that is deliberate.
+
+## 2. PDO corporate identity
 
 | Check | Result |
 |---|---|
-| Slide order and sections | 32 slides in 9 sections: Opening, Ch 0–6, Closing. **Pass** |
-| Mission Map (hub) slides | 7 hubs: slides 2, 4, 12, 15, 18, 25, 30. Each hub has the top menu and 7 chapter panels that link to the chapter openers (3, 5, 13, 16, 19, 26, 31). **Pass**: 0 broken links |
-| "◂ MISSION MAP" link on chapter slides | Every chapter slide links to the next hub. **Pass** |
-| Carousel « Previous / Next » (slides 6–10) | Every link targets the next or previous carousel slide. **Pass** |
-| Linear mode | Clicking straight through plays all 32 slides in story order, with no jumps needed. **Pass** (checked by structure) |
-| Native Section Zoom / Slide Zoom | **Not used.** PowerPoint can't be run here to check that a generated Zoom object works, so I used the documented fallback. The hub panel and the chapter opener's full-screen snapshot share a Morph name (`!!z_<chapter>`), so clicking a panel makes it zoom to fill the screen, then dissolve into the live slide. If you want native Zoom as well: Insert ▸ Zoom ▸ Section Zoom on any hub. The sections are already set up. |
-
-## 2. Animations and Morph
-
-| Item | Status |
-|---|---|
-| Morph transitions | 30 of the 32 slides use Morph, with a Fade fallback for older viewers. The first and last slides use Fade through black. Objects that move between slides are matched by name: jet marker, progress bar, swoosh, hero jet, carousel photos, 3D parts, wheel segments. Checked in XML; **not watched** |
-| Cold open (A) | Radar ring and spinning sweep, ping blip, jet breaking out of the ring, 52-shard title flying in with rotation, flash and impact sound. Present in XML; **not watched** |
-| Carousel (E) | WWI fighters → Spitfire → Zero → F-4 (MiG-21 inset on click) → F-35 breaking out of the frame. Off-slide items are parked ±(frame width + 0.6 in) so Morph slides them in |
-| Animated data (F) | Paradox ring gauges (wheel effect), "102" radar rings, radar wave/echo/missile sequence with ping, RCS rings |
-| 3D exploded assembly (D) | Slides 21–23: 10 rendered parts assemble, explode with callouts, then reassemble under the radar-absorbing coating, with mechanical sounds |
-| Sensor wheel → helmet (G) | Slide 26: four segments fly in, rotate into place and spin 360°. Slide 27: Morph turns them into HUD arcs around the helmet |
-| Breaking the frame (H) | Used three times: the hero jet over the radar ring, the F-35 out of the carousel frame, and the B-29 running off the slide edge |
-| Click cues | Deck: **36** click animations. Script: **36** `CLICK` cues, matching slide by slide. **Pass** |
-| Sound effects | 6 embedded WAVs (impact, ping, whoosh, mechanical, HUD, click), 22 kHz mono, all short. The XML is valid; **not heard** in PowerPoint |
+| Palette source | Taken from the company template's `theme1.xml`: green 00B477, teal 089AA2, mint 76DFA5, light teal 59BDC2, ACEBC8, 9BD7DA, greys 3F3F3F / 797979 / F2F2F2, white |
+| Colours used in the slides | The scripted audit of every colour value in the 32 slides found **no colour outside** the template palette, apart from neutral tints (BFBFBF, D9D9D9, 8C8C8C) and dark graphite backgrounds derived from template grey 3F3F3F. **Pass** |
+| Neon removed | No pink, purple, cyan or neon green is left in the slide XML. Glows are capped at a low strength, and all generated artwork was regenerated in the palette |
+| Template graphics | The light-grey curved header tab is a redraw of the template's own header shape (layout "Freeform 41", F2F2F2). The template's green-to-teal panel shape is used for the hero panels |
+| Typography | Segoe UI family, the template's font. The decorative script font has been removed |
+| Chapter worlds | Duel: neutral archival greys. Bomber: teal blueprint grid. Radar: green rings. Ghost: dark engineering with teal. Gamer: green/teal interface. Question: minimal grey |
 
 ## 3. PDO logo
 
+| Slide | File | Size and position | Result |
+|---|---|---|---|
+| 1 | Official white-text logo | 5.2 in wide (same size as before), moved to sit centred above the title plate, as requested | **Pass** |
+| 2–31 | Official full-colour logo from the template, on the template's grey header tab | 4.4 in wide (was 4.0), same position on all 30 slides | **Pass** |
+| 32 | Official white-text logo | 6.6 in wide at the same position as before (unchanged) | **Pass** |
+
+All 32 logos are byte-identical to the template files, with the exact native proportions. None are redrawn, recoloured or cropped.
+
+## 4. 3D renders
+
+- All F-35 views were re-rendered: hero, top, front, side, isometric and the 10 exploded parts.
+- The pink and purple lighting is replaced by studio lighting: warm-white key, cool fill, neutral rim and only a faint teal kicker.
+- The material is darker haze grey, the colour real F-35s are painted.
+- The exploded assembly uses the same camera and the same part outlines, so the Morph assembly still lines up exactly.
+
+## 5. Slide 31 and the other slides
+
+- **Slide 31:** the cause is explained in section 1, and the slide is fixed.
+- **Every slide:** I inspected the static PDF export of all 32 and found no overlapping text.
+- **Layout fixes in this round:**
+  - Carousel caption on slide 10 was hidden.
+  - A label overlapped the Reuters headline on the "keys" slide.
+  - The top menu on the map slides was compressed so it clears the header tab.
+  - The paradox gauge labels were shortened.
+- **Minimum text size:** 9 pt for all labels (credits 7 pt).
+
+## 6. Navigation, animations and timing
+
 | Check | Result |
 |---|---|
-| Source | The original logo PNG from the company template, the same file on all 32 slides (MD5 matches the template's). Not redrawn, recoloured or cropped. **Pass** |
-| Proportions | Height/width matches the native 886/4481 ratio exactly on every slide. **Pass** |
-| Slide 1 | 5.2 in wide at (0.6, 5.6): **identical** to the previous version. **Pass** |
-| Slide 32 | 6.6 in wide, centred at y 4.55: **identical** to the previous version. **Pass** |
-| Slides 2–31 | 4.0 in wide, top right, in the same position on every slide. **Pass** |
+| Links | 0 broken links. The Mission Map panels and menu link to the 7 chapter openers, carousel « Previous / Next » works, and ◂ MISSION MAP is on every chapter slide |
+| Morph | 30 of 32 slides. Matched objects: progress bar, jet marker, hero jet, chapter panels, carousel items, 3D parts, wheel segments |
+| Click cues | Deck **36**, script **36**, matching slide by slide |
+| Timing | 1,646 words, about **12 min 58 s** |
+| Native Section Zoom | Not inserted, because a generated Zoom object can't be verified here. The Morph zoom above does the same job. The sections are in place if you want to add one (Insert ▸ Zoom ▸ Section Zoom) |
 
-## 4. Timing
+## 7. Five-minute PowerPoint check (please run before presenting)
 
-- 1,646 spoken words at 130 words a minute, plus the deliberate pauses: **about 12 min 58 s**. That is inside the 12–13 minute target and under the 15-minute limit.
-- The presenter script has a per-slide time and a table at the end.
-
-## 5. Layout fixes made during QC
-
-- **Radar slide.** Moved labels that ran off the right edge. Separated the echo label from the waves. Shrank the "102" caption so it fits inside the ring.
-- **B-29 slide.** Moved the dimension labels and the Manhattan Project card so nothing overlaps.
-- **Exploded view.** The callout labels were clipped at the edge or crossing each other; I repositioned them.
-- **Helmet wheel.** Labels pulled inside the slide.
-- **Samurai/ninja wheel.** The labels were cleared off the gear.
-- **Hub panels.** These are now real renders of each chapter's opening slide, not placeholders.
-- **File size.** Cut from 16 MB to 8.2 MB by resizing the images to their on-screen size. The jet renders were kept lossless, because colour reduction made them look blotchy.
-
-## 6. Known limits
-
-- **Fonts.** The deck uses Segoe UI and Segoe Script, which come with Windows and Office. On a Mac without them, PowerPoint will substitute other fonts.
-- **Static previews.** The LibreOffice previews show every animated object in its final position. Text that is swapped during the cold open ("SEARCHING…" → "CONTACT") appears overlapped in a static render only.
+1. Start the Slide Show from slide 1 and click through slides 1 → 3. The map panel should grow into the chapter background with no flash.
+2. On any map slide, click the GHOST panel, then ◂ MISSION MAP, then the DUEL menu item. Look for flashes in both directions.
+3. Click through the carousel (slides 6–10) forwards, then use « Previous back.
+4. Check slide 31: no doubled text.
+5. If anything still flickers, tell me the slide number and the click that caused it.

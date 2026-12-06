@@ -10,7 +10,7 @@ const { hub, zoomTarget } = require('./deck.js');
 hub(2);
 {
   const s = newSlide('doctrine');
-  bgImg(s, 'bomber'); zoomTarget(s, 'bomber');
+  bgImg(s, 'bomber', '!!z_bomber'); zoomTarget(s, 'bomber');
   header(s, 'bomber', 'Break the morale', 'distance: about 10 km');
   const c = CH.bomber;
   photo(s, 'p_douhet.jpg', M, 2.25, 1.95, 2.5, c.a, 'Douhet', { altText: 'Giulio Douhet' });
@@ -67,13 +67,13 @@ hub(2);
   const k = 7.9 / 42, bx = 10.55, by = 1.45;
   const half = [[0, 0], [0.9, 0.6], [1.45, 2.0], [1.5, 9.0], [21, 11.2], [21, 13.0], [1.5, 15.0], [1.3, 24.5], [6.6, 26.2], [6.6, 27.8], [0.9, 28.6], [0.25, 30], [0, 30]];
   const pts = [...half.map(([x, y]) => [bx + x * k, by + y * k]), ...half.slice().reverse().map(([x, y]) => [bx - x * k, by + y * k])];
-  poly(s, pts, { fill: { color: c.b, transparency: 88 }, line: { color: 'BFF6FF', width: 1.5 } }, 'Plan'); glow(s, 'Plan', c.b, 8, 55);
+  poly(s, pts, { fill: { color: c.b, transparency: 88 }, line: { color: '9BD7DA', width: 1.5 } }, 'Plan'); glow(s, 'Plan', c.b, 8, 55);
   line(s, bx, by - 0.12, bx, by + 30 * k + 0.12, { color: MUTE, width: 0.5, dashType: 'dash' }, 'CL');
-  [-15.5, -8.5, 8.5, 15.5].forEach((x, i) => oval(s, { x: bx + x * k - 0.1, y: by + 9.6 * k, w: 0.2, h: 0.5, line: { color: 'BFF6FF', width: 0.75 } }, 'Eng' + i));
-  line(s, bx - 21 * k, by + 19.5 * k, bx + 21 * k, by + 19.5 * k, { color: 'FF8FD8', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimSpan');
-  T(s, '42 m', { x: 11.15, y: by + 19.5 * k - 0.42, w: 1.2, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: 'FF8FD8' }, 'DimSpanL');
-  line(s, 6.4, by, 6.4, by + 30 * k, { color: 'FF8FD8', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimLen');
-  T(s, '30 m', { x: 6.5, y: by + 0.55, w: 0.9, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: 'FF8FD8' }, 'DimLenL');
+  [-15.5, -8.5, 8.5, 15.5].forEach((x, i) => oval(s, { x: bx + x * k - 0.1, y: by + 9.6 * k, w: 0.2, h: 0.5, line: { color: '9BD7DA', width: 0.75 } }, 'Eng' + i));
+  line(s, bx - 21 * k, by + 19.5 * k, bx + 21 * k, by + 19.5 * k, { color: '76DFA5', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimSpan');
+  T(s, '42 m', { x: 11.15, y: by + 19.5 * k - 0.42, w: 1.2, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: '76DFA5' }, 'DimSpanL');
+  line(s, 6.4, by, 6.4, by + 30 * k, { color: '76DFA5', width: 1.25, beginArrowType: 'triangle', endArrowType: 'triangle' }, 'DimLen');
+  T(s, '30 m', { x: 6.5, y: by + 0.55, w: 0.9, h: 0.35, fontFace: F.head, bold: true, fontSize: 16, color: '76DFA5' }, 'DimLenL');
   T(s, 'B-29 SUPERFORTRESS · PLAN VIEW, APPROXIMATE, TO SCALE', { x: 6.5, y: 6.62, w: 5.5, h: 0.2, fontFace: F.semi, fontSize: 7.5, charSpacing: 2, color: DIM }, 'PlanCap');
   card(s, 6.6, 5.45, 2.55, 1.05, c.a, 'MCard', 30);
   T(s, 'Bomb and aircraft, developed together: the Manhattan Project.', { x: 6.75, y: 5.55, w: 2.3, h: 0.85, fontFace: F.body, fontSize: 11, color: INK }, 'Manh');
@@ -102,13 +102,13 @@ hub(2);
 hub(3);
 {
   const s = newSlide('radar');
-  bgImg(s, 'radar'); zoomTarget(s, 'radar');
+  bgImg(s, 'radar', '!!z_radar'); zoomTarget(s, 'radar');
   header(s, 'radar', 'The sky becomes a screen', 'distance: beyond sight');
   const c = CH.radar;
   const cx = 2.75, cy = 4.15;
   [1.85, 1.45, 1.05].forEach((r, i) => { oval(s, { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, line: { color: i ? c.b : c.a, width: i ? 1 : 2.5, transparency: i ? 40 : 0 } }, 'Ring' + i); glow(s, 'Ring' + i, c.a, i ? 4 : 10, 60); });
   T(s, '102', { x: cx - 1.4, y: cy - 0.72, w: 2.8, h: 1.0, fontFace: F.black, fontSize: 60, color: INK, align: 'center' }, 'Num');
-  grad(s, 'Num', 'B8FFD8', c.a);
+  grad(s, 'Num', 'ACEBC8', c.a);
   T(s, 'ISRAELI AIRCRAFT LOST\nIN 18 DAYS · OCTOBER 1973', { x: cx - 0.95, y: cy + 0.3, w: 1.9, h: 0.45, fontFace: F.semi, fontSize: 7, charSpacing: 1, bold: true, color: INK, align: 'center' }, 'NumL');
   T(s, 'Almost all shot down from the ground, according to a Times of Israel report shown in the video.', { x: M, y: 6.15, w: 4.4, h: 0.5, fontFace: F.body, fontSize: 9.5, color: MUTE }, 'NumS');
   // radar diagram
@@ -123,11 +123,11 @@ hub(3);
   [0.55, 0.95].forEach((r, i) => { arc(s, tx, ty, r, 0.05, ang + 180 - 20, 40, { fill: { color: c.b } }, 'Ec' + i); glow(s, 'Ec' + i, c.b, 6, 70); });
   const mx = dx + 1.35, my = dy + 0.45;
   rect(s, { x: mx - 0.3, y: my - 0.08, w: 0.6, h: 0.2, fill: { color: LINE }, line: { color: c.a, width: 1 } }, 'Launcher');
-  line(s, mx, my - 0.1, tx - 0.15, ty + 0.3, { color: 'FF8FD8', width: 1.5, dashType: 'dash' }, 'MPath'); glow(s, 'MPath', 'FF4FD8', 5, 70);
+  line(s, mx, my - 0.1, tx - 0.15, ty + 0.3, { color: '76DFA5', width: 1.5, dashType: 'dash' }, 'MPath'); glow(s, 'MPath', '00B477', 5, 70);
   T(s, 'MISSILE', { x: mx - 0.6, y: my + 0.17, w: 1.2, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 2, color: MUTE, align: 'center' }, 'ML');
   T(s, '1 · THE RADAR SENDS A WAVE', { x: 5.2, y: 3.25, w: 2.9, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 2, bold: true, color: c.a }, 'L1');
   T(s, '2 · IT BOUNCES BACK', { x: tx - 2.85, y: ty - 0.6, w: 2.2, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 2, bold: true, color: c.b, align: 'right' }, 'L2');
-  T(s, '3 · THE ECHO GUIDES THE MISSILE', { x: 9.75, y: 4.95, w: 3.1, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 2, bold: true, color: 'FF8FD8' }, 'L3');
+  T(s, '3 · THE ECHO GUIDES THE MISSILE', { x: 9.75, y: 4.95, w: 3.1, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 2, bold: true, color: '76DFA5' }, 'L3');
   T(s, 'A cheap missile, an expensive aircraft and its pilot. The fight moves from the sky to screens.', { x: 6.9, y: 6.35, w: 5.85, h: 0.4, fontFace: F.body, italic: true, fontSize: 12, color: INK }, 'Moral');
   chrome(s, 'radar', SLIDE_NO.hub4);
   steps(s, [
@@ -162,15 +162,15 @@ hub(3);
   img(s, 'gear.png', { x: cx - 0.95, y: cy - 0.95, w: 1.9, h: 1.9, altText: '' }, 'Gear');
   T(s, '01\nSAMURAI', { x: cx - 1.8, y: cy - 0.3, w: 0.85, h: 0.6, fontFace: F.head, bold: true, fontSize: 9, color: INK, align: 'center' }, 'HL');
   T(s, '02\nNINJA', { x: cx + 0.95, y: cy - 0.3, w: 0.85, h: 0.6, fontFace: F.head, bold: true, fontSize: 9, color: INK, align: 'center' }, 'HR');
-  shp(s, pres.ShapeType.rightArrow, { x: cx + 1.55, y: cy - 2.05, w: 0.75, h: 0.5, fill: { color: '9A9CB8' }, rotate: -30 }, 'ArR');
-  shp(s, pres.ShapeType.rightArrow, { x: cx - 2.3, y: cy + 1.55, w: 0.75, h: 0.5, fill: { color: '9A9CB8' }, rotate: 150 }, 'ArL');
-  T(s, '⚔', { x: 1.35, y: 2.65, w: 1.2, h: 0.7, fontFace: 'Segoe UI Symbol', fontSize: 34, color: '3FE6F2', align: 'center' }, 'IcL');
+  shp(s, pres.ShapeType.rightArrow, { x: cx + 1.55, y: cy - 2.05, w: 0.75, h: 0.5, fill: { color: '797979' }, rotate: -30 }, 'ArR');
+  shp(s, pres.ShapeType.rightArrow, { x: cx - 2.3, y: cy + 1.55, w: 0.75, h: 0.5, fill: { color: '797979' }, rotate: 150 }, 'ArL');
+  T(s, '⚔', { x: 1.35, y: 2.65, w: 1.2, h: 0.7, fontFace: 'Segoe UI Symbol', fontSize: 34, color: '59BDC2', align: 'center' }, 'IcL');
   T(s, 'The age of the samurai', { x: 0.6, y: 3.4, w: 3.9, h: 0.4, fontFace: F.head, bold: true, fontSize: 18, color: INK }, 'TL');
-  grad(s, 'TL', '3FE6F2', '6A4DFF');
+  grad(s, 'TL', '59BDC2', '089AA2');
   T(s, 'Face the enemy, sword to sword. Like the knights of the sky.', { x: 0.6, y: 3.85, w: 3.7, h: 0.8, fontFace: F.body, fontSize: 12, color: MUTE }, 'BL');
-  T(s, '◐', { x: 10.25, y: 2.65, w: 1.2, h: 0.7, fontFace: 'Segoe UI Symbol', fontSize: 34, color: 'FF4FD8', align: 'center' }, 'IcR');
+  T(s, '◐', { x: 10.25, y: 2.65, w: 1.2, h: 0.7, fontFace: 'Segoe UI Symbol', fontSize: 34, color: '00B477', align: 'center' }, 'IcR');
   T(s, 'The age of the ninja', { x: 9.0, y: 3.4, w: 3.73, h: 0.4, fontFace: F.head, bold: true, fontSize: 18, color: INK, align: 'right' }, 'TR');
-  grad(s, 'TR', 'B04BFF', 'FF4FD8');
+  grad(s, 'TR', '089AA2', '00B477');
   T(s, 'The winner is the one who sneaks in without being seen.', { x: 9.03, y: 3.85, w: 3.7, h: 0.8, fontFace: F.body, fontSize: 12, color: MUTE, align: 'right' }, 'BR');
   T(s, '“The age of the samurai ended; the age of the ninja began.” · the documentary’s words', { x: 2.5, y: 6.55, w: 8.33, h: 0.22, fontFace: F.body, italic: true, fontSize: 9.5, color: DIM, align: 'center' }, 'Cite');
   chrome(s, 'radar', SLIDE_NO.hub4);
@@ -193,7 +193,7 @@ hub(3);
 hub(4);
 {
   const s = newSlide('ghost');
-  bgImg(s, 'ghost'); zoomTarget(s, 'ghost');
+  bgImg(s, 'ghost', '!!z_ghost'); zoomTarget(s, 'ghost');
   header(s, 'ghost', 'How to hide a building', 'distance: invisible');
   const c = CH.ghost;
   T(s, 'As big as a building, full of missiles, with an engine hot enough to melt its own body.', { x: M, y: 2.15, w: 5.3, h: 0.6, fontFace: F.body, fontSize: 12.5, color: INK }, 'Lead');
@@ -209,20 +209,20 @@ hub(4);
   img(s, 'platform_ghost.png', { x: 6.4, y: 3.05, w: 6.2, h: 3.875, altText: '' }, 'Plat');
   // 1: an edge scatters the wave
   const ex = 8.0, ey = 3.9;
-  poly(s, [[ex, ey - 0.55], [ex + 0.9, ey], [ex, ey + 0.55]], { fill: { color: 'D8F8FF', transparency: 15 } }, 'Edge');
+  poly(s, [[ex, ey - 0.55], [ex + 0.9, ey], [ex, ey + 0.55]], { fill: { color: 'ACEBC8', transparency: 15 } }, 'Edge');
   line(s, ex - 1.4, ey, ex - 0.05, ey, { color: c.a, width: 2, endArrowType: 'triangle' }, 'In'); glow(s, 'In', c.a, 5, 70);
   [[-1.1, -0.8], [-1.0, 0.9], [-0.2, -1.0], [-0.3, 1.05], [-1.25, 0.15]].forEach(([vx, vy], i) => line(s, ex - 0.02, ey, ex + vx, ey + vy, { color: 'FFFFFF', width: 1, dashType: 'dash', endArrowType: 'triangle' }, 'Sc' + i));
   T(s, 'EDGES SCATTER THE WAVE', { x: ex - 1.5, y: ey + 1.05, w: 3, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 2, color: c.a, align: 'center' }, 'EdgeL');
   // 2: faceted model on a pole
   const fx = 10.55, fy = 3.65;
-  line(s, fx, fy + 0.35, fx, 4.65, { color: 'C8CCE0', width: 2 }, 'Pole');
-  poly(s, [[fx - 0.9, fy + 0.35], [fx, fy - 0.45], [fx + 0.9, fy + 0.35]], { fill: { color: '9FB4D8' } }, 'Fa1');
-  poly(s, [[fx, fy - 0.45], [fx + 0.9, fy + 0.35], [fx + 0.25, fy + 0.35]], { fill: { color: '5E6E9A' } }, 'Fa2');
-  poly(s, [[fx - 0.9, fy + 0.35], [fx, fy - 0.45], [fx - 0.3, fy + 0.35]], { fill: { color: 'C9D8F2' } }, 'Fa3');
+  line(s, fx, fy + 0.35, fx, 4.65, { color: 'BFBFBF', width: 2 }, 'Pole');
+  poly(s, [[fx - 0.9, fy + 0.35], [fx, fy - 0.45], [fx + 0.9, fy + 0.35]], { fill: { color: 'BFBFBF' } }, 'Fa1');
+  poly(s, [[fx, fy - 0.45], [fx + 0.9, fy + 0.35], [fx + 0.25, fy + 0.35]], { fill: { color: '3F3F3F' } }, 'Fa2');
+  poly(s, [[fx - 0.9, fy + 0.35], [fx, fy - 0.45], [fx - 0.3, fy + 0.35]], { fill: { color: 'D9D9D9' } }, 'Fa3');
   line(s, fx + 2.0, fy - 0.05, fx + 1.0, fy - 0.05, { color: c.a, width: 2, endArrowType: 'triangle' }, 'In2');
   line(s, fx + 0.5, fy - 0.15, fx + 0.9, fy - 1.0, { color: 'FFFFFF', width: 1, dashType: 'dash', endArrowType: 'triangle' }, 'Out2');
-  T(s, 'RETURN: NOTHING', { x: fx - 0.2, y: 4.75, w: 2.4, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: 'FF8FD8', align: 'center' }, 'NoRet');
-  tglow(s, 'NoRet', 'FF4FD8', 6, 60);
+  T(s, 'RETURN: NOTHING', { x: fx - 0.2, y: 4.75, w: 2.4, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: '76DFA5', align: 'center' }, 'NoRet');
+  tglow(s, 'NoRet', '00B477', 6, 60);
   // 3: the F-117, in a floating frame that breaks the platform
   photo(s, 'p_f117.jpg', 8.05, 1.65, 3.1, 2.05, c.b, 'F117', { altText: 'F-117 Nighthawk' });
   T(s, 'F-117 NIGHTHAWK', { x: 8.05, y: 3.75, w: 3.1, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: INK, align: 'center' }, 'F117L');
@@ -255,15 +255,15 @@ hub(4);
   img(s, 'r_front.png', { x: (W - fw) / 2 + 0.9, y: 1.75, w: fw, h: fh, altText: 'F-35 seen from the front, 3D render' }, '!!front');
   T(s, 'F-35, SEEN FROM THE FRONT', { x: 4.6, y: 1.5, w: 6, h: 0.2, fontFace: F.semi, fontSize: 8, charSpacing: 2, color: DIM, align: 'center' }, 'FrontL');
   const cardA = [M, 4.6, 5.75, 1.95], cardB = [6.98, 4.6, 5.75, 1.95];
-  card(s, ...cardA, 'FF8FD8', 'CA', 25); card(s, ...cardB, c.a, 'CB', 30);
-  T(s, 'PASSENGER JET', { x: cardA[0] + 0.25, y: 4.75, w: 3, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: 'FF8FD8' }, 'CAh');
+  card(s, ...cardA, '76DFA5', 'CA', 25); card(s, ...cardB, c.a, 'CB', 30);
+  T(s, 'PASSENGER JET', { x: cardA[0] + 0.25, y: 4.75, w: 3, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: '76DFA5' }, 'CAh');
   T(s, 'F-35', { x: cardB[0] + 0.25, y: 4.75, w: 3, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: c.a }, 'CBh');
   // A: one straight tail, wave comes straight back
   const ax = cardA[0] + 1.6, gy = 6.25;
   line(s, ax - 0.9, gy, ax + 0.9, gy, { color: MUTE, width: 2 }, 'Ag');
   line(s, ax, gy, ax, gy - 1.0, { color: 'FFFFFF', width: 3 }, 'At');
-  line(s, ax + 2.3, gy - 0.55, ax + 0.1, gy - 0.55, { color: 'FF8FD8', width: 1.5, endArrowType: 'triangle' }, 'Ain');
-  line(s, ax + 0.1, gy - 0.4, ax + 2.3, gy - 0.4, { color: 'FF8FD8', width: 1.5, dashType: 'dash', endArrowType: 'triangle' }, 'Aout');
+  line(s, ax + 2.3, gy - 0.55, ax + 0.1, gy - 0.55, { color: '76DFA5', width: 1.5, endArrowType: 'triangle' }, 'Ain');
+  line(s, ax + 0.1, gy - 0.4, ax + 2.3, gy - 0.4, { color: '76DFA5', width: 1.5, dashType: 'dash', endArrowType: 'triangle' }, 'Aout');
   T(s, 'one straight tail: the wave comes straight back to the radar', { x: cardA[0] + 3.2, y: 5.3, w: 2.4, h: 0.9, fontFace: F.body, fontSize: 10.5, color: MUTE }, 'At2');
   // B: two tilted tails, the wave glances away
   const bx = cardB[0] + 1.6;
@@ -367,11 +367,11 @@ const partCtr = (k, exploded) => { const [x0, y0, x1, y1] = XP.parts[k]; const [
     oval(s, { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r, fill: { color: col, transparency: 88 }, line: { color: col, width: 1.75 } }, nm); glow(s, nm, col, 8, 55);
     T(s, [{ text: lab + '  ', options: { bold: true, color: INK } }, { text: val, options: { color: col } }], { x: cx + 0.12, y: ly, w: 3.6, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2 }, nm + 'L');
   };
-  ring(2.45, 'B89BFF', 'Su', 'SU-35', '1–3 m²', cy - 2.4);
+  ring(2.45, '9BD7DA', 'Su', 'SU-35', '1–3 m²', cy - 2.4);
   ring(1.5, c.a, 'Ra', 'RAFALE', '0.1–1 m²', cy - 1.45);
-  oval(s, { x: cx - 0.1, y: cy - 0.1, w: 0.2, h: 0.2, fill: { color: 'FFFFFF' } }, 'F35'); glow(s, 'F35', 'FF4FD8', 14, 90);
-  T(s, [{ text: 'F-35  ', options: { bold: true, color: INK } }, { text: '0.001–0.005 m²  ·  a golf ball', options: { color: 'FF8FD8' } }], { x: cx + 0.25, y: cy + 0.12, w: 4.0, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2 }, 'F35L');
-  oval(s, { x: cx - 0.95, y: cy + 0.75, w: 0.11, h: 0.11, fill: { color: 'B8F4FF' } }, 'F22'); glow(s, 'F22', c.a, 8, 80);
+  oval(s, { x: cx - 0.1, y: cy - 0.1, w: 0.2, h: 0.2, fill: { color: 'FFFFFF' } }, 'F35'); glow(s, 'F35', '00B477', 14, 90);
+  T(s, [{ text: 'F-35  ', options: { bold: true, color: INK } }, { text: '0.001–0.005 m²  ·  a golf ball', options: { color: '76DFA5' } }], { x: cx + 0.25, y: cy + 0.12, w: 4.0, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2 }, 'F35L');
+  oval(s, { x: cx - 0.95, y: cy + 0.75, w: 0.11, h: 0.11, fill: { color: '9BD7DA' } }, 'F22'); glow(s, 'F22', c.a, 8, 80);
   T(s, [{ text: 'F-22  ', options: { bold: true, color: INK } }, { text: 'a marble', options: { color: c.a } }], { x: cx - 2.4, y: cy + 0.95, w: 1.6, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 2, align: 'right' }, 'F22L');
   T(s, 'ESTIMATES SHOWN IN THE VIDEO; REAL VALUES ARE SECRET · RINGS ILLUSTRATIVE, NOT TO SCALE', { x: 5.8, y: 6.75, w: 6.93, h: 0.2, fontFace: F.semi, fontSize: 7, charSpacing: 1, color: DIM, align: 'right' }, 'Est');
   chrome(s, 'ghost', SLIDE_NO.hub5);
@@ -394,13 +394,13 @@ const partCtr = (k, exploded) => { const [x0, y0, x1, y1] = XP.parts[k]; const [
 // THE GAMER: segmented sensor wheel → helmet display
 // =====================================================================
 hub(5);
-const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7'];
+const WC = [9.25, 4.05], WR = 2.3, SEGC = ['00B477', '089AA2', '089AA2', '59BDC2'];
 {
   const s = newSlide('helm_a');
-  bgImg(s, 'gamer'); zoomTarget(s, 'gamer');
+  bgImg(s, 'gamer', '!!z_gamer'); zoomTarget(s, 'gamer');
   header(s, 'gamer', 'Why he smiled: the helmet', 'distance: a screen');
   const [cx, cy] = WC;
-  oval(s, { x: cx - 1.75, y: cy - 1.75, w: 3.5, h: 3.5, line: { color: 'FF8FD8', width: 1, dashType: 'dash', transparency: 30 } }, 'Inner');
+  oval(s, { x: cx - 1.75, y: cy - 1.75, w: 3.5, h: 3.5, line: { color: '76DFA5', width: 1, dashType: 'dash', transparency: 30 } }, 'Inner');
   oval(s, { x: cx - 2.75, y: cy - 2.75, w: 5.5, h: 5.5, line: { color: LINE, width: 4, dashType: 'sysDot' } }, 'Ticks');
   const th = 2.9, tw = th / arOf('r_top.png');
   img(s, 'r_top.png', { x: cx - tw / 2, y: cy - th / 2, w: tw, h: th, rotate: 180, altText: 'F-35 seen from above, 3D render' }, '!!top');
@@ -418,7 +418,7 @@ const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7
   const ir = [[-0.22, -0.65], [0.22, -0.65], [-0.45, 0.35], [0.45, 0.35], [-0.18, 0.95], [0.18, 0.95]];
   ir.forEach(([x, y], i) => { oval(s, { x: cx + x - 0.06, y: cy + y - 0.06, w: 0.12, h: 0.12, fill: { color: SEGC[1] } }, 'Mi' + i); glow(s, 'Mi' + i, SEGC[1], 7, 85); });
   oval(s, { x: cx - 0.07, y: cy - th / 2 + 0.55, w: 0.14, h: 0.14, fill: { color: SEGC[2] } }, 'Mc'); glow(s, 'Mc', SEGC[2], 7, 85);
-  line(s, cx, cy - th / 2 + 0.6, cx + 1.8, cy - th / 2 - 0.2, { color: 'FF4F6E', width: 1, dashType: 'dash' }, 'Laser');
+  line(s, cx, cy - th / 2 + 0.6, cx + 1.8, cy - th / 2 - 0.2, { color: '76DFA5', width: 1, dashType: 'dash' }, 'Laser');
   T(s, 'Other fighters have sensors like these. Here, they all work together through software, and the result appears inside the pilot’s helmet.', { x: M, y: 2.35, w: 3.85, h: 1.6, fontFace: F.body, fontSize: 13, color: INK }, 'Lead');
   T(s, 'Sensor positions are approximate and for illustration.', { x: M, y: 6.45, w: 4, h: 0.2, fontFace: F.body, fontSize: 7.5, color: DIM }, 'Note');
   chrome(s, 'gamer', SLIDE_NO.hub6);
@@ -440,20 +440,20 @@ const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7
   header(s, 'gamer', 'Inside the helmet', 'he plays a game');
   const cx = 8.75, cy = 4.05;
   cover(s, 'p_helmet.jpg', cx - 1.5, cy - 1.5, 3.0, 3.0, { rounding: true, altText: 'F-35 pilot helmet' }, 'Helmet');
-  oval(s, { x: cx - 1.5, y: cy - 1.5, w: 3.0, h: 3.0, line: { color: 'FF8FD8', width: 2 } }, 'HelmRing'); glow(s, 'HelmRing', 'FF3D7F', 12, 60);
+  oval(s, { x: cx - 1.5, y: cy - 1.5, w: 3.0, h: 3.0, line: { color: '76DFA5', width: 2 } }, 'HelmRing'); glow(s, 'HelmRing', '00B477', 12, 60);
   [0, 1, 2, 3].forEach(i => { arc(s, cx, cy, 2.15, 0.07, -40 + i * 90 + 4, 82, { fill: { color: SEGC[i] } }, '!!seg' + i); glow(s, '!!seg' + i, SEGC[i], 8, 70); });
   const th = 0.75, tw = th / arOf('r_top.png');
   img(s, 'r_top.png', { x: cx - tw / 2, y: cy + 1.95, w: tw, h: th, rotate: 180, altText: '' }, '!!top');
   // HUD targets: dots on a screen
   const tg = [[-3.3, -1.5, 'AIR'], [3.0, -1.7, 'AIR'], [-3.0, 1.4, 'GROUND'], [3.2, 1.25, 'GROUND'], [2.2, -2.45, 'AIR']];
   tg.forEach(([x, y, t], i) => {
-    shp(s, pres.ShapeType.diamond, { x: cx + x - 0.15, y: cy + y - 0.15, w: 0.3, h: 0.3, line: { color: 'FF4F6E', width: 2 } }, 'Tg' + i); glow(s, 'Tg' + i, 'FF3D7F', 6, 70);
-    T(s, t, { x: cx + x + 0.2, y: cy + y - 0.1, w: 1, h: 0.2, fontFace: F.semi, fontSize: 7.5, charSpacing: 2, color: 'FF8FD8' }, 'TgL' + i);
+    shp(s, pres.ShapeType.diamond, { x: cx + x - 0.15, y: cy + y - 0.15, w: 0.3, h: 0.3, line: { color: '76DFA5', width: 2 } }, 'Tg' + i); glow(s, 'Tg' + i, '00B477', 6, 70);
+    T(s, t, { x: cx + x + 0.2, y: cy + y - 0.1, w: 1, h: 0.2, fontFace: F.semi, fontSize: 7.5, charSpacing: 2, color: '76DFA5' }, 'TgL' + i);
   });
-  line(s, cx - 3.7, cy, cx - 2.4, cy, { color: 'FF8FD8', width: 1, transparency: 30 }, 'Hz1'); line(s, cx + 2.4, cy, cx + 3.7, cy, { color: 'FF8FD8', width: 1, transparency: 30 }, 'Hz2');
+  line(s, cx - 3.7, cy, cx - 2.4, cy, { color: '76DFA5', width: 1, transparency: 30 }, 'Hz1'); line(s, cx + 2.4, cy, cx + 3.7, cy, { color: '76DFA5', width: 1, transparency: 30 }, 'Hz2');
   T(s, 'He sees targets he cannot see with his own eyes. It is like playing a video game.', { x: M, y: 2.35, w: 3.9, h: 1.2, fontFace: F.body, fontSize: 13.5, color: INK }, 'Lead');
-  T(s, '“The eye of God”', { x: M, y: 3.75, w: 4.2, h: 0.7, fontFace: F.script, fontSize: 28, color: 'FF8FD8' }, 'God');
-  tglow(s, 'God', 'FF3D7F', 8, 55);
+  T(s, '“The eye of God”', { x: M, y: 3.75, w: 4.2, h: 0.7, fontFace: F.script, fontSize: 28, color: '76DFA5' }, 'God');
+  tglow(s, 'God', '00B477', 8, 55);
   T(s, 'TARGETS ARE DOTS ON A SCREEN', { x: M, y: 4.65, w: 4, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: MUTE }, 'Dots');
   credit(s, 'Helmet photo: US Marine Corps (public domain). Display elements are illustrative.');
   chrome(s, 'gamer', SLIDE_NO.hub6);
@@ -470,32 +470,32 @@ const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7
   const s = newSlide('playmaker');
   bgImg(s, 'gamer'); trans(s, 'morph', 1400);
   header(s, 'gamer', 'The playmaker', 'number 10, like Abou Trika');
-  const c = CH.gamer, P = 'FF8FD8';
+  const c = CH.gamer, P = '76DFA5';
   const px = M, py = 2.1, pw = 6.6, ph = 4.25;
-  rect(s, { x: px, y: py, w: pw, h: ph, line: { color: '6A6AB8', width: 1.25 } }, 'Pitch');
-  line(s, px + pw / 2, py, px + pw / 2, py + ph, { color: '6A6AB8', width: 1 }, 'Mid');
-  oval(s, { x: px + pw / 2 - 0.6, y: py + ph / 2 - 0.6, w: 1.2, h: 1.2, line: { color: '6A6AB8', width: 1 } }, 'Circ');
-  rect(s, { x: px, y: py + ph / 2 - 1.0, w: 0.9, h: 2.0, line: { color: '6A6AB8', width: 1 } }, 'BoxL');
-  rect(s, { x: px + pw - 0.9, y: py + ph / 2 - 1.0, w: 0.9, h: 2.0, line: { color: '6A6AB8', width: 1 } }, 'BoxR');
+  rect(s, { x: px, y: py, w: pw, h: ph, line: { color: '3F3F3F', width: 1.25 } }, 'Pitch');
+  line(s, px + pw / 2, py, px + pw / 2, py + ph, { color: '3F3F3F', width: 1 }, 'Mid');
+  oval(s, { x: px + pw / 2 - 0.6, y: py + ph / 2 - 0.6, w: 1.2, h: 1.2, line: { color: '3F3F3F', width: 1 } }, 'Circ');
+  rect(s, { x: px, y: py + ph / 2 - 1.0, w: 0.9, h: 2.0, line: { color: '3F3F3F', width: 1 } }, 'BoxL');
+  rect(s, { x: px + pw - 0.9, y: py + ph / 2 - 1.0, w: 0.9, h: 2.0, line: { color: '3F3F3F', width: 1 } }, 'BoxR');
   const C10 = [px + pw / 2 - 0.4, py + ph / 2];
   const mates = [[1.4, 0.9], [1.6, 3.3], [4.9, 0.7], [5.6, 2.1], [4.7, 3.6]].map(([x, y]) => [px + x, py + y]);
   mates.forEach(([x, y], i) => {
     line(s, C10[0], C10[1], x, y, { color: P, width: 1.25, dashType: 'dash' }, 'Pass' + i); glow(s, 'Pass' + i, c.a, 4, 60);
-    oval(s, { x: x - 0.17, y: y - 0.17, w: 0.34, h: 0.34, fill: { color: '0D0C33' }, line: { color: 'FFFFFF', width: 1.5 } }, 'Mt' + i);
+    oval(s, { x: x - 0.17, y: y - 0.17, w: 0.34, h: 0.34, fill: { color: '1A2123' }, line: { color: 'FFFFFF', width: 1.5 } }, 'Mt' + i);
   });
   jet(s, C10[0], C10[1], 0.75, 'right', { fill: { color: c.a } }, 'J10'); glow(s, 'J10', c.a, 10, 70);
   T(s, '10', { x: C10[0] - 0.3, y: C10[1] + 0.32, w: 0.6, h: 0.3, fontFace: F.black, fontSize: 14, color: INK, align: 'center' }, 'N10');
   T(s, 'THE EYE OF THE ARMY', { x: px, y: py + ph + 0.12, w: pw, h: 0.24, fontFace: F.semi, fontSize: 9.5, charSpacing: 4, bold: true, color: P, align: 'center' }, 'Eye');
-  card(s, 7.65, 2.1, 5.08, 1.5, 'B89BFF', 'K1', 25);
-  [0.55, 0.38, 0.22].forEach((r, i) => oval(s, { x: 8.3 - r, y: 2.85 - r, w: 2 * r, h: 2 * r, line: { color: 'FF4F6E', width: 1.25, transparency: i * 25 } }, 'Rr' + i));
-  jet(s, 8.3, 2.85, 0.32, 'right', { fill: { color: 'B89BFF' } }, 'F22');
+  card(s, 7.65, 2.1, 5.08, 1.5, '9BD7DA', 'K1', 25);
+  [0.55, 0.38, 0.22].forEach((r, i) => oval(s, { x: 8.3 - r, y: 2.85 - r, w: 2 * r, h: 2 * r, line: { color: '76DFA5', width: 1.25, transparency: i * 25 } }, 'Rr' + i));
+  jet(s, 8.3, 2.85, 0.32, 'right', { fill: { color: '9BD7DA' } }, 'F22');
   T(s, 'Older radio data links could give away an aircraft’s position, so stealth fighters like the F-22 had to stay isolated.', { x: 9.05, y: 2.25, w: 3.5, h: 1.2, fontFace: F.body, fontSize: 10.5, color: MUTE }, 'K1t');
   card(s, 7.65, 3.85, 5.08, 1.5, c.a, 'K2', 30);
   jet(s, 8.3, 4.6, 0.32, 'right', { fill: { color: c.a } }, 'F35');
   line(s, 8.55, 4.6, 8.9, 4.6, { color: P, width: 1.25, dashType: 'sysDot' }, 'Link');
   T(s, 'The F-35 uses a data link that is very hard to detect (MADL, named in a US Air Force graphic shown in the video).', { x: 9.05, y: 4.0, w: 3.5, h: 1.2, fontFace: F.body, fontSize: 10.5, color: INK }, 'K2t');
   T(s, 'THE AGE OF THE GAMER', { x: 7.65, y: 5.6, w: 5.08, h: 0.5, fontFace: F.black, fontSize: 24, color: INK }, 'Age');
-  grad(s, 'Age', 'FF3D7F', 'B04BFF');
+  grad(s, 'Age', '00B477', '089AA2');
   T(s, 'A relaxed, happy pilot. That was the smile.', { x: 7.67, y: 6.12, w: 5, h: 0.3, fontFace: F.body, italic: true, fontSize: 12, color: MUTE }, 'Smile');
   chrome(s, 'gamer', SLIDE_NO.hub6);
   steps(s, [
@@ -517,8 +517,8 @@ const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7
   const c = CH.gamer, cw = 3.83, gap = 0.32;
   const X = (i) => M + i * (cw + gap);
   ['THE BRAIN: SOFTWARE', 'THE EXCEPTION', 'THREE VERSIONS'].forEach((t, i) => {
-    card(s, X(i), 2.1, cw, 4.45, i === 0 ? c.a : (i === 1 ? 'B89BFF' : '31E1F7'), 'Cd' + i, 25);
-    T(s, t, { x: X(i) + 0.25, y: 2.27, w: cw - 0.5, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: i === 0 ? c.a : (i === 1 ? 'B89BFF' : '31E1F7') }, 'Ch' + i);
+    card(s, X(i), 2.1, cw, 4.45, i === 0 ? c.a : (i === 1 ? '9BD7DA' : '59BDC2'), 'Cd' + i, 25);
+    T(s, t, { x: X(i) + 0.25, y: 2.27, w: cw - 0.5, h: 0.22, fontFace: F.semi, fontSize: 9, charSpacing: 3, bold: true, color: i === 0 ? c.a : (i === 1 ? '9BD7DA' : '59BDC2') }, 'Ch' + i);
   });
   // key icon
   const kx = X(0) + 0.35, ky = 2.75;
@@ -528,16 +528,16 @@ const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7
   rect(s, { x: kx + 2.35, y: ky + 0.44, w: 0.12, h: 0.2, fill: { color: c.a } }, 'Kt2');
   glow(s, 'Kring', c.a, 8, 60); glow(s, 'Kbar', c.a, 8, 60);
   T(s, '“The secret recipe”: like KFC’s, says the documentary.', { x: X(0) + 0.25, y: 3.7, w: cw - 0.5, h: 0.75, fontFace: F.body, italic: true, fontSize: 12.5, color: INK }, 'Recipe');
-  rrect(s, { x: X(0) + 0.25, y: 4.55, w: cw - 0.5, h: 0.95, fill: { color: '0A0920' }, line: { color: '6A6AB8', width: 0.75 } }, 'News');
-  T(s, 'REUTERS · HEADLINE SHOWN IN THE VIDEO', { x: X(0) + 0.4, y: 4.63, w: cw - 0.8, h: 0.18, fontFace: F.semi, fontSize: 6.5, charSpacing: 2, color: DIM }, 'NewsK');
+  rrect(s, { x: X(0) + 0.25, y: 4.55, w: cw - 0.5, h: 0.95, fill: { color: '0E1314' }, line: { color: '3F3F3F', width: 0.75 } }, 'News');
+  T(s, 'REUTERS (SHOWN IN THE VIDEO)', { x: X(0) + 0.4, y: 4.6, w: cw - 0.8, h: 0.18, fontFace: F.semi, fontSize: 6.5, charSpacing: 2, color: DIM }, 'NewsK');
   T(s, '“U.S. to withhold F-35 fighter software code”', { x: X(0) + 0.4, y: 4.83, w: cw - 0.8, h: 0.6, fontFace: F.head, bold: true, fontSize: 11.5, color: INK }, 'NewsT');
   T(s, 'Allies stay tied to American databases.', { x: X(0) + 0.25, y: 5.75, w: cw - 0.5, h: 0.5, fontFace: F.body, fontSize: 11, color: MUTE }, 'Allies');
-  photo(s, 'p_adir.jpg', X(1) + 0.25, 2.65, cw - 0.5, 1.95, 'B89BFF', 'Adir', { altText: 'F-35I Adir' });
+  photo(s, 'p_adir.jpg', X(1) + 0.25, 2.65, cw - 0.5, 1.95, '9BD7DA', 'Adir', { altText: 'F-35I Adir' });
   T(s, 'F-35I “Adir”', { x: X(1) + 0.25, y: 4.75, w: cw - 0.5, h: 0.4, fontFace: F.head, bold: true, fontSize: 17, color: INK }, 'AdirN');
   T(s, 'Israel’s version: Israeli components and changes to the software.', { x: X(1) + 0.25, y: 5.2, w: cw - 0.5, h: 0.7, fontFace: F.body, fontSize: 11, color: MUTE }, 'AdirT');
-  T(s, [{ text: 'A  ', options: { color: '6A6AB8' } }, { text: 'B', options: { color: '31E1F7' } }, { text: '  C', options: { color: '6A6AB8' } }], { x: X(2) + 0.25, y: 2.55, w: cw - 0.5, h: 0.75, fontFace: F.black, fontSize: 40 }, 'ABC');
-  tglow(s, 'ABC', '31E1F7', 6, 40);
-  photo(s, 'p_varb.jpg', X(2) + 0.25, 3.4, cw - 0.5, 1.7, '31E1F7', 'VarB', { altText: 'F-35B' });
+  T(s, [{ text: 'A  ', options: { color: '3F3F3F' } }, { text: 'B', options: { color: '59BDC2' } }, { text: '  C', options: { color: '3F3F3F' } }], { x: X(2) + 0.25, y: 2.55, w: cw - 0.5, h: 0.75, fontFace: F.black, fontSize: 40 }, 'ABC');
+  tglow(s, 'ABC', '59BDC2', 6, 40);
+  photo(s, 'p_varb.jpg', X(2) + 0.25, 3.4, cw - 0.5, 1.7, '59BDC2', 'VarB', { altText: 'F-35B' });
   T(s, 'The B: its engine turns downward, so it can take off vertically, like a helicopter, and fly from small ships.', { x: X(2) + 0.25, y: 5.2, w: cw - 0.5, h: 1.0, fontFace: F.body, fontSize: 11, color: MUTE }, 'VarT');
   credit(s, 'Photos: F-35I Adir, Wikimedia Commons, CC BY-SA 4.0 · F-35B, US Marine Corps (public domain).');
   chrome(s, 'gamer', SLIDE_NO.hub6);
@@ -558,22 +558,22 @@ const WC = [9.25, 4.05], WR = 2.3, SEGC = ['FF3D7F', 'D04BFF', '8A5CFF', '31E1F7
 hub(6);
 {
   const s = newSlide('distance');
-  bgImg(s, 'question'); zoomTarget(s, 'question');
+  bgImg(s, 'question', '!!z_question'); zoomTarget(s, 'question');
   const c = CH.question;
   T(s, '06  ·  THE QUESTION', { x: M, y: 0.58, w: 7.6, h: 0.24, fontFace: F.semi, fontSize: 10.5, charSpacing: 4, color: c.b }, 'Kicker');
   T(s, 'USED OVER  YEMEN  ·  SYRIA  ·  IRAN  ·  GAZA', { x: 1.5, y: 1.55, w: 10.33, h: 0.32, fontFace: F.semi, fontSize: 13, charSpacing: 6, color: INK, align: 'center' }, 'Used');
-  T(s, 'the most advanced jets in the world, over an area with no air defence', { x: 1.5, y: 1.95, w: 10.33, h: 0.36, fontFace: F.script, fontSize: 14, color: 'B9B9CC', align: 'center' }, 'NoAD');
+  T(s, 'the most advanced jets in the world, over an area with no air defence', { x: 1.5, y: 1.95, w: 10.33, h: 0.36, fontFace: F.script, fontSize: 14, color: 'BFBFBF', align: 'center' }, 'NoAD');
   T(s, 'An evolution of distance: between the one who kills and the one who is killed.', { x: 1.0, y: 2.75, w: 11.33, h: 0.5, fontFace: F.head, bold: true, fontSize: 21, color: INK, align: 'center' }, 'Thesis');
   const stops = [['METRES', 'the duel'], ['~10 KM', 'the bomber'], ['BEYOND SIGHT', 'radar'], ['INVISIBLE', 'stealth'], ['A SCREEN', 'the gamer'], ['DOTS', '']];
   const x0 = 1.3, x1 = 12.0, ly = 4.05;
-  line(s, x0, ly, x1, ly, { color: '4A4A60', width: 1 }, 'Axis');
+  line(s, x0, ly, x1, ly, { color: '3F3F3F', width: 1 }, 'Axis');
   stops.forEach(([a, b], i) => {
     const x = x0 + i * (x1 - x0) / 5;
-    oval(s, { x: x - 0.07, y: ly - 0.07, w: 0.14, h: 0.14, fill: { color: i === 5 ? 'FFFFFF' : '8C8CA6' } }, 'Dt' + i);
-    T(s, [{ text: a, options: { bold: true, color: INK } }, { text: b ? '\n' + b : '', options: { color: '8C8CA6' } }], { x: x - 0.9, y: ly + 0.2, w: 1.8, h: 0.5, fontFace: F.semi, fontSize: 8.5, charSpacing: 2, align: 'center' }, 'Sl' + i);
+    oval(s, { x: x - 0.07, y: ly - 0.07, w: 0.14, h: 0.14, fill: { color: i === 5 ? 'FFFFFF' : '797979' } }, 'Dt' + i);
+    T(s, [{ text: a, options: { bold: true, color: INK } }, { text: b ? '\n' + b : '', options: { color: '797979' } }], { x: x - 0.9, y: ly + 0.2, w: 1.8, h: 0.5, fontFace: F.semi, fontSize: 8.5, charSpacing: 2, align: 'center' }, 'Sl' + i);
   });
   jet(s, x0, ly - 0.28, 0.3, 'right', { fill: { color: 'FFFFFF' } }, 'Mk');
-  T(s, 'Douhet’s theory is still applied, although international law says civilians must be protected.', { x: 1.5, y: 5.05, w: 10.33, h: 0.3, fontFace: F.body, fontSize: 12.5, color: 'B9B9CC', align: 'center' }, 'Law');
+  T(s, 'Douhet’s theory is still applied, although international law says civilians must be protected.', { x: 1.5, y: 5.05, w: 10.33, h: 0.3, fontFace: F.body, fontSize: 12.5, color: 'BFBFBF', align: 'center' }, 'Law');
   T(s, '“The fighter of this era does not see the lives he takes.”', { x: 1.5, y: 5.45, w: 10.33, h: 0.45, fontFace: F.body, italic: true, fontSize: 16, color: INK, align: 'center' }, 'Souls');
   T(s, 'Can we still call this a war?', { x: 1.5, y: 6.0, w: 10.33, h: 0.65, fontFace: F.head, bold: true, fontSize: 28, color: INK, align: 'center' }, 'War');
   chrome(s, 'question', SLIDE_NO.hub6);
@@ -595,12 +595,12 @@ hub(6);
   trans(s, 'fadeBlack');
   oval(s, { x: W / 2 - 0.05, y: 0.75, w: 0.1, h: 0.1, fill: { color: 'FFFFFF' } }, 'Dot');
   T(s, 'Flight was invented as a dream of freedom.', { x: 1, y: 1.15, w: W - 2, h: 0.6, fontFace: F.head, fontSize: 26, color: INK, align: 'center' }, 'L1');
-  T(s, 'Its fastest progress came in killing.', { x: 1, y: 1.75, w: W - 2, h: 0.6, fontFace: F.light, fontSize: 26, color: '9A9AB0', align: 'center' }, 'L2');
+  T(s, 'Its fastest progress came in killing.', { x: 1, y: 1.75, w: W - 2, h: 0.6, fontFace: F.light, fontSize: 26, color: '797979', align: 'center' }, 'L2');
   T(s, '“From the moment the pistol was invented, the brave and the coward became equal.”', { x: 1, y: 2.85, w: W - 2, h: 0.5, fontFace: F.body, italic: true, fontSize: 18, color: INK, align: 'center' }, 'Q');
-  T(s, 'THE SAYING THAT CLOSES THE DOCUMENTARY', { x: 1, y: 3.5, w: W - 2, h: 0.22, fontFace: F.semi, fontSize: 8, charSpacing: 4, color: '7A7A90', align: 'center' }, 'QS');
+  T(s, 'THE SAYING THAT CLOSES THE DOCUMENTARY', { x: 1, y: 3.5, w: W - 2, h: 0.22, fontFace: F.semi, fontSize: 8, charSpacing: 4, color: '797979', align: 'center' }, 'QS');
   logo(s, (W - 6.6) / 2, 4.55, 6.6, 'Logo');   // closing-slide logo: size and place unchanged
   T(s, 'THANK YOU', { x: 1, y: 6.0, w: W - 2, h: 0.35, fontFace: F.semi, fontSize: 13, charSpacing: 10, color: INK, align: 'center' }, 'TY');
-  T(s, 'Source: Al Daheeh, Arabic documentary on the F-35 (the video provided). 3D model: “F-35B Lightning II” by shangus930, CC BY-SA. Archive photos: see slide credits; via Wikimedia Commons.', { x: 1, y: 6.95, w: W - 2, h: 0.2, fontFace: F.body, fontSize: 7, color: '6A6A80', align: 'center' }, 'Src');
+  T(s, 'Source: Al Daheeh, Arabic documentary on the F-35 (the video provided). 3D model: “F-35B Lightning II” by shangus930, CC BY-SA. Archive photos: see slide credits; via Wikimedia Commons.', { x: 1, y: 6.95, w: W - 2, h: 0.2, fontFace: F.body, fontSize: 7, color: '797979', align: 'center' }, 'Src');
   steps(s, [
     { trig: 'auto', fx: 'fade', names: ['Dot'], dur: 800, delay: 300 },
     { trig: 'after', fx: 'fade', names: ['L1'], dur: 1200 },

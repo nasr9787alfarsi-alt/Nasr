@@ -1,5 +1,5 @@
 set -e
-cd /tmp/claude-0/s/450283400566/scratchpad/build4
+cd /tmp/claude-0/s/450283400566/scratchpad/build5
 node deck.js out/deck.pptx
 python3 postprocess.py out/deck.pptx out/deck.anim.json out/final.pptx > out/post.log
 SK=/root/.claude/skills/synced/08b08bca-ae16-4991-94fe-78d4fad40ef2_bf56dd94-1b8e-4016-aaf9-bd4f64d1b9f6/pptx/scripts

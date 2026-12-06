@@ -1,4 +1,4 @@
-# The Distance: build source (v4, neon design language)
+# The Distance: build source (v5, PDO corporate palette)
 
 | File | What it does |
 |---|---|
@@ -13,3 +13,5 @@
 | `build.sh` | Runs the build, the post-processing and the preview render. |
 
 The binary inputs are not stored in the repository: the photos, the 3D model, the renders, the sounds and the logo PNGs from the company template.
+
+v5 adds `optimise.py` (resizes assets for an Outlook-sized file) and `process_renders.py` (crops the Blender renders). `rparts.py` now uses neutral studio lighting. `thumbs.sh` is gone: Mission Map panels now reuse each chapter's own background picture, so no snapshot images are made.
