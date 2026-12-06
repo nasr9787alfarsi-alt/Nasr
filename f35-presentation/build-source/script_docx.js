@@ -9,10 +9,13 @@ const secs = x => Math.round(words(x.text) / 130 * 60 + (x.pause || 0));
 const clicks = t => (t.match(/\[CLICK\]/g) || []).length;
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const TR = { morph: 'Morph', fade: 'Fade', fadeBlack: 'Fade through black' };
+const OPEN = ['smile', 'duel', 'doctrine', 'radar', 'ghost', 'helm_a', 'distance'];
 const trDesc = (i, x) => {
   const t = ANIM[i + 1].transition;
-  if (x.hub !== undefined) return `${TR[t]}: the jet marker moves to the next stop on the map`;
-  if (t === 'morph') return `${TR[t]}: the map card zooms to fill the screen`;
+  if (x.hub !== undefined) return 'Morph: back to the Mission Map; the jet marker advances to the next stop';
+  if (OPEN.includes(x.id)) return 'Morph + whoosh: the chapter panel on the map zooms to fill the screen';
+  if (/^evo/.test(x.id)) return 'Morph: the carousel slides to the next aircraft';
+  if (/^asm_/.test(x.id)) return 'Morph: the 3D parts move (assemble / explode)';
   return TR[t];
 };
 const runs = line => line.split(/(\[CLICK\])/).filter(Boolean).map(p => p === '[CLICK]'
@@ -25,7 +28,7 @@ ch.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ te
 ch.push(P('Presenter script · the F-35 and a century of air war · after the Al Daheeh documentary (Arabic)', { size: 24, color: ACC }));
 ch.push(P(`${S.length} slides · ${totalWords} spoken words · about ${fmt(total)} minutes at 130 words a minute, including the pauses shown · ${totalClicks} click cues`, { bold: true, color: DARK }));
 ch.push(P('How to use it: animations without a ▶ CLICK cue play by themselves. At each ▶ CLICK, press the clicker once, then say the words that follow. After the last cue, the next click moves to the next slide. The same words are in the PowerPoint speaker notes.'));
-ch.push(P('Navigation: the Mission Map appears before every chapter. Click to continue in order, or click any chapter card to jump to it. On every chapter slide, “◂ THE DISTANCE · MAP” (bottom left) jumps to the next map.'));
+ch.push(P('Navigation: the Mission Map appears before every chapter. Click anywhere to continue in order, or click a chapter panel or a top-menu item to jump to that chapter. On chapter slides, “◂ MISSION MAP” (bottom left) jumps to the next map. In the carousel (slides 6–10), « Previous / Next » move between aircraft. Sound effects (impact, radar ping, whoosh, mechanical, HUD) play by themselves with their animations.'));
 ch.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'DDDDDD', space: 6 } }, spacing: { after: 200 }, children: [] }));
 let el = 0;
 S.forEach((x, i) => {

@@ -79,6 +79,24 @@ def effect(ids, fx, spid, dur, delay, node, is_sp_text):
     if fx == 'flyRight':
         return (head(2, 'entr', 2, ' decel="100000"') + set_visible(ids, spid)
                 + anim_prop(ids, spid, 'ppt_x', '1+#ppt_w/2', '#ppt_x', dur) + anim_prop(ids, spid, 'ppt_y', '#ppt_y', '#ppt_y', dur) + tail)
+    if fx == 'wheel':
+        return head(21, 'entr', 1) + set_visible(ids, spid) + anim_effect(ids, spid, 'wheel(1)', dur) + tail
+    if isinstance(fx, dict) and fx.get('fly') is not None:
+        dx, dy = fx['fly'][0] / 13.333, fx['fly'][1] / 7.5
+        rot = fx.get('rot', 0)
+        x = (head(2, 'entr', 4, ' decel="60000"') + set_visible(ids, spid) + anim_effect(ids, spid, 'fade', int(dur * 0.6))
+             + anim_prop(ids, spid, 'ppt_x', f'#ppt_x+{dx:.4f}', '#ppt_x', dur) + anim_prop(ids, spid, 'ppt_y', f'#ppt_y+{dy:.4f}', '#ppt_y', dur))
+        if rot:
+            x += anim_prop(ids, spid, 'style.rotation', float(rot), 0.0, dur)
+        return x + tail
+    if isinstance(fx, dict) and fx.get('spin') is not None:
+        return (f'<p:par><p:cTn id="{ids()}" presetID="8" presetClass="emph" presetSubtype="0" accel="20000" decel="40000" fill="hold" nodeType="{node}">'
+                f'<p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>'
+                f'<p:animRot by="{int(fx["spin"] * 60000)}"><p:cBhvr><p:cTn id="{ids()}" dur="{dur}" fill="hold"/>{tgt(spid)}'
+                f'<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>' + tail)
+    if fx == 'pulse':
+        return (head(26, 'emph', 0) + f'<p:animScale><p:cBhvr><p:cTn id="{ids()}" dur="{dur // 2}" autoRev="1" fill="hold"/>{tgt(spid)}</p:cBhvr>'
+                f'<p:by x="112000" y="112000"/></p:animScale>' + tail)
     if fx == 'appear':
         return head(1, 'entr', 0) + set_visible(ids, spid) + tail
     if fx == 'vanish':
@@ -123,13 +141,15 @@ def build_timing(steps, name2id, textsp):
         delay = int(st.get('delay', 0))
         dur = int(st.get('dur', 500))
         first_in_step = True
+        snd = st.get('snd')
         for nm in st['names']:
             if nm not in name2id:
                 raise KeyError(f'shape name not found: {nm!r}')
             spid = name2id[nm]
             nt = node if first_in_step else 'withEffect'
             first_in_step = False
-            sl['fx'].append((st['fx'], spid, dur, delay, nt))
+            sl['fx'].append((st['fx'], spid, dur, delay, nt, snd))
+            snd = None
         is_loop = isinstance(st['fx'], str) and st['fx'].startswith('spinLoop')
         sl['end'] = max(sl['end'], sl['start'] + delay + (0 if is_loop else dur))
 
@@ -139,13 +159,20 @@ def build_timing(steps, name2id, textsp):
         gx = f'<p:par><p:cTn id="{ids()}" fill="hold"><p:stCondLst>{cond}</p:stCondLst><p:childTnLst>'
         for sl in g['slices']:
             gx += f'<p:par><p:cTn id="{ids()}" fill="hold"><p:stCondLst><p:cond delay="{sl["start"]}"/></p:stCondLst><p:childTnLst>'
-            for fx, spid, dur, delay, nt in sl['fx']:
-                gx += effect(ids, fx, spid, dur, delay, nt, spid in textsp and not (isinstance(fx, str) and fx.startswith('spin')))
+            for fx, spid, dur, delay, nt, snd in sl['fx']:
+                ex = effect(ids, fx, spid, dur, delay, nt, spid in textsp and not (isinstance(fx, str) and fx.startswith('spin')) and not (isinstance(fx, dict) and 'spin' in fx) and fx != 'pulse')
+                if snd:
+                    au = (f'<p:audio><p:cMediaNode vol="80000"><p:cTn id="{ids()}" fill="hold" display="0"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
+                          f'<p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn>'
+                          f'<p:tgtEl><p:sndTgt r:embed="{SND_RID[snd]}" name="{snd}"/></p:tgtEl></p:cMediaNode></p:audio>')
+                    k = ex.rfind('</p:childTnLst>')
+                    ex = ex[:k] + au + ex[k:]
+                gx += ex
             gx += '</p:childTnLst></p:cTn></p:par>'
         gx += '</p:childTnLst></p:cTn></p:par>'
         out.append(gx)
     bld = ''.join(f'<p:bldP spid="{i}" grpId="0" animBg="1"/>' for i in sorted(textsp_used))
-    xml = (f'<p:timing xmlns:p="{NS["p"]}"><p:tnLst><p:par><p:cTn id="{root_id}" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+    xml = (f'<p:timing xmlns:p="{NS["p"]}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:tnLst><p:par><p:cTn id="{root_id}" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
            f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="{seq_id}" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
            + ''.join(out) +
            '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
@@ -166,6 +193,74 @@ TRANS = {
               '</mc:Choice><mc:Fallback><p:transition xmlns:p="{p}" spd="slow"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'),
 }
 
+SND_RID = {}
+R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+A_ = '{%s}' % NS['a']
+
+
+def trans_xml(kind, dur=None, snd=None):
+    sa = f'<p:sndAc><p:stSnd><p:snd xmlns:r="{R_NS}" r:embed="{SND_RID[snd]}" name="{snd}"/></p:stSnd></p:sndAc>' if snd else ''
+    if kind == 'morph':
+        d = dur or 1800
+        return ('<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">'
+                '<mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159">'
+                f'<p:transition xmlns:p="{NS["p"]}" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" spd="slow" p14:dur="{d}"><p159:morph option="byObject"/>{sa}</p:transition>'
+                f'</mc:Choice><mc:Fallback><p:transition xmlns:p="{NS["p"]}" spd="slow"><p:fade/>{sa}</p:transition></mc:Fallback></mc:AlternateContent>')
+    base = {'fade': ('med', '<p:fade/>'), 'fadeBlack': ('slow', '<p:fade thruBlk="1"/>'), 'none': (None, '')}[kind]
+    sp = f' spd="{base[0]}"' if base[0] else ''
+    return f'<p:transition xmlns:p="{NS["p"]}"{sp}>{base[1]}{sa}</p:transition>'
+
+
+def hexalpha(c, a):
+    return f'<a:srgbClr val="{c}"><a:alpha val="{int(a * 1000)}"/></a:srgbClr>'
+
+
+def add_effects(doc, spec):
+    byname = {}
+    for el in doc.iter(P + 'cNvPr'):
+        byname[el.get('name')] = el.getparent().getparent()
+    def sppr(node):
+        return node.find(P + 'spPr')
+    for nm, g in spec.get('glow', {}).items():
+        node = byname[nm]; pr = sppr(node)
+        old = pr.find(A_ + 'effectLst')
+        if old is not None: pr.remove(old)
+        eff = etree.fromstring(f'<a:effectLst xmlns:a="{NS["a"]}"><a:glow rad="{int(g.get("rad", 8) * 12700)}">{hexalpha(g["color"], g.get("alpha", 60))}</a:glow></a:effectLst>')
+        # insert after ln / fill / geometry
+        idx = 0
+        for i, ch in enumerate(pr):
+            if etree.QName(ch).localname in ('xfrm', 'custGeom', 'prstGeom', 'noFill', 'solidFill', 'gradFill', 'blipFill', 'pattFill', 'grpFill', 'ln'):
+                idx = i + 1
+        pr.insert(idx, eff)
+    for nm, t in spec.get('tilt', {}).items():
+        node = byname[nm]; pr = sppr(node)
+        sc = etree.fromstring(f'<a:scene3d xmlns:a="{NS["a"]}"><a:camera prst="perspectiveFront" fov="2700000"><a:rot lat="{int((t.get("x", 0) % 360) * 60000)}" lon="{int((t.get("y", 0) % 360) * 60000)}" rev="{int((t.get("z", 0) % 360) * 60000)}"/></a:camera><a:lightRig rig="threePt" dir="t"/></a:scene3d>')
+        idx = len(pr)
+        for i, ch in enumerate(pr):
+            if etree.QName(ch).localname in ('sp3d', 'extLst'):
+                idx = i; break
+        pr.insert(idx, sc)
+    for nm, (c1, c2) in spec.get('grad', {}).items():
+        node = byname[nm]
+        for rpr in node.iter(A_ + 'rPr'):
+            sf = rpr.find(A_ + 'solidFill')
+            gf = etree.fromstring(f'<a:gradFill xmlns:a="{NS["a"]}" flip="none" rotWithShape="1"><a:gsLst><a:gs pos="0"><a:srgbClr val="{c1}"/></a:gs><a:gs pos="100000"><a:srgbClr val="{c2}"/></a:gs></a:gsLst><a:lin ang="0" scaled="1"/></a:gradFill>')
+            if sf is not None:
+                rpr.replace(sf, gf)
+            else:
+                ln = rpr.find(A_ + 'ln'); rpr.insert(1 if ln is not None else 0, gf)
+    for nm, g in spec.get('tglow', {}).items():
+        node = byname[nm]
+        for rpr in node.iter(A_ + 'rPr'):
+            eff = etree.fromstring(f'<a:effectLst xmlns:a="{NS["a"]}"><a:glow rad="{int(g.get("rad", 6) * 12700)}">{hexalpha(g["color"], g.get("alpha", 50))}</a:glow></a:effectLst>')
+            idx = 0
+            for i, ch in enumerate(rpr):
+                if etree.QName(ch).localname in ('ln', 'noFill', 'solidFill', 'gradFill', 'blipFill', 'pattFill', 'grpFill'):
+                    idx = i + 1
+            rpr.insert(idx, eff)
+
+
+SND_DIR = 'assets/snd/'
 zin = zipfile.ZipFile(src)
 zout = zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED)
 report = []
@@ -183,8 +278,12 @@ def fix_rels(data):
     for a, b in remap.items():
         t = t.replace(f'../media/{a}"', f'../media/{b}"')
     return t.encode('utf-8')
+SLIDE_SND = {}
+deferred = []
 for item in zin.infolist():
     if item.filename.endswith('/'): continue
+    if re.fullmatch(r'ppt/slides/_rels/slide\d+\.xml\.rels', item.filename) or item.filename == '[Content_Types].xml':
+        deferred.append(item); continue
     if item.filename.startswith('ppt/media/') and posixpath.basename(item.filename) in remap: continue
     data = zin.read(item.filename)
     if item.filename.endswith('.rels'): data = fix_rels(data)
@@ -218,7 +317,12 @@ for item in zin.infolist():
                 doc.remove(el)
         clr = doc.find(P + 'clrMapOvr')
         idx = list(doc).index(clr) + 1 if clr is not None else 1
-        tr = etree.fromstring(TRANS[spec['transition']].replace('{p}', NS['p']))
+        SND_RID.clear()
+        for k, snd in enumerate(sorted(set([x for x in [spec.get('tsnd')] if x] + [st['snd'] for st in spec['steps'] if st.get('snd')]))):
+            SND_RID[snd] = f'rIdSnd{k + 1}'
+        SLIDE_SND[n] = dict(SND_RID)
+        add_effects(doc, spec)
+        tr = etree.fromstring(trans_xml(spec['transition'], spec.get('tdur'), spec.get('tsnd')))
         doc.insert(idx, tr)
         if spec['steps']:
             tm = etree.fromstring(build_timing(spec['steps'], name2id, textsp))
@@ -227,5 +331,25 @@ for item in zin.infolist():
         clicks = sum(1 for st in spec['steps'] if st['trig'] == 'click')
         report.append(f'slide {n}: {spec["transition"]}, {len(spec["steps"])} steps, {clicks} clicks')
     zout.writestr(item, data)
+used = set()
+for item in deferred:
+    data = zin.read(item.filename)
+    if item.filename.endswith('.rels'):
+        data = fix_rels(data)
+        n = re.search(r'slide(\d+)\.xml\.rels', item.filename).group(1)
+        if SLIDE_SND.get(n):
+            t = data.decode('utf-8')
+            add = ''.join(f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/audio" Target="../media/snd_{snd}"/>' for snd, rid in SLIDE_SND[n].items())
+            used |= set(SLIDE_SND[n])
+            data = t.replace('</Relationships>', add + '</Relationships>').encode('utf-8')
+    else:
+        t = data.decode('utf-8')
+        if 'Extension="wav"' not in t:
+            t = t.replace('<Default ', '<Default Extension="wav" ContentType="audio/wav"/><Default ', 1)
+        data = t.encode('utf-8')
+    zout.writestr(item, data)
+for snd in sorted(used):
+    zout.write(SND_DIR + snd, 'ppt/media/snd_' + snd)
+report.append(f'sounds embedded: {sorted(used)}')
 zout.close()
 print('\n'.join(report))

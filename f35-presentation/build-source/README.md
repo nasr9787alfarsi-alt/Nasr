@@ -1,13 +1,15 @@
-# The Distance: build source
+# The Distance: build source (v4, neon design language)
 
 | File | What it does |
 |---|---|
-| `script.js` | The spoken script. Each slide carries its source trace (N = narration, V = on-screen graphic, P = presenter framing). |
-| `deck.js` | Generates the deck with pptxgenjs. It covers the layout, the frame bar, the mission map, the chapter worlds and the animation plan. |
-| `postprocess.py` | Adds the native PowerPoint animations (entrance, exit, motion path, spin) and the transitions (Morph with a Fade fallback). It also converts the title placeholders and removes duplicate media. |
-| `script_docx.js` | Builds the presenter script .docx from `script.js` and the deck's transition data. |
-| `assets.py` | Makes the textures, the toned archive prints, the chapter cover cards and the F-35 planform outline and facets (all with Pillow). |
-| `render.py` | The Blender (bpy) script that renders the CC BY-SA F-35B model. |
-| `build.sh` | Builds everything in order. |
+| `script.js` | The spoken script (32 slides). `[CLICK]` cues match the deck's click animations one for one. |
+| `lib.js` | Shared helpers: chapter palettes, Morph names (`!!name`), logo placement, chrome (progress bar, Mission Map link). |
+| `deck.js`, `deck2.js` | Generate slides 1–11 and 12–32 with pptxgenjs. |
+| `postprocess.py` | Adds the native animations (entrance, exit, wheel, spin, fly-in with rotation, motion paths), Morph transitions with Fade fallback, embedded sound effects, glow, gradient text and 3D tilt. It also removes duplicate media. |
+| `gen_assets.py` | Builds the backgrounds, gradient blobs, swooshes, radar ring and sweep, shattered title shards and platforms with Pillow and numpy. |
+| `split.py`, `rparts.py` | Blender (bpy) scripts. They split the CC BY-SA F-35B model into 10 parts and render each part for the exploded assembly. |
+| `thumbs.sh` | Pass 1: builds the deck, then renders each chapter's opening slide into the Mission Map panel images. |
+| `script_docx.js` | Builds the presenter script .docx. |
+| `build.sh` | Runs the build, the post-processing and the preview render. |
 
-The binary inputs are not stored in the repository: the downloaded photos, the 3D model and the logo PNGs from the company template.
+The binary inputs are not stored in the repository: the photos, the 3D model, the renders, the sounds and the logo PNGs from the company template.

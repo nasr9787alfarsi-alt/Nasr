@@ -183,3 +183,18 @@ These are uncertain, unclear in the audio, or excluded by the brief.
   Georgia, Consolas, Courier New and Segoe UI are standard on Windows.
 
 **Please run the deck once in Slide Show in PowerPoint before presenting.**
+
+---
+
+## v4 (neon redesign): accuracy notes for the new visuals
+
+The spoken content and the figures are the same as v3. These new graphics are marked as illustrative on the slides themselves:
+
+- **Paradox ring gauges (slide 11).** The ring fill shows the comparison stated in the video, not measured data. The exact values are printed in the chips below each ring.
+- **B-29 plan view (slide 14).** An approximate outline, drawn to the 30 m × 42 m dimensions shown in the video.
+- **Radar diagram (slide 16).** A schematic.
+- **Exploded F-35 (slides 21–23).** Made by cutting the CC BY-SA 3D model into parts. The cut lines are not real assembly or manufacturing joints.
+- **RCS rings (slide 24).** Not to scale. The values are the estimates shown in the video.
+- **Sensor wheel and helmet HUD (slides 26–27).** Sensor positions are approximate. The HUD targets are illustrative.
+
+Nothing new was added that is not in the documentary.
