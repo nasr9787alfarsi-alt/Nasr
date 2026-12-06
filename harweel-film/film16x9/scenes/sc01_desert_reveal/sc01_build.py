@@ -117,7 +117,9 @@ line = bpy.data.objects.new("FX_SectionLine", me); fx.objects.link(line)
 line.location = (EX + 0.5, 0, 0.04)
 line.scale = (0.0, 1, 1); line.keyframe_insert("scale", frame=221)
 line.scale = (1.0, 1, 1); line.keyframe_insert("scale", frame=241)
-set_interp(line, "EASE")
+set_interp(line, "EASE", "scale")
+line.hide_render = True; line.keyframe_insert("hide_render", frame=1)
+line.hide_render = False; line.keyframe_insert("hide_render", frame=220)  # appears as a spark, then draws out
 line.visible_shadow = False
 
 # warm key light for the section face only (light linking): the face points south, away from the sunrise

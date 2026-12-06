@@ -816,8 +816,8 @@ PXg, PYg = np.meshgrid(pxs, pys)
 def patch_z(x, y):
     e = np.minimum.reduce([x - PX0, PX1 - x, y - PY0, PY1 - y]) / 6.0
     e = np.clip(e, 0, 1); e = e * e * (3 - 2 * e)
-    q = 1 - ((x - (X1 + 0.1)) / 2.4) ** 2 - ((y - MY) / 1.75) ** 2
-    berm = 0.30 * np.clip(q, 0, 1) ** 1.4
+    q = 1 - ((x - (X1 + 0.1)) / 3.2) ** 2 - ((y - MY) / 2.2) ** 2
+    berm = 0.12 * np.clip(q, 0, 1) ** 1.4
     rip = 0.012 * (np.sin(x * 2.1 + 0.8 * np.sin(y * 0.7)) + 0.6 * np.sin(x * 0.9 - y * 1.3)) + 0.012
     return 0.004 + e * rip + berm
 
@@ -1039,7 +1039,11 @@ def mat_strata(name, c_hi, c_lo, bed_scale, grain, joints=False):
     g5 = N.new("ShaderNodeMath"); g5.operation = "MULTIPLY"; L.new(g4.outputs[0], g5.inputs[0]); L.new(aa.outputs["Fac"], g5.inputs[1])
     em = N.new("ShaderNodeEmission"); L.new(col.outputs["Result"], em.inputs["Color"]); L.new(g5.outputs[0], em.inputs["Strength"])
     ad = N.new("ShaderNodeAddShader"); L.new(b.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1])
-    return E.finish(m, ad.outputs[0], cut=False)
+    # fully invisible (no shading, no shadow) until the world is cut open: no seam where the wall meets the ground
+    ac = N.new("ShaderNodeAttribute"); ac.attribute_type = "VIEW_LAYER"; ac.attribute_name = "cut_on"
+    hid = N.new("ShaderNodeBsdfTransparent")
+    sh = N.new("ShaderNodeMixShader"); L.new(ac.outputs["Fac"], sh.inputs[0]); L.new(hid.outputs[0], sh.inputs[1]); L.new(ad.outputs[0], sh.inputs[2])
+    return E.finish(m, sh.outputs[0], cut=False)
 
 
 STRATA = [  # name, depth range (m, positive down, near-surface only), light colour, dark colour, bedding, grain, joints
