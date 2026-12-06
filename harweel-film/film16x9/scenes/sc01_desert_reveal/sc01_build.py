@@ -89,6 +89,22 @@ k1d = [
 ]
 c1d = camera("CAM_1D_SectionDive", 35, k1d, ease="EASE", dof=None)
 c1d.data.dof.use_dof = True; c1d.data.dof.aperture_fstop = 11.0; c1d.data.dof.focus_object = bpy.data.objects["CAM_1D_SectionDive_Target"]
+# Frame 251 is the last frame above the sand. Its motion-blur interval (250.75-251.25) must stay above the surface, or the
+# buried pipe legs ghost through. An extra height key at 251.5 holds the camera ~10 cm up until the cut. Key 251 keeps its
+# original left handle and slope, and key 252 is a clamped minimum, so the move before 251 and after 252 is unchanged.
+from bpy_extras import anim_utils
+_ad = c1d.animation_data
+fz = [fc for fc in anim_utils.action_get_channelbag_for_slot(_ad.action, _ad.action_slot).fcurves
+      if fc.data_path == "location" and fc.array_index == 2][0]
+k251 = [k for k in fz.keyframe_points if abs(k.co.x - 251) < 1e-3][0]
+hl, hr, co = tuple(k251.handle_left), tuple(k251.handle_right), tuple(k251.co)
+kp = fz.keyframe_points.insert(251.5, 0.10)
+kp.interpolation = "BEZIER"; kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+k251 = [k for k in fz.keyframe_points if abs(k.co.x - 251) < 1e-3][0]
+k251.handle_left_type = k251.handle_right_type = "FREE"
+slope = (hr[1] - co[1]) / (hr[0] - co[0])
+k251.handle_left = hl; k251.handle_right = (co[0] + 0.5 / 3, co[1] + slope * 0.5 / 3)
+fz.update()
 for f, cam in ((1, c1a), (97, c1b), (169, c1c), (217, c1d)):
     m = sc.timeline_markers.new(cam.name[:7], frame=f); m.camera = cam
 sc.camera = c1a
@@ -147,12 +163,6 @@ cy.max_bounces = 3; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmissi
 cy.volume_bounces = 0; cy.caustics_reflective = False; cy.caustics_refractive = False
 cy.blur_glossy = 1.0; cy.sample_clamp_indirect = 8.0
 r.use_motion_blur = True; r.motion_blur_shutter = 0.5
-# frame 251 is the last frame above the sand: a 0.5 shutter would carry the camera below the surface within that frame
-# (ghosting buried pipe legs), so that one frame is exposed almost instantaneously
-for f, v in ((1, 0.5), (251, 0.02), (252, 0.5)):
-    r.motion_blur_shutter = v; sc.keyframe_insert("render.motion_blur_shutter", frame=f)
-set_interp(sc, "CONSTANT", "motion_blur_shutter")
-r.motion_blur_shutter = 0.5
 r.use_persistent_data = True
 r.film_transparent = False
 vs_ = sc.view_settings
