@@ -224,3 +224,13 @@ I checked every factual claim and attribution against primary or reputable outsi
 - SLDinfo (2011) on the preliminary operating-cost estimate
 - Jewish Virtual Library, "Israel Air Force in the Yom Kippur War" (102 aircraft)
 - The Aviationist (July 2024), Hodeidah strike; The War Zone (twz.com) on F-35I combat use
+
+## Final production audit: additional checks
+
+| Claim | Status | Sources |
+|---|---|---|
+| 102 Israeli aircraft lost, 1973 | Verified (official IAF figure; some accounts give up to ~105). About 90% were lost to missiles and anti-aircraft fire, so the slide's "almost all", attributed to the Times of Israel, is a slight simplification | Jewish Virtual Library, "Israel Air Force in the Yom Kippur War"; Army Aviation Magazine archive |
+| F-35 over Syria | Verified: first combat use announced by the IAF in May 2018 | Newsweek, 2018 |
+| F-35 over Iran | Verified: June 2025 strikes; 2026 operations including a Yak-130 shoot-down | Business Insider / Yahoo (2025); Military Times, Janes, Ynet (March 2026) |
+| F-35 over Gaza | Verified in general terms (IDF-confirmed F-35I strikes; missions not itemised) | The War Zone, "Israeli F-35s first to use Beast Mode in combat" |
+| F-35 over Yemen | Reported, not independently confirmed: the Hodeidah strike (20 July 2024) is confirmed, but F-35 participation rests on Israeli and Yemeni reports | Times of Israel live blog; The Aviationist; MEES; The War Zone |

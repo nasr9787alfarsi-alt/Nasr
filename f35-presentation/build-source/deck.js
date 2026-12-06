@@ -40,7 +40,7 @@ function zoomTarget(s, k) { trans(s, 'morph', 1600, 'whoosh.wav'); }
   });
   T(s, 'The F-35 and a century of air war', { x: M - 0.2, y: 3.85, w: 6.0, h: 0.5, fontFace: F.light, fontSize: 24, color: INK, align: 'center' }, 'Sub');
   line(s, PX + 2.8 - 0.4, 4.5, PX + 2.8 + 0.4, 4.5, { color: '00B477', width: 1.5 }, 'Rule');
-  T(s, 'AFTER THE AL DAHEEH DOCUMENTARY (ARABIC)', { x: M - 0.2, y: 4.68, w: 6.0, h: 0.25, fontFace: F.semi, fontSize: 9.5, charSpacing: 4, color: MUTE, align: 'center' }, 'Src');
+  T(s, 'AFTER THE AL DAHEEH DOCUMENTARY (ARABIC)', { x: PX, y: 4.68, w: 5.6, h: 0.25, fontFace: F.semi, fontSize: 9.5, charSpacing: 2.5, color: MUTE, align: 'center' }, 'Src');
   // opening-slide logo: same size as before (5.2 in), now centred above the title plate
   logo(s, PX + (5.6 - 5.2) / 2, 0.92, 5.2, 'fb_logo');
   steps(s, [
