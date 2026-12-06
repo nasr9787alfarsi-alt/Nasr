@@ -80,7 +80,7 @@ def sand_trickle(fx, SY, t_cut, x_core=(-197.0, -176.0), x_wide=(-240.0, -140.0)
     grains also crumble from the whole visible lip. Grains fall freely (they pass behind the proud gravel ledge and
     reappear below it, which reads as a small cascade)."""
     g = G("FX_SandTrickle")
-    mat = mat_grain("FX_SandGrain", (0.80, 0.58, 0.36), 0.7, 0.3)
+    mat = mat_grain("FX_SandGrain", (0.93, 0.74, 0.50), 0.4, 0.5)  # lighter and glossier than the bed behind: grains catch the light
     geos = []
     for gi, (ns, nper, x0, x1, dur, seed) in enumerate(((16, 1100, *x_core, 2.2, 10), (14, 600, *x_wide, 2.2, 40))):
         n = ns * nper
@@ -97,7 +97,7 @@ def sand_trickle(fx, SY, t_cut, x_core=(-197.0, -176.0), x_wide=(-240.0, -140.0)
         y = g.op("SUBTRACT", SY - 0.012, g.op("MULTIPLY", vout, tp))
         z = g.op("SUBTRACT", z_top, g.op("MULTIPLY", g.op("MULTIPLY", tp, tp), 4.905))
         alive = g.op("GREATER_THAN", t, 0.0)
-        r = g.op("MULTIPLY", alive, g.rnd(0.0011, 0.0026, g.idx, seed + 6))
+        r = g.op("MULTIPLY", alive, g.rnd(0.0028, 0.0062, g.idx, seed + 6))  # stylised: a little larger than real sand, so streams read
         geos.append(g.points(n, g.xyz(x, y, z), r, mat))
     # single grains crumbling from the lip, all along the visible edge
     n = 5000
@@ -106,9 +106,9 @@ def sand_trickle(fx, SY, t_cut, x_core=(-197.0, -176.0), x_wide=(-240.0, -140.0)
     x = g.rnd(x_wide[0], x_wide[1], g.idx, 71)
     y = g.op("SUBTRACT", SY - 0.012, g.op("MULTIPLY", g.rnd(0.05, 0.35, g.idx, 72), tp))
     z = g.op("SUBTRACT", z_top, g.op("MULTIPLY", g.op("MULTIPLY", tp, tp), 4.905))
-    r = g.op("MULTIPLY", g.op("GREATER_THAN", t, 0.0), g.rnd(0.0012, 0.003, g.idx, 73))
+    r = g.op("MULTIPLY", g.op("GREATER_THAN", t, 0.0), g.rnd(0.0025, 0.0055, g.idx, 73))
     geos.append(g.points(n, g.xyz(x, y, z), r, mat))
-    return _object("FX_SandTrickle", g.out(geos), fx)
+    return _object("FX_SandTrickle", g.out(geos), fx, shadow=True)  # each stream throws a thin shadow on the face
 
 
 def dust(fx, SY, t_cut, x_rng=(-204.0, -168.0)):
@@ -146,9 +146,9 @@ def dust(fx, SY, t_cut, x_rng=(-204.0, -168.0)):
     return _object("FX_Dust", g.out(geos), fx)
 
 
-def _object(name, ng, coll):
+def _object(name, ng, coll, shadow=False):
     me = bpy.data.meshes.new(name)
     ob = bpy.data.objects.new(name, me); coll.objects.link(ob)
     md = ob.modifiers.new("FX", "NODES"); md.node_group = ng
-    ob.visible_shadow = False
+    ob.visible_shadow = shadow
     return ob

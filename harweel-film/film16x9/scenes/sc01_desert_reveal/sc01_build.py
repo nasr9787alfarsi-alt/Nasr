@@ -26,12 +26,16 @@ sc.name = "SC01_DesertReveal"
 bpy.ops.wm.save_as_mainfile(filepath=OUT)  # so the library path can be stored relative
 
 with bpy.data.libraries.load(ENV, link=True, relative=True) as (src, dst):
-    dst.collections = [c for c in src.collections if c in ("TERRAIN", "FACILITY", "LIGHTING_ENV", "GEO_SectionTeaser")]
+    dst.collections = [c for c in src.collections if c in ("TERRAIN", "FACILITY", "LIGHTING_ENV")]
     dst.worlds = ["World_HarweelMorning"]
 for c in dst.collections:
-    if c.name != "GEO_SectionTeaser":  # the section is linked under FX_SectionLit (its own lights), below
-        sc.collection.children.link(c)
+    sc.collection.children.link(c)
 sc.world = dst.worlds[0]
+# the sculpted section lives in its own library next to the environment; it is linked under FX_SectionLit (its own
+# lights), below
+GEO_LIB = os.path.join(os.path.dirname(ENV), "Harweel_GeoSection.blend")
+with bpy.data.libraries.load(GEO_LIB, link=True, relative=True) as (src, dst):
+    dst.collections = ["GEO_SectionTeaser"]
 
 cams = bpy.data.collections.new("CAMERAS"); sc.collection.children.link(cams)
 fx = bpy.data.collections.new("FX_Transition"); sc.collection.children.link(fx)
@@ -82,8 +86,8 @@ focus = bpy.data.objects.new("CAM_1C_Focus", None); cams.objects.link(focus)
 focus.location = (-203.5, MY, 1.75); focus.keyframe_insert("location", frame=157)
 focus.location = (-203.5, MY, 1.5); focus.keyframe_insert("location", frame=204)
 # elevated (~20-25 deg down) so the handwheel reads as a dished five-spoke wheel, not an edge-on line
-c1c = camera("CAM_1C_ValveCloseUp", 40, [(157, (-205.9, MY - 3.3, 3.45), (-203.45, MY, 1.55)),
-                                        (204, (-201.0, MY - 3.55, 3.05), (-203.4, MY, 1.45))], dof=(focus, 4.0))
+c1c = camera("CAM_1C_ValveCloseUp", 40, [(157, (-206.06, MY - 3.52, 3.58), (-203.45, MY, 1.65)),
+                                        (204, (-200.84, MY - 3.78, 3.16), (-203.4, MY, 1.55))], dof=(focus, 4.0))
 # 1D - spark, line, dive through the surface, the opened earth, pull back to the final composed frame
 EX = -187.0
 k1d = [
@@ -91,8 +95,9 @@ k1d = [
     (223, (-188.4, MY - 7.9, 2.4), (EX + 0.4, SY + 0.1, 0.0)),
     (235, (-186.2, SY - 1.05, 0.2), (EX + 1.7, SY + 1.2, -0.45)),
     (236, (-186.4, SY - 1.9, -0.55), (EX + 0.8, SY + 1.5, -1.2)),
-    # one eased pull-back from the face: the sand pouring over the lip close up first, then the layers open out and the
-    # camera settles (Frame C) as the light band crosses the mudstone / limestone contact
+    # after the impact the camera settles at the lip for a moment (sand pours over the edge, dust bursts out), then one
+    # eased pull-back opens out the layers and stops (Frame C) as the light band crosses the mudstone / limestone contact
+    (245, (-186.6, SY - 2.4, -0.72), (EX + 0.8, SY + 1.5, -0.12)),   # just below the lip, looking up at it
     (266, (-209.75, SY - 30.1, 6.25), (EX + 1.0, SY + 0.5, -10.0)),
     (281, (-230.5, SY - 42.5, 10.6), (-170.0, SY + 18.0, 1.0)),
     (288, (-232.0, SY - 44.0, 11.0), (-170.0, SY + 18.0, 1.0)),
@@ -115,6 +120,20 @@ kc.handle_left_type = kc.handle_right_type = "FREE"
 slope = (hr[1] - co[1]) / (hr[0] - co[0])
 kc.handle_left = hl; kc.handle_right = (co[0] + 0.5 / 3, co[1] + slope * 0.5 / 3)
 fz.update()
+# camera and target come to a real stop at the settle (f245) and at Frame C (f266): flat handles on every channel
+HOLDS = (245, 266)
+for ob in (c1d, bpy.data.objects["CAM_1D_SectionDive_Target"]):
+    _ad = ob.animation_data
+    for fc in anim_utils.action_get_channelbag_for_slot(_ad.action, _ad.action_slot).fcurves:
+        if fc.data_path != "location":
+            continue
+        kps = list(fc.keyframe_points)
+        for i, kp in enumerate(kps):
+            if int(round(kp.co.x)) in HOLDS and abs(kp.co.x - round(kp.co.x)) < 1e-3:
+                dl = (kp.co.x - kps[i - 1].co.x) / 3.0; dr = (kps[i + 1].co.x - kp.co.x) / 3.0
+                kp.handle_left_type = kp.handle_right_type = "FREE"
+                kp.handle_left = (kp.co.x - dl, kp.co.y); kp.handle_right = (kp.co.x + dr, kp.co.y)
+        fc.update()
 for f, cam in ((1, c1a), (85, c1b), (157, c1c), (205, c1d)):
     m = sc.timeline_markers.new(cam.name[:7], frame=f); m.camera = cam
 sc.camera = c1a
@@ -155,7 +174,7 @@ line.visible_shadow = False
 lit = bpy.data.collections.new("FX_SectionLit"); fx.children.link(lit)
 lit.children.link(bpy.data.collections["GEO_SectionTeaser"])
 T_CUT = CUT / FPS
-sc01_fx.sand_trickle(lit, SY, T_CUT)
+sc01_fx.sand_trickle(lit, SY, T_CUT, x_core=(EX - 2.5, EX + 4.0))  # the dense streams pour where the camera settles
 sc01_fx.dust(lit, SY, T_CUT)
 
 
@@ -176,13 +195,13 @@ def section_light(name, shape_xy, color, loc, aim, keys=()):
 
 
 # warm key raking along the face from the west
-section_light("FX_SectionKey", (60, 30), (1.0, 0.78, 0.55), (-300.0, SY - 18.0, 4.0), (EX, SY, -8.0), keys=((1, 0.0), (CUT, 1.6e5)))
+section_light("FX_SectionKey", (60, 30), (1.0, 0.78, 0.55), (-300.0, SY - 18.0, 4.0), (EX, SY, -8.0), keys=((1, 0.0), (CUT, 1.4e5)))
 # cool skylight spilling into the opening from above: lights the ledges, shadows under them
-section_light("FX_SectionTop", (90, 14), (0.85, 0.9, 1.0), (EX, SY - 9.0, 16.0), (EX, SY, -6.0), keys=((1, 0.0), (CUT, 14000.0)))
+section_light("FX_SectionTop", (90, 14), (0.85, 0.9, 1.0), (EX, SY - 9.0, 16.0), (EX, SY, -6.0), keys=((1, 0.0), (CUT, 3500.0)))
 # the travelling light: a long thin warm strip just in front of the face, riding the band down (rakes every ledge)
 sw = section_light("FX_SweepLight", (90, 0.15), (1.0, 0.72, 0.42), (EX, SY - 1.4, 0.45), (EX, SY, -0.1), keys=((1, 0.0),))
 swd = sw.data
-for f, e in ((SW0 - 1, 0.0), (SW0 + 5, 2500.0), (SW1 - 4, 2500.0), (288, 0.0)):
+for f, e in ((SW0 - 1, 0.0), (SW0 + 5, 4000.0), (SW1 - 4, 4000.0), (288, 0.0)):
     swd.energy = e; swd.keyframe_insert("energy", frame=f)
 for f, z in SWEEP:
     sw.location.z = z + 0.45; sw.keyframe_insert("location", index=2, frame=f)

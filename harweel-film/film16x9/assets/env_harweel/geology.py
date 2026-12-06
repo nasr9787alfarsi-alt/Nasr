@@ -316,8 +316,11 @@ def build(C_GEO, YW, top_fn, mats, rng):
     me.update(calc_edges=True)
     me.polygons.foreach_set("material_index", fmat.astype(np.int32))
     me.polygons.foreach_set("use_smooth", np.ones(len(sizes), bool))
+    # stored on a fine fixed grid (well below anything visible): repeating bit patterns keep the .blend small
+    quant = {"relief": 2048, "bed_p": 512, "layer_u": 4096}
     for kk in keys:
-        at = me.attributes.new(kk, "FLOAT", "POINT"); at.data.foreach_set("value", A[kk].astype(np.float32))
+        q = quant.get(kk, 1024)
+        at = me.attributes.new(kk, "FLOAT", "POINT"); at.data.foreach_set("value", (np.round(A[kk] * q) / q).astype(np.float32))
     for m in mats:
         me.materials.append(m)
     bad = me.validate(verbose=False, clean_customdata=False)
@@ -432,6 +435,13 @@ def mat_pebble(E):
     sz = N.new("ShaderNodeAttribute"); sz.attribute_type = "VIEW_LAYER"; sz.attribute_name = "sweep_z"
     sa = N.new("ShaderNodeAttribute"); sa.attribute_type = "VIEW_LAYER"; sa.attribute_name = "sweep_amt"
     d = N.new("ShaderNodeMath"); d.operation = "SUBTRACT"; L.new(sep.outputs["Z"], d.inputs[0]); L.new(sz.outputs["Fac"], d.inputs[1])
+    # like the rock: clasts the band has not reached yet are dimmer (same 0.32 navy mix)
+    pa = N.new("ShaderNodeMapRange"); pa.interpolation_type = "SMOOTHSTEP"; pa.inputs["From Min"].default_value = -0.8
+    pa.inputs["From Max"].default_value = 0.8; pa.inputs["To Min"].default_value = 0.32; pa.inputs["To Max"].default_value = 0.0
+    L.new(d.outputs[0], pa.inputs["Value"])
+    pdm = N.new("ShaderNodeMix"); pdm.data_type = "RGBA"; L.new(pa.outputs[0], pdm.inputs["Factor"])
+    L.new(dm.outputs["Result"], pdm.inputs["A"]); pdm.inputs["B"].default_value = (0.012, 0.018, 0.04, 1)
+    L.new(pdm.outputs["Result"], b.inputs["Base Color"])
     d2 = N.new("ShaderNodeMath"); d2.operation = "DIVIDE"; d2.inputs[1].default_value = 0.22; L.new(d.outputs[0], d2.inputs[0])
     d3 = N.new("ShaderNodeMath"); d3.operation = "MULTIPLY"; L.new(d2.outputs[0], d3.inputs[0]); L.new(d2.outputs[0], d3.inputs[1])
     d4 = N.new("ShaderNodeMath"); d4.operation = "MULTIPLY"; d4.inputs[1].default_value = -1.0; L.new(d3.outputs[0], d4.inputs[0])
@@ -601,10 +611,12 @@ def mat_rock(E, name, kind, c_hi, c_lo):
     sz, sa = attr("sweep_z", "VIEW_LAYER"), attr("sweep_amt", "VIEW_LAYER")
     dz = op("SUBTRACT", sep.outputs["Z"], sz)
     on = mr(sa, 0.0, 0.5)                              # 0 before the sweep starts, 1 once it runs
-    rev = op("MULTIPLY", mr(dz, -0.8, 0.8, 0.0, 1.0, smooth=True), on)  # 1 on beds the band has passed
-    # depth: fades to deep navy; beds the band has passed come out of the dark
+    passed = mr(dz, -0.8, 0.8, 0.0, 1.0, smooth=True)  # 1 above the band (sweep_z stays 0 until the sweep starts)
+    rev = op("MULTIPLY", passed, on)                    # 1 on beds the band has passed
+    # depth: fades to deep navy; beds the band has not reached yet stay dimmer, and wake up as it passes
     dk = mr(sep.outputs["Z"], -5, -40, 0.0, 0.92, smooth=True)
     dk = op("MULTIPLY", dk, op("MULTIPLY_ADD", rev, -0.5, 1.0))
+    dk = op("MULTIPLY_ADD", op("SUBTRACT", 1.0, passed), 0.32, dk, clamp=True)
     col = mix(dk, col, (0.012, 0.018, 0.04))
     b = E.principled(N, None, 0.88, 0.0, 0.35)
     L.new(col, b.inputs["Base Color"])
@@ -623,7 +635,7 @@ def mat_rock(E, name, kind, c_hi, c_lo):
     band = op("MULTIPLY", band, mr(attr("relief"), -0.3, 0.3, 0.55, 1.4))  # proud rock catches more of the light
     contact = mr(u, 0.0, 0.03, 1.0, 0.0)
     flare = op("MULTIPLY", contact, op("EXPONENT", op("MULTIPLY", op("POWER", op("DIVIDE", dz, 1.6), 2.0), -1.0)))
-    e_amt = op("ADD", op("MULTIPLY", band, 2.4), op("ADD", op("MULTIPLY", rev, 0.05), op("MULTIPLY", flare, 1.3)))
+    e_amt = op("ADD", op("MULTIPLY", band, 2.4), op("ADD", op("MULTIPLY", rev, 0.08), op("MULTIPLY", flare, 1.3)))
     e_amt = op("ADD", e_amt, op("MULTIPLY", op("MULTIPLY", contact, rev), 0.12))
     e_amt = op("MULTIPLY", e_amt, sa)
     em = N.new("ShaderNodeEmission")

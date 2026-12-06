@@ -81,15 +81,16 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 
 **Voices:** NARRATOR (mature, cinematic) · TEACHER (warm, experienced) · ENGINEER (practical field engineer).
 
-### SCENE 01: THE DESERT REVEAL (0:00–0:12), revision 2
+### SCENE 01: THE DESERT REVEAL (0:00–0:12), revision 3 (stills awaiting approval)
 - EXT. SOUTHERN OMAN DESERT. SUNRISE.
 - The sun is low in the east-north-east, behind the plant. A low glide over sand drifts on the flat gravel plain. The plant, its columns and the flare stand against the sunrise glow, and its night lights are still on.
-- The camera descends and tracks along the access road to the gate: racks, white modules, air-cooler decks, tanks, columns, the flare and a windsock. Caption: *Illustrative visualisation · not the actual Rabab Harweel facility layout.*
-- Close, lateral move along the export-line valve manifold: flanges, bolts and handwheels.
+- The camera descends and tracks along the access road, over the fence, and settles above the south row of process modules: caged ladders, stairs, grating, cable trays, instrument lines, vessels, a column. Caption: *Illustrative visualisation · not the actual Rabab Harweel facility layout.*
+- Close, elevated arc around the hero gate valve on the export manifold: handwheel, threaded stem, yoke, bolted bonnet and flanges.
 - **Transition:**
-  - A thin line of warm light draws across the sand in front of the manifold. The camera dives into it.
-  - The earth is sliced open along the line, and the camera pulls back.
-  - The plant stands on the surface above the opened ground. Layers of rock run beneath it and fade into darkness, and a band of light sweeps down them. Caption: *Illustrative cross-section · not to scale.*
+  - A spark on the sand draws out into a thin line of warm light. The camera dives into it.
+  - The earth is sliced open along the line. The camera settles just below the glowing lip; sand pours over the edge and dust drifts out.
+  - The camera pulls back and stops on the layers as a warm line of light travels down through them; each bed wakes as the line passes.
+  - It rises to the final composed frame: the plant above, the glowing lip, the layered earth below fading into deep navy. Caption: *Illustrative cross-section · not to scale.*
 
 **NARRATOR:** Deep beneath the deserts of southern Oman… lies a remarkable engineering story.
 

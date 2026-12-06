@@ -16,7 +16,7 @@ asset, at the production settings:
 - motion blur with a 0.5 shutter;
 - AgX Punchy view transform and the `SC01_Post` compositor.
 
-The full render would use the same settings. Frame E is the one exception: it is a proposal for Scene 02 (see below).
+The full render would use the same settings. Frame E uses the same camera and settings too, with the Scene 02 proposal collection switched on (see below).
 
 The revision 2 master stays available: `../../previews/HARWEEL_Sc01_DesertReveal_rev2_1080p24.mp4`.
 
@@ -24,8 +24,8 @@ The revision 2 master stays available: `../../previews/HARWEEL_Sc01_DesertReveal
 
 | Frame | Scene frame | Time | Camera | What it shows |
 |---|---|---|---|---|
-| A: facility wide | f156 | 6.46 s | `CAM_1B` (end of the descending track), 35 mm | South row of process modules: caged ladders, stairs, toe-boarded handrails, grating decks, cable trays, junction boxes, small-bore instrument lines, vessels, a column with platforms. Weathered paint, dust, tyre tracks. Caption: *Illustrative visualisation · not the actual Rabab Harweel facility layout*. |
-| B: mechanical close-up | FRAME_B | TIME_B | `CAM_1C_ValveCloseUp`, 40 mm, f/4 | Hero gate valve on the export manifold: dished five-spoke handwheel with grip knuckles, threaded rising stem, cast yoke legs, packing gland with eyebolts, bonnet flange with studs and nuts both sides, flanged ends with studs and nuts, supports with shoes and U-bolt clamps. Painted steel with edge wear, dust and crevice grime. |
+| A: facility wide | f156 | 6.46 s | `CAM_1B_TrackIn` (end of the descending track), 35 mm | South row of process modules: caged ladders, stairs, toe-boarded handrails, grating decks, cable trays, junction boxes, small-bore instrument lines, vessels, a column with platforms. Weathered paint, dust, tyre tracks. Caption: *Illustrative visualisation · not the actual Rabab Harweel facility layout*. |
+| B: mechanical close-up | f172 | 7.13 s | `CAM_1C_ValveCloseUp`, 40 mm, f/4 | Hero gate valve on the export manifold: dished five-spoke handwheel with grip knuckles, threaded rising stem, cast yoke legs, packing gland with eyebolts, bonnet flange with studs and nuts both sides, flanged ends with studs and nuts, supports with shoes and U-bolt clamps. Painted steel with edge wear, dust and crevice grime. |
 | C: geological cross-section | f266 | 11.04 s | `CAM_1D_SectionDive`, 35 mm | The opened earth as the light band crosses the mudstone and nodular limestone. Caption: *Illustrative cross-section · not to scale*. |
 | D: transition ending | f288 | 11.96 s | `CAM_1D_SectionDive`, 35 mm, f/11 | The final composed frame: the plant on the surface, the glowing lip line, the layered earth below sinking into deep navy. Same caption. |
 | E: Scene 01 → Scene 02 | f288 (proposal) | — | The same camera as Frame D | **Proposal only:** Scene 02 opens on the identical frame. The glowing lip line becomes the timeline rail; markers for 1997, 2004, 2014, 2019 and 2024 have risen along it, and 1997 ignites first. |
@@ -99,7 +99,7 @@ Bed thickness varies along the face and the contacts undulate.
 **Surface detail.**
 - **Sandstone:** curved tangential cross-bedding (foresets meeting the set base at a low angle), laminae, iron staining and fining upward.
 - **Limestone:** nodules, clay seams and faint stylolites.
-- **Mudstone and shale:** fissility and ped cracks.
+- **Mudstone and shale:** blocky breakage along thin beds, fissility and ped cracks.
 - **Every bed:** sand dust on the ledges.
 
 **Labelling.** Illustrative and not to scale. It is captioned on screen. It is **not** the Harweel reservoir geology, and no depths, formation names or engineering data are given. Oil, wells and the real reservoir are not shown; Scene 03 covers those.
@@ -111,7 +111,8 @@ Bed thickness varies along the face and the contacts undulate.
 | f207 | A spark on the sand where the export lines go underground. |
 | f208–223 | The spark draws out into the glowing section line. |
 | f224–235 | The camera dives at the line. It is held about 10 cm above the sand through f235's motion-blur interval, so nothing buried ghosts through. |
-| f236–266 | One eased pull-back from the face. The sand pours over the lip close up first, then the layers open out. |
+| f236–245 | The camera settles just below the lip and looks up at it: the glowing line, the pipes going into the ground above, the sky. Sand pours over the edge and a soft dust burst drifts out. |
+| f245–266 | One eased pull-back. The layers open out and the camera comes to a full stop. |
 | f236 | The cut. The world is sliced open along the line. |
 | from f236 | **Sand trickles over the cut edge.** Thin streams pour from the lip, densest at first, then thinning; single grains crumble along the whole edge. |
 | from f236 | **Dust.** A soft burst drifts out from the upper face, and motes float in the section light. |
@@ -131,8 +132,9 @@ Bed thickness varies along the face and the contacts undulate.
 | f207 | 8.58 s | Bright glassy tick (the spark), then a rising shimmer while the line draws (f208–223) |
 | f224–235 | 9.29–9.75 s | Air whoosh into the sand |
 | f236 | 9.79 s | Deep soft impact at the cut; the surface ambience turns muffled |
-| f236–290 | 9.8–12 s | Fine sand hiss that thins out (the trickle); a soft dust breath |
+| f236–288 | 9.8–12 s | Fine sand hiss that thins out (the trickle); a soft dust breath |
 | f240 | 9.96 s | The light line sets off: a warm swell |
+| f245–266 | 10.17–11.04 s | A long, airy pull-back whoosh that settles as the camera stops |
 | ≈ f242, 245, 258, 266, 271, 276, 281 | — | One soft tuned chime each time the line crosses a layer contact. The pitch steps down a D-minor scale as it goes deeper. |
 | f281–288 | 11.67–12 s | The earth drone settles. The chord is left unresolved into Scene 02. |
 
@@ -173,11 +175,14 @@ Bed thickness varies along the face and the contacts undulate.
 ```
 cd ../../assets/env_harweel && python3 build_env.py Harweel_Environment.blend
 cd ../../scenes/sc01_desert_reveal && python3 sc01_build.py ../../assets/env_harweel/Harweel_Environment.blend sc01.blend
-python3 render_sc01.py sc01.blend FRAMES 156,FRAME_B,266,288 0 1 100 16   # the stills A-D (production settings)
+python3 render_sc01.py sc01.blend STILLS 156,172,266,288 0 1 100 16       # the stills A-D (production settings)
+SHOW_PROPOSAL=1 python3 render_sc01.py sc01.blend STILLS_E 288 288 1 100 16      # Frame E (proposal collection on)
+./package_stills.sh STILLS ../../previews/sc01_rev3_stills 156 172 266 288 STILLS_E/f_0288.png   # names, captions, SHA256SUMS, stored ZIP
 python3 render_sc01.py sc01.blend FRAMES 1 288                            # the full render: only after approval
 python3 sc01_audio.py audio/sc01_mix.wav
 ./encode_sc01.sh FRAMES audio/sc01_mix.wav ../../previews/HARWEEL_Sc01_DesertReveal_rev3_1080p24.mp4
 ```
 
 - `sc01.blend` **links** the environment asset by a relative path, so keep the `film16x9` folder structure intact.
+- `build_env.py` writes **two** files: `Harweel_Environment.blend` and `Harweel_GeoSection.blend`. The second holds the sculpted section (about 2 M vertices); it is kept separate so that no file is over GitHub's 100 MB limit. The environment links it back, and `sc01.blend` links it directly.
 - The transition is driven by three keyframed custom properties on the scene: `cut_on`, `sweep_z` and `sweep_amt`. Every environment material reads them. In any other scene they are absent, so the world is whole.

@@ -1,6 +1,7 @@
 """Render frames of sc01.blend.  Usage: python3 render_sc01.py SC01.blend OUTDIR START END [STEP] [SCALE%] [SAMPLES]
 START may also be a comma-separated frame list (END is then ignored).
-Env overrides: HAZE_STRENGTH, HAZE_DIST, SKY_STRENGTH, SUN_STRENGTH, EXPOSURE (tuning without rebuilding assets)."""
+Env overrides: HAZE_STRENGTH, HAZE_DIST, SKY_STRENGTH, SUN_STRENGTH, EXPOSURE (tuning without rebuilding assets).
+SHOW_PROPOSAL=1 also renders the PROPOSAL_Sc02Bridge collection (Frame E only: never part of a Scene 01 render)."""
 import sys, os, time
 import bpy
 
@@ -30,6 +31,8 @@ if "SUN_STRENGTH" in ev:
     bpy.data.lights["Sun"].energy = float(ev["SUN_STRENGTH"])
 if "EXPOSURE" in ev:
     sc.view_settings.exposure = float(ev["EXPOSURE"])
+if ev.get("SHOW_PROPOSAL") == "1":
+    bpy.data.collections["PROPOSAL_Sc02Bridge"].hide_render = False
 os.makedirs(outdir, exist_ok=True)
 for f in frames:
     sc.frame_set(f)

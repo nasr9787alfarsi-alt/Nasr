@@ -1205,6 +1205,19 @@ def section_top(x):
 GEO.build(C_GEO, YW, section_top, GEO.materials(E), np.random.default_rng(54))
 
 bpy.ops.file.pack_all()
+# The sculpted section (about 2 M vertices) goes into its own library file next to this one and is linked back, so
+# that neither .blend exceeds GitHub's 100 MB per-file limit. Scenes link GEO_SectionTeaser from that file directly.
+GEO_LIB = os.path.join(os.path.dirname(OUT), "Harweel_GeoSection.blend")
+bpy.data.libraries.write(GEO_LIB, {C_GEO}, path_remap="RELATIVE_ALL", compress=True)
+print("GEO LIB SAVED", GEO_LIB, os.path.getsize(GEO_LIB) // 1024, "KB")
+geo_src = bpy.data.collections["GEO_Clasts_Src"]
+for o in set(C_GEO.all_objects) | set(geo_src.all_objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+bpy.data.collections.remove(geo_src); bpy.data.collections.remove(C_GEO)
+bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)  # saved once first, so the library path below can be relative
+with bpy.data.libraries.load(GEO_LIB, link=True, relative=True) as (src, dst):
+    dst.collections = ["GEO_SectionTeaser"]
+sc.collection.children.link(dst.collections[0])
 bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)
 tot = sum(len(o.data.vertices) for o in bpy.data.objects if o.type == "MESH" and o.data.users == 1)
 print("ENV SAVED", OUT, os.path.getsize(OUT) // 1024, "KB; unique-mesh verts", tot, "objects", len(bpy.data.objects))
