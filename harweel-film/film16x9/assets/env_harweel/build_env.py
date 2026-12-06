@@ -48,7 +48,7 @@ M["steel"] = E.mat_paint("Steel_PaintedWhite", (0.74, 0.75, 0.76), 0.5)
 M["galv"] = E.mat_paint("Steel_Galvanised", (0.55, 0.57, 0.58), 0.42, metal=0.85, grime=0.15)
 M["yellow"] = E.mat_paint("Steel_SafetyYellow", (0.82, 0.55, 0.04), 0.5)
 M["alu"] = E.mat_paint("Pipe_AluminiumCladding", (0.80, 0.81, 0.83), 0.28, metal=1.0, grime=0.12, bump_s=0.02)
-M["pipeg"] = E.mat_paint("Pipe_PaintGrey", (0.70, 0.69, 0.66), 0.42, var=0.14, nscale=2.5, bump_s=0.12, coat=0.15, ao=True, wear=0.7, dirt_h=1.2)
+M["pipeg"] = E.mat_paint("Pipe_PaintGrey", (0.70, 0.69, 0.66), 0.42, var=0.14, nscale=2.5, bump_s=0.12, coat=0.15, ao=True, wear=0.8, dirt_h=1.2, grime=0.42, streak=0.4)
 M["pipew"] = E.mat_paint("Pipe_PaintWhite", (0.80, 0.80, 0.79), 0.4)
 M["pipey"] = E.mat_paint("Pipe_PaintYellowGas", (0.80, 0.62, 0.12), 0.45)
 M["vessel"] = E.mat_paint("Vessel_White", (0.83, 0.83, 0.82), 0.35)
@@ -317,8 +317,8 @@ def mat_fence(name):
     L.new(cmb.outputs[0], br.inputs["Vector"])
     g = E.principled(N, (0.55, 0.56, 0.57), 0.4, 0.9)
     tr = N.new("ShaderNodeBsdfTransparent")
-    inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0; L.new(br.outputs["Fac"], inv.inputs[1])
-    mix = N.new("ShaderNodeMixShader"); L.new(inv.outputs[0], mix.inputs[0]); L.new(tr.outputs[0], mix.inputs[1]); L.new(g.outputs[0], mix.inputs[2])
+    # Brick Fac is 1 on the mortar lines: the mortar is the wire (about 12 % cover), the bricks are the open mesh
+    mix = N.new("ShaderNodeMixShader"); L.new(br.outputs["Fac"], mix.inputs[0]); L.new(tr.outputs[0], mix.inputs[1]); L.new(g.outputs[0], mix.inputs[2])
     return E.finish(m, mix.outputs[0])
 
 
@@ -1165,7 +1165,16 @@ sgc.inputs["B"].default_value = (3.2, 1.55, 0.55, 1); nt.links.new(cmix.outputs[
 nt.links.new(hb.outputs[0], hmix.inputs["Factor"]); nt.links.new(sgc.outputs["Result"], hmix.inputs["A"])
 hc = E.HAZE["color"]; k = E.HAZE["strength"] / 0.13 * 1.7
 hmix.inputs["B"].default_value = (hc[0] * k, hc[1] * k, hc[2] * k, 1)
-nt.links.new(hmix.outputs["Result"], bg.inputs[0]); nt.links.new(bg.outputs[0], nt.nodes["World Output"].inputs[0])
+# Scene 01 cut-away only (scene property cut_on = 1): looking down into the opened half of the world shows deep navy
+# (the colour the layers fade to), not the haze. With cut_on absent or 0 the terrain hides everything below the horizon,
+# so the sky is unchanged in every other shot and scene.
+cut_w = wn("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name="cut_on")
+vd = wn("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); vd.inputs["From Min"].default_value = -0.02; vd.inputs["From Max"].default_value = -0.16
+nt.links.new(sepd.outputs["Z"], vd.inputs["Value"])
+vdm = wn("ShaderNodeMath", operation="MULTIPLY"); nt.links.new(vd.outputs[0], vdm.inputs[0]); nt.links.new(cut_w.outputs["Fac"], vdm.inputs[1])
+vmix = wn("ShaderNodeMix", data_type="RGBA"); vmix.name = "CutVoidMix"; nt.links.new(vdm.outputs[0], vmix.inputs["Factor"])
+nt.links.new(hmix.outputs["Result"], vmix.inputs["A"]); vmix.inputs["B"].default_value = (0.05, 0.075, 0.17, 1)
+nt.links.new(vmix.outputs["Result"], bg.inputs[0]); nt.links.new(bg.outputs[0], nt.nodes["World Output"].inputs[0])
 sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 8.5; sd.color = (1.0, 0.64, 0.38); sd.angle = math.radians(0.7)
 so = bpy.data.objects.new("Sun", sd); C_LIGHT.objects.link(so)
 to_sun = Vector((math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL)))

@@ -335,7 +335,7 @@ def mat_paint(name, base, rough=0.45, metal=0.0, var=0.08, grime=0.25, nscale=0.
               dirt=0.3, streak=0.25, wear=0.0, dirt_h=1.6):
     """Painted / coated industrial surface: subtle colour variation, dust settling on upward faces, grime low down.
     dirt: sand-coloured dust band rising from the ground (world z 0..dirt_h); streak: faint vertical run-down streaks on
-    side faces; wear: chipped paint on sharp edges showing bare steel (Cycles Bevel node: close-up hero materials only)."""
+    side faces; wear: chipped paint on sharp convex edges showing bare steel (inside ambient occlusion finds the edges)."""
     m, N, L = new_mat(name)
     co = coord(N, L)
     n1 = noise(N, L, co, nscale, 6, 0.6)

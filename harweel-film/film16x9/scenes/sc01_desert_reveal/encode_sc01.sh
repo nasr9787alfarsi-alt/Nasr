@@ -3,7 +3,7 @@
 #   H.264 High, 1920x1080 (16:9, square pixels), 24 fps constant, yuv420p, BT.709; AAC-LC 48 kHz stereo 320 kb/s.
 # Adds the on-screen accuracy captions (Inter Medium, lower left):
 #   4.3-8.8 s   "Illustrative visualisation · not the actual Rabab Harweel facility layout"
-#   10.9-12 s   "Illustrative cross-section · not to scale"
+#   10.0-12 s   "Illustrative cross-section · not to scale" (the cut is at f236 = 9.8 s)
 # The frames are NOT scaled: the script refuses to run unless they are 1920x1080 renders.
 # Usage: encode_sc01.sh FRAMES_DIR AUDIO.wav OUT.mp4
 set -e
@@ -16,7 +16,7 @@ N=$(ls "$F"/f_*.png | wc -l)
 fade() { echo "if(lt(t,$1),0,if(lt(t,$1+0.4),(t-$1)/0.4,if(lt(t,$2-0.4),1,if(lt(t,$2),($2-t)/0.4,0))))*0.85"; }
 CAP="fontfile=$FONT:fontsize=25:fontcolor=white:x=64:y=h-78:shadowcolor=black@0.45:shadowx=1:shadowy=1"
 ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i "$F/f_%04d.png" -i "$A" \
-  -vf "fade=t=in:st=0:d=0.5,drawtext=$CAP:text='Illustrative visualisation · not the actual Rabab Harweel facility layout':alpha='$(fade 4.3 8.8)',drawtext=$CAP:text='Illustrative cross-section · not to scale':alpha='$(fade 10.9 12.4)',format=yuv420p,setsar=1" \
+  -vf "fade=t=in:st=0:d=0.5,drawtext=$CAP:text='Illustrative visualisation · not the actual Rabab Harweel facility layout':alpha='$(fade 4.3 8.8)',drawtext=$CAP:text='Illustrative cross-section · not to scale':alpha='$(fade 10.0 12.4)',format=yuv420p,setsar=1" \
   -r 24 -c:v libx264 -preset slow -crf 16 -profile:v high -tune film \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:a aac -b:a 320k -ar 48000 -ac 2 -shortest -movflags +faststart "$O"

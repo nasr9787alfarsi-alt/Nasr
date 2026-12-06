@@ -79,10 +79,11 @@ c1a = camera("CAM_1A_DesertGlide", 65, [(1, (-800, -1040, 13), (-20, -10, 24)), 
 c1b = camera("CAM_1B_TrackIn", 35, [(85, (-330, -330, 38), (-150, -80, 10)), (156, (-120.0, -85.0, 14.0), (-190.0, -20.0, 6.0))], ease="EASE")
 # 1C - close-up arc around the hero gate valve (Frame B)
 focus = bpy.data.objects.new("CAM_1C_Focus", None); cams.objects.link(focus)
-focus.location = (-203.5, MY, 1.8); focus.keyframe_insert("location", frame=157)
+focus.location = (-203.5, MY, 1.75); focus.keyframe_insert("location", frame=157)
 focus.location = (-203.5, MY, 1.5); focus.keyframe_insert("location", frame=204)
-c1c = camera("CAM_1C_ValveCloseUp", 40, [(157, (-206.1, MY - 3.15, 2.5), (-203.45, MY - 0.05, 1.7)),
-                                        (204, (-201.3, MY - 3.45, 2.05), (-203.35, MY - 0.05, 1.5))], dof=(focus, 4.0))
+# elevated (~20-25 deg down) so the handwheel reads as a dished five-spoke wheel, not an edge-on line
+c1c = camera("CAM_1C_ValveCloseUp", 40, [(157, (-205.9, MY - 3.3, 3.45), (-203.45, MY, 1.55)),
+                                        (204, (-201.0, MY - 3.55, 3.05), (-203.4, MY, 1.45))], dof=(focus, 4.0))
 # 1D - spark, line, dive through the surface, the opened earth, pull back to the final composed frame
 EX = -187.0
 k1d = [
@@ -90,9 +91,9 @@ k1d = [
     (223, (-188.4, MY - 7.9, 2.4), (EX + 0.4, SY + 0.1, 0.0)),
     (235, (-186.2, SY - 1.05, 0.2), (EX + 1.7, SY + 1.2, -0.45)),
     (236, (-186.4, SY - 1.9, -0.55), (EX + 0.8, SY + 1.5, -1.2)),
-    (248, (-187.8, SY - 4.4, -1.2), (EX + 0.8, SY + 0.5, -2.6)),
-    (261, (-193.0, SY - 11.0, -1.8), (EX + 2.5, SY + 0.5, -7.0)),
-    (279, (-230.5, SY - 42.5, 10.6), (-170.0, SY + 18.0, 1.0)),
+    (248, (-188.5, SY - 5.5, -1.6), (EX + 0.5, SY + 0.5, -3.2)),
+    (266, (-200.0, SY - 12.5, -4.5), (EX + 3.0, SY + 0.5, -11.0)),   # Frame C: settles on the layers as the band crosses them
+    (281, (-230.5, SY - 42.5, 10.6), (-170.0, SY + 18.0, 1.0)),
     (288, (-232.0, SY - 44.0, 11.0), (-170.0, SY + 18.0, 1.0)),
 ]
 c1d = camera("CAM_1D_SectionDive", 35, k1d, ease="EASE", dof=None)
@@ -119,8 +120,8 @@ sc.camera = c1a
 
 # ---------------------------------------------------------------- transition FX (scene-level custom properties read by the linked materials)
 CUT = 236            # first frame below the surface: the world is cut open
-SW0, SW1 = 240, 278  # the light band leaves the surface at SW0, reaches the base of the visible layers (z -40) at SW1
-SWEEP = [(SW0, 0.0), (260, -10.0), (SW1, -40.0), (288, -58.0)]  # slow through the upper beds, then sinking into the dark
+SW0, SW1 = 240, 281  # the light band leaves the surface at SW0, reaches the base of the visible layers (z -40) at SW1
+SWEEP = [(SW0, 0.0), (266, -12.0), (SW1, -40.0), (288, -58.0)]  # slow through the upper beds, then sinking into the dark
 sc["cut_on"] = 0.0; sc.keyframe_insert('["cut_on"]', frame=1); sc.keyframe_insert('["cut_on"]', frame=CUT - 1)
 sc["cut_on"] = 1.0; sc.keyframe_insert('["cut_on"]', frame=CUT)
 sc["sweep_amt"] = 0.0; sc.keyframe_insert('["sweep_amt"]', frame=1); sc.keyframe_insert('["sweep_amt"]', frame=SW0 - 1)
@@ -157,11 +158,13 @@ sc01_fx.sand_trickle(lit, SY, T_CUT)
 sc01_fx.dust(lit, SY, T_CUT)
 
 
-def section_light(name, shape_xy, color, loc, aim, up="Y", keys=()):
+def section_light(name, shape_xy, color, loc, aim, keys=()):
+    """Rectangular area light aimed at `aim`. Its local Y (size_y) is kept as close to world up as the aim allows, so
+    `size` (local X) always lies horizontal, along the face (x) for the top and sweep lights."""
     ld = bpy.data.lights.new(name, "AREA"); ld.shape = "RECTANGLE"; ld.size, ld.size_y = shape_xy; ld.color = color
     lo = bpy.data.objects.new(name, ld); fx.objects.link(lo)
     lo.location = loc
-    lo.rotation_euler = (Vector(aim) - lo.location).to_track_quat("-Z", up).to_euler()
+    lo.rotation_euler = (Vector(aim) - lo.location).to_track_quat("-Z", "Y").to_euler()
     lo.light_linking.receiver_collection = lit
     for f, e in keys:
         ld.energy = e; ld.keyframe_insert("energy", frame=f)
@@ -174,9 +177,9 @@ def section_light(name, shape_xy, color, loc, aim, up="Y", keys=()):
 # warm key raking along the face from the west
 section_light("FX_SectionKey", (60, 30), (1.0, 0.78, 0.55), (-300.0, SY - 18.0, 4.0), (EX, SY, -8.0), keys=((1, 0.0), (CUT, 1.6e5)))
 # cool skylight spilling into the opening from above: lights the ledges, shadows under them
-section_light("FX_SectionTop", (90, 14), (0.85, 0.9, 1.0), (EX, SY - 9.0, 16.0), (EX, SY, -6.0), up="X", keys=((1, 0.0), (CUT, 14000.0)))
+section_light("FX_SectionTop", (90, 14), (0.85, 0.9, 1.0), (EX, SY - 9.0, 16.0), (EX, SY, -6.0), keys=((1, 0.0), (CUT, 14000.0)))
 # the travelling light: a long thin warm strip just in front of the face, riding the band down (rakes every ledge)
-sw = section_light("FX_SweepLight", (90, 0.15), (1.0, 0.72, 0.42), (EX, SY - 1.4, 0.45), (EX, SY, -0.1), up="X", keys=((1, 0.0),))
+sw = section_light("FX_SweepLight", (90, 0.15), (1.0, 0.72, 0.42), (EX, SY - 1.4, 0.45), (EX, SY, -0.1), keys=((1, 0.0),))
 swd = sw.data
 for f, e in ((SW0 - 1, 0.0), (SW0 + 5, 2500.0), (SW1 - 4, 2500.0), (288, 0.0)):
     swd.energy = e; swd.keyframe_insert("energy", frame=f)
@@ -207,42 +210,44 @@ def emit_mat(name, color, strength):
     return m
 
 
-m_post = emit_mat("PROP_MarkerGlow", (1.0, 0.78, 0.48), 14.0)
-m_year = emit_mat("PROP_YearGlow", (1.0, 0.92, 0.80), 6.0)
-YEARS = [(1997, -199.0, 1.0), (2004, -181.0, 0.72), (2014, -163.0, 0.5), (2019, -145.0, 0.32), (2024, -127.0, 0.18)]
-for yr, x, rise in YEARS:  # rise: how far each marker has risen at the proposal still (1997 first, the rest following)
-    h = 1.7 * rise
+m_post = emit_mat("PROP_MarkerGlow", (1.0, 0.78, 0.48), 9.0)
+m_year = emit_mat("PROP_YearGlow", (1.0, 0.92, 0.80), 5.0)
+m_post_on = emit_mat("PROP_MarkerGlow_Ignited", (1.0, 0.80, 0.50), 28.0)
+m_year_on = emit_mat("PROP_YearGlow_Ignited", (1.0, 0.94, 0.84), 12.0)
+# Frame E is seen from the final frame's camera (Scene 02 opens on the identical frame): labels turn towards it
+EYE = Vector(k1d[-1][1])
+YEARS = [(1997, -212.0), (2004, -200.0), (2014, -188.0), (2019, -176.0), (2024, -164.0)]  # 12 m apart along the lip
+for i, (yr, x) in enumerate(YEARS):
+    on = i == 0  # 1997 ignites first: the camera rides the rail to it
+    h = 2.2
     me = bpy.data.meshes.new(f"PROP_Marker_{yr}")
     segs = 16
     vs, fs = [], []
     for k in range(segs):
-        a = 2 * math.pi * k / segs
-        vs += [(0.022 * math.cos(a), 0.022 * math.sin(a), 0.0), (0.022 * math.cos(a), 0.022 * math.sin(a), h)]
+        a_ = 2 * math.pi * k / segs
+        vs += [(0.05 * math.cos(a_), 0.05 * math.sin(a_), 0.0), (0.05 * math.cos(a_), 0.05 * math.sin(a_), h)]
     for k in range(segs):
         k2 = (k + 1) % segs
         fs.append((2 * k, 2 * k2, 2 * k2 + 1, 2 * k + 1))
-    me.from_pydata(vs, [], fs); me.materials.append(m_post)
+    me.from_pydata(vs, [], fs); me.materials.append(m_post_on if on else m_post)
     po = bpy.data.objects.new(f"PROP_Marker_{yr}", me); prop.objects.link(po)
     po.location = (x, SY + 0.04, 0.075)
     rd = bpy.data.meshes.new(f"PROP_MarkerRing_{yr}")
-    rv = [(0.16 * math.cos(2 * math.pi * k / 32), 0.16 * math.sin(2 * math.pi * k / 32), 0.0) for k in range(32)]
-    rv += [(0.12 * math.cos(2 * math.pi * k / 32), 0.12 * math.sin(2 * math.pi * k / 32), 0.0) for k in range(32)]
-    rd.from_pydata(rv, [], [(k, (k + 1) % 32, 32 + (k + 1) % 32, 32 + k) for k in range(32)]); rd.materials.append(m_post)
-    ro = bpy.data.objects.new(f"PROP_MarkerRing_{yr}", rd); prop.objects.link(ro); ro.location = (x, SY + 0.04, 0.08)
+    rv = [(0.42 * math.cos(2 * math.pi * k / 48), 0.42 * math.sin(2 * math.pi * k / 48), 0.0) for k in range(48)]
+    rv += [(0.34 * math.cos(2 * math.pi * k / 48), 0.34 * math.sin(2 * math.pi * k / 48), 0.0) for k in range(48)]
+    rd.from_pydata(rv, [], [(k, (k + 1) % 48, 48 + (k + 1) % 48, 48 + k) for k in range(48)])
+    rd.materials.append(m_post_on if on else m_post)
+    ro = bpy.data.objects.new(f"PROP_MarkerRing_{yr}", rd); prop.objects.link(ro); ro.location = (x, SY + 0.04, 0.085)
     if font:
         cu = bpy.data.curves.new(f"PROP_Year_{yr}", "FONT"); cu.body = str(yr); cu.font = font
-        cu.size = 0.5; cu.align_x = "CENTER"; cu.extrude = 0.012
+        cu.size = 0.95; cu.align_x = "CENTER"; cu.extrude = 0.03
         to = bpy.data.objects.new(f"PROP_Year_{yr}", cu); prop.objects.link(to)
-        to.data.materials.append(m_year)
-        to.location = (x, SY + 0.04, 0.075 + h + 0.12)
-        to.rotation_euler = (math.radians(90), 0, math.radians(-8))
-        to.scale = (rise ** 0.5,) * 3
-# proposed Scene 02 shot 2A (storyboard: low wide, 28 mm, glide along the light rail): first beat of the glide
-cd = bpy.data.cameras.new("PROP_CAM_Sc02_2A"); cd.lens = 28; cd.sensor_width = 36; cd.clip_start = 0.04; cd.clip_end = 60000
-pc = bpy.data.objects.new("PROP_CAM_Sc02_2A", cd); prop.objects.link(pc)
-pc.location = (-213.0, SY - 9.5, 3.4)
-pc.rotation_euler = (Vector((-183.0, SY + 2.5, 0.2)) - pc.location).to_track_quat("-Z", "Y").to_euler()
-cd.dof.use_dof = True; cd.dof.aperture_fstop = 5.6; cd.dof.focus_distance = 15.0
+        to.data.materials.append(m_year_on if on else m_year)
+        to.location = (x, SY + 0.04, 0.075 + h + 0.25)
+        v = EYE - Vector(to.location)
+        yaw = math.atan2(v.x, -v.y)
+        pitch = math.atan2(v.z, math.hypot(v.x, v.y))
+        to.rotation_euler = (math.radians(90) - pitch, 0, yaw)
 
 # ---------------------------------------------------------------- render settings
 r = sc.render
