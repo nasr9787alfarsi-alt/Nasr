@@ -13,6 +13,17 @@
 - The encode refuses frames that are not 1920 × 1080, or fewer than 288 frames.
 - In-app players may show a downscaled proxy (for example 910 × 512, 30 fps). Download the attached file to check the master. Its SHA-256 is printed by the encode script and listed in the delivery notes.
 
+**Delivered master: checked with ffprobe on the encoded file**
+
+| Property | Value |
+|---|---|
+| Video | H.264 High, level 5.0; yuv420p; BT.709 (TV range); about 6.95 Mb/s |
+| Frame size | 1920 × 1080; SAR 1:1; DAR 16:9 |
+| Frame rate | 24/1 constant; 288 frames |
+| Audio | AAC-LC, 48 kHz, stereo, about 307 kb/s; −16.8 LUFS integrated; −3.3 dBTP true peak |
+| Duration and size | 12.000 s; 10,901,084 bytes |
+| SHA-256 | `a5683a1aa75a2fbf99575bb1b5bd38e4d60f6b6f290e41823593719713969b45` |
+
 ## What changed from revision 1
 
 | Review note | Change |
@@ -20,7 +31,7 @@
 | Export spec | Verified on the master file; the review copy is now delivered as a download attachment with its checksum. The encode script checks frame size and count. |
 | Basic CGI look | New sunrise lighting direction (the sun east-north-east, as at a summer sunrise in southern Oman); rim light and long shadows; a warm sun glow; stylised high clouds; bevelled edges on buildings, tanks, flare and manifold; lit windows, lamp heads and red aviation lights (the plant at dawn); windsocks; compositor bloom, a gentle teal/amber grade and a vignette; motion blur. |
 | Facility accuracy | Plant materials and building types follow the source photos (see the table below). On-screen caption 4.3–8.8 s: *"Illustrative visualisation · not the actual Rabab Harweel facility layout"*. |
-| Shot 1D | The sand seam is gone (new high-resolution ground around the manifold; the old sand mound is removed). The pipe-bend close-up ending is replaced by a designed transition: see below. |
+| Shot 1D | The sand seam is gone. Three changes fix it: new high-resolution ground around the manifold (the old sand mound is removed); the underground layer panels are fully invisible until the cut, so their edge never shows through the sand; and the camera is held above the surface through frame 251's motion-blur interval, so nothing buried ghosts through. The pipe-bend close-up ending is replaced by a designed transition: see below. |
 | Flat horizon | The distant ridges are deleted. The sand drifts in the foreground are lowered; the horizon is a flat plain as in the photos. |
 | Branding | No PDO logo, symbol or marking anywhere in the scene. |
 
@@ -35,7 +46,7 @@
 
 ### 1D transition: "the earth opens"
 
-1. **f221–241:** a thin line of warm light draws across the sand in front of the manifold. It is the cutaway's signature edge, used again in later scenes.
+1. **f220–241:** a spark appears on the sand in front of the manifold (f220) and draws out into a thin line of warm light. It is the cutaway's signature edge, used again in later scenes.
 2. **f238–251:** the camera dives towards the line and into the sand.
 3. **f252:** the camera passes below the surface. From this frame the world is **sliced open** along the line: everything in front of it is removed (scene property `cut_on`), and the camera is inside the earth facing the section.
 4. **f252–288:** the camera pulls back and rises to a three-quarter view.
