@@ -1,4 +1,4 @@
-"""ASSET C: Harweel desert oilfield environment (terrain, far ridges, sky, plant, roads, fence, hero valve manifold).
+"""ASSET C: Harweel desert oilfield environment (terrain, sky, plant, roads, fence, hero valve manifold, section-cut wall).
 
 Illustrative reconstruction guided by the 4 aerial photos of the Rabab Harweel Integrated Project shown in the source video:
 flat orange-beige gravel plain; white steel process modules with air-cooler decks over the pipe racks; silver/white pipe
@@ -83,12 +83,25 @@ M["clad_c"] = mat_cladding("Container_Corrugated_Beige", (0.70, 0.62, 0.48), 6)
 
 
 def mat_glass(name):
+    """Window glass with warm interior light (the plant is staffed around the clock; lights still on at sunrise)."""
     m, N, L = E.new_mat(name)
     b = E.principled(N, (0.04, 0.06, 0.08), 0.08, 0.0, 0.7)
-    return E.finish(m, b.outputs[0])
+    tc = N.new("ShaderNodeTexCoord")
+    n = E.noise(N, L, tc.outputs["Object"], 0.35, 2)
+    st = E.ramp(N, L, n.outputs["Fac"], [(0.42, (0.0, 0.0, 0.0)), (0.5, (1.6, 1.6, 1.6)), (0.62, (2.6, 2.6, 2.6))])
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.72, 0.42, 1)
+    sp = N.new("ShaderNodeSeparateColor"); L.new(st.outputs[0], sp.inputs[0]); L.new(sp.outputs[0], em.inputs["Strength"])
+    ad = N.new("ShaderNodeAddShader"); L.new(b.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1])
+    return E.finish(m, ad.outputs[0])
 
 
 M["glass"] = mat_glass("Window_Glass")
+M["lamp"] = E.mat_emit("Lamp_SodiumWarm", (1.0, 0.70, 0.40), 30.0)
+M["avlight"] = E.mat_emit("Lamp_AviationRed", (1.0, 0.06, 0.03), 60.0)
+M["roofred"] = E.mat_paint("Roof_RedBrown", (0.42, 0.12, 0.07), 0.55)
+M["sock_o"] = E.mat_paint("Windsock_Orange", (0.95, 0.30, 0.04), 0.7, grime=0.05)
+M["sock_w"] = E.mat_paint("Windsock_White", (0.85, 0.84, 0.80), 0.7, grime=0.05)
+M["wrap"] = E.mat_paint("Pipe_SoilWrap_Black", (0.035, 0.035, 0.04), 0.55, grime=0.4, bump_s=0.15)
 
 
 def mat_fans(name):
@@ -198,23 +211,6 @@ def mat_asphalt(name):
 
 
 M["asphalt"] = mat_asphalt("Road_Asphalt")
-
-
-def mat_mountain(name):
-    m, N, L = E.new_mat(name)
-    tc = N.new("ShaderNodeTexCoord")
-    n = E.noise(N, L, tc.outputs["Object"], 0.002, 8, 0.6)
-    geo = N.new("ShaderNodeNewGeometry")
-    sep = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Normal"], sep.inputs[0])
-    add = N.new("ShaderNodeMath"); add.operation = "MULTIPLY_ADD"; add.inputs[1].default_value = 0.6
-    L.new(sep.outputs["Z"], add.inputs[0]); L.new(n.outputs["Fac"], add.inputs[2])
-    r = E.ramp(N, L, add.outputs[0], [(0.6, (0.30, 0.21, 0.15)), (0.95, (0.55, 0.40, 0.28)), (1.15, (0.70, 0.55, 0.38))])
-    b = E.principled(N, None, 0.95, 0.0, 0.3)
-    L.new(r.outputs[0], b.inputs["Base Color"])
-    return E.finish(m, b.outputs[0])
-
-
-M["mountain"] = mat_mountain("Rock_DistantRidges")
 
 
 def mat_flame(name):
@@ -331,7 +327,7 @@ def dunes(x, y):
         + 0.12 * np.sin((-x * math.sin(ang) + y * math.cos(ang)) / 90.0 + 1.3)
     ph = s - np.floor(s)
     prof = np.where(ph < 0.78, (ph / 0.78) ** 1.6, ((1 - ph) / 0.22) ** 0.8)  # gentle windward, steep lee
-    amp = 9.0 + 4.0 * np.sin(x / 700.0 + 0.4) * np.cos(y / 900.0)
+    amp = 4.5 + 2.0 * np.sin(x / 700.0 + 0.4) * np.cos(y / 900.0)  # low sand drifts on the gravel plain
     edge = np.minimum.reduce([x - DX0, DX1 - x, y - DY0, DY1 - y]) / 260.0
     em = np.clip(edge, 0, 1); em = em * em * (3 - 2 * em)
     rd = np.clip((dist_to_poly(x, y, acc_pts) - 45.0) / 120.0, 0, 1); rd = rd * rd * (3 - 2 * rd)
@@ -357,19 +353,7 @@ def ground_z(x, y):
     return z
 
 
-# far ridges (faint, low; director's mood note - the real Harweel horizon is flat)
-th = np.radians(np.linspace(5, 120, 900))
-rr = np.linspace(13000, 26000, 60)
-TH, RR = np.meshgrid(th, rr)
-s = TH * 18000.0
-ridge = np.zeros_like(TH)
-for amp, wl, ph in ((1.0, 5200, 0.3), (0.55, 2300, 1.7), (0.32, 1100, 2.9), (0.16, 520, 0.8), (0.08, 230, 4.1)):
-    ridge += amp * (1 - np.abs(np.sin(s / wl * math.pi + ph + 0.0003 * RR)))
-ridge /= 2.11
-H = 260 + 150 * np.sin(TH * 3.1 + 0.6) + 70 * np.sin(TH * 7.3)
-prof = np.clip((RR - 13000) / 3500, 0, 1) ** 1.5 * (1 - 0.45 * np.clip((RR - 18000) / 8000, 0, 1))
-MZ = -12 + H * prof * (0.25 + ridge ** 1.6) + 25 * np.sin(RR / 900 + TH * 40) * prof
-E.grid_mesh("Terrain_FarRidges", RR * np.cos(TH), RR * np.sin(TH), MZ, C_TERR, M["mountain"])
+# (no far ridges: the photographs of the plant show a flat gravel plain to a hazy, flat horizon)
 
 # ================================================================================================ roads (UV: U metres along, V 0..1 across)
 
@@ -580,7 +564,7 @@ def admin(mb, cx, cy, w, d, h):
             n = int(w / 4)
             for i in range(n):
                 mb.box((cx - w / 2 + 2 + i * (w - 4) / max(1, n - 1), cy + fy * (d / 2 + 0.03), 0.4 + zz + 0.6), (1.8, 0.08, 1.3), "glass")
-    mb.box((cx, cy - d / 2 - 1.5, 0.4 + 2.8), (6, 3, 0.25), "beige2")
+    mb.box((cx, cy - d / 2 - 1.5, 0.4 + 2.8), (6, 3, 0.25), "roofred")
     for k in range(3):
         mb.box((cx - w / 3 + k * w / 3, cy, 0.4 + h + 1.1), (1.6, 1.2, 0.9), "galv")  # HVAC units
 
@@ -606,6 +590,7 @@ def column(mb, cx, cy, r, h):
         mb.torus((cx, cy, z + 1.2), (0, 0, 1), r + 1.25, 0.04, "yellow", seg=28, sseg=4)
     mb.beam((cx + r + 0.4, cy, 1.0), (cx + r + 0.4, cy, h), 0.12, "yellow")
     mb.cyl((cx - r - 0.5, cy, 1.0), (cx - r - 0.5, cy, h + 1), 0.3, "alu", seg=10)
+    mb.cyl((cx + r * 0.5, cy, h + r * 0.5 + 1.0), (cx + r * 0.5, cy, h + r * 0.5 + 1.35), 0.14, "avlight", seg=10)
 
 
 # ------------------------------------------------------------------------------------------------ layout
@@ -662,6 +647,9 @@ for z in (FH * 0.35, FH * 0.7, FH - 2):
     mb.cyl((FX, FY, z), (FX, FY, z + 0.1), 1.8, "galv", seg=16)
     mb.torus((FX, FY, z + 1.1), (0, 0, 1), 1.75, 0.04, "yellow", seg=20, sseg=4)
 mb.cyl((FX, FY, FH), (FX, FY, FH + 2.5), 1.0, "dark", seg=16)
+for z in (FH * 0.5, FH - 1.0):
+    for ang in (0.0, 2.1, 4.2):
+        mb.cyl((FX + 0.8 * math.cos(ang), FY + 0.8 * math.sin(ang), z), (FX + 1.05 * math.cos(ang), FY + 1.05 * math.sin(ang), z), 0.22, "avlight", seg=10)
 for ang in (0.3, 2.4, 4.5):
     for zf in (0.45, 0.8):
         a = (FX + 55 * math.cos(ang), FY + 55 * math.sin(ang), 0.5)
@@ -702,7 +690,7 @@ for x in (-128, -112):  # gate posts + barrier arm
     mb.box((x, fy0, 1.6), (0.6, 0.6, 3.2), "concrete")
 mb.box((-120, fy0 - 0.4, 1.1), (15, 0.12, 0.12), "wheel")
 mb.box((-136, fy0 - 8, 1.8), (4, 3, 3.6), "beige")  # guard house
-mb.box((-136, fy0 - 8, 3.7), (4.6, 3.6, 0.25), "beige2")
+mb.box((-136, fy0 - 8, 3.7), (4.6, 3.6, 0.25), "roofred")
 for k in range(10):  # concrete barriers at the gate approach
     mb.box((-130 + (k % 2) * 20, fy0 - 14 - (k // 2) * 3.2, 0.42), (0.6, 2.9, 0.84), "concrete")
 # light poles along inner roads
@@ -714,7 +702,25 @@ for (ax, ay), (bx, by) in (((-262, -146), (262, -146)), ((-262, 64), (262, 64)),
         mb.cyl(p, p + Vector((0, 0, 11)), 0.12, "galv", seg=8, caps=False)
         mb.cyl(p + Vector((0, 0, 10.8)), p + Vector((1.6, 0, 11.0)), 0.06, "galv", seg=6, caps=False)
         mb.box(p + Vector((1.8, 0, 10.95)), (0.7, 0.35, 0.18), "dark")
+        mb.box(p + Vector((1.8, 0, 10.85)), (0.56, 0.26, 0.04), "lamp")
         mb.box(p + Vector((0, 0, 0.3)), (0.7, 0.7, 0.6), "concrete")
+
+
+
+def windsock(mb, x, y, h=8.0, L=2.6):
+    mb.cyl((x, y, 0), (x, y, h + 0.3), 0.07, "galv", seg=8)
+    mb.box((x, y, 0.25), (0.6, 0.6, 0.5), "concrete")
+    mb.torus((x + 0.05, y, h), (1, 0, 0), 0.42, 0.025, "galv", seg=20, sseg=4)
+    n = 5
+    for k in range(n):
+        x0, x1 = x + 0.05 + L * k / n, x + 0.05 + L * (k + 1) / n
+        r0, r1 = 0.42 - 0.22 * k / n, 0.42 - 0.22 * (k + 1) / n
+        sag = lambda t: -0.25 * (t / L) ** 1.5
+        mb.cyl((x0, y, h + sag(x0 - x)), (x1, y, h + sag(x1 - x)), r0, "sock_o" if k % 2 == 0 else "sock_w", seg=20, caps=False, r1=r1)
+
+
+for wx, wy, wh in ((-150, -184, 9.0), (-212, -124.5, 7.0), (150, -112, 10.0), (300, 170, 10.0), (-230, 150, 9.0)):
+    windsock(mb, wx, wy, wh)
 mb.build("FAC_Fence_Posts_Lights", c_roads, M)
 fpanel.build("FAC_Fence_ChainLink", c_roads, M)
 
@@ -785,6 +791,7 @@ for y, r in PIPES:
     cxe, cze = X1 - 0.6, PZ - Rb
     pts = [(cxe - 0.3, y, PZ)] + [(cxe + Rb * math.sin(t), y, cze + Rb * math.cos(t)) for t in np.linspace(0, math.pi / 2, 13)] + [(cxe + Rb, y, -1.2)]
     mb.sweep(pts, r, "pipeg", up=(0, 1, 0), seg=36)
+    mb.cyl((cxe + Rb, y, -0.15), (cxe + Rb, y, 0.42), r + 0.012, "wrap", seg=36, caps=False)  # soil-to-air wrap band
 mb.build("FAC_HeroManifold", c_man, M)
 # gauge face (UV-mapped disc facing south, -Y)
 gm = bpy.data.meshes.new("FAC_HeroManifold_GaugeFace")
@@ -799,18 +806,26 @@ for poly in gm.polygons:
         uvl.data[li].uv = (0.5 + (v.x - gx) / 0.15, 0.5 + (v.z - PZ - 0.6) / 0.15)
 gm.materials.append(M["gauge"])
 go = bpy.data.objects.new("FAC_HeroManifold_GaugeFace", gm); c_man.objects.link(go)
-# sand mound where the lines enter the ground
-mm = MB()
-ring = []
-for k in range(7):
-    rr_ = 1.6 * (1 - k / 7) + 0.25
-    zz = 0.32 * math.sin(math.pi / 2 * k / 7) ** 0.8
-    ring.append([(X1 - 0.0 + rr_ * math.cos(2 * math.pi * j / 40) * 1.2 + rng.normal(0, 0.03), MY + rr_ * math.sin(2 * math.pi * j / 40) * 1.6 + rng.normal(0, 0.03), zz) for j in range(40)])
-V = [v for r_ in ring for v in r_]
-F = [(i * 40 + j, i * 40 + (j + 1) % 40, (i + 1) * 40 + (j + 1) % 40, (i + 1) * 40 + j) for i in range(6) for j in range(40)]
-mm.add(V, F, "sand", smooth=True)
-mm.add([(X1, MY, 0.34)] + ring[-1], [(0, 1 + (j + 1) % 40, 1 + j) for j in range(40)][::-1], "sand", smooth=True)
-mm.build("FAC_HeroManifold_SandMound", c_man, M)
+# local high-resolution ground around the manifold (replaces the coarse terrain there: no seams in close-up), with a
+# low sand berm where the three lines enter the ground and fine wind ripples
+PX0, PX1, PY0, PY1, PS = -244.0, -156.0, -160.0, -104.0, 0.2
+pxs = np.arange(PX0, PX1 + PS / 2, PS); pys = np.arange(PY0, PY1 + PS / 2, PS)
+PXg, PYg = np.meshgrid(pxs, pys)
+
+
+def patch_z(x, y):
+    e = np.minimum.reduce([x - PX0, PX1 - x, y - PY0, PY1 - y]) / 6.0
+    e = np.clip(e, 0, 1); e = e * e * (3 - 2 * e)
+    q = 1 - ((x - (X1 + 0.1)) / 2.4) ** 2 - ((y - MY) / 1.75) ** 2
+    berm = 0.30 * np.clip(q, 0, 1) ** 1.4
+    rip = 0.012 * (np.sin(x * 2.1 + 0.8 * np.sin(y * 0.7)) + 0.6 * np.sin(x * 0.9 - y * 1.3)) + 0.012
+    return 0.004 + e * rip + berm
+
+
+E.grid_mesh("Terrain_ManifoldPatch", PXg, PYg, patch_z(PXg, PYg), C_TERR, M["sand"])
+bm = bmesh.new(); bm.from_mesh(ground.data)
+kill = [f for f in bm.faces if all(PX0 < v.co.x < PX1 and PY0 < v.co.y < PY1 for v in f.verts)]
+bmesh.ops.delete(bm, geom=kill, context="FACES"); bm.to_mesh(ground.data); bm.free()
 
 # ================================================================================================ shrubs + pebbles (linked duplicates)
 
@@ -889,7 +904,7 @@ for i, (x, y, s) in enumerate(((-209, -136.2, 0.5), (-190.5, -135.8, 0.42), (-19
     o = bpy.data.objects.new(f"Shrub_Manifold_{i}", shrubs[i]); o.location = (x, y, -0.05); o.scale = (s, s, s * 0.8); c_veg.objects.link(o)
 
 # ================================================================================================ sky + sun
-SUN_AZ, SUN_EL = math.radians(-28.0), math.radians(12.0)  # azimuth from +X (east) towards +Y (north); early morning, east
+SUN_AZ, SUN_EL = math.radians(15.0), math.radians(8.0)  # azimuth from +X (east) towards +Y (north): east-north-east, as at a summer sunrise in southern Oman
 w = sc.world
 w.name = "World_HarweelMorning"
 nt = w.node_tree
@@ -902,7 +917,7 @@ sky.sun_disc = False
 sky.sun_elevation = SUN_EL
 sky.sun_rotation = math.atan2(math.cos(SUN_AZ), math.sin(SUN_AZ))
 sky.air_density = 1.0; sky.aerosol_density = 1.0; sky.altitude = 300
-bg = nt.nodes.new("ShaderNodeBackground"); bg.name = "SkyBackground"; bg.inputs["Strength"].default_value = 0.13
+bg = nt.nodes.new("ShaderNodeBackground"); bg.name = "SkyBackground"; bg.inputs["Strength"].default_value = 0.18
 # blend a warm haze band into the sky near the horizon (same colour/strength as the terrain AerialHaze -> seamless horizon)
 tcw = nt.nodes.new("ShaderNodeTexCoord")
 sepw = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tcw.outputs["Generated"], sepw.inputs[0])
@@ -910,15 +925,150 @@ hb = nt.nodes.new("ShaderNodeMapRange"); hb.name = "HorizonBand"
 hb.inputs["From Min"].default_value = -0.02; hb.inputs["From Max"].default_value = 0.11; hb.inputs["To Min"].default_value = 1.0; hb.inputs["To Max"].default_value = 0.0
 hb.interpolation_type = "SMOOTHSTEP"; nt.links.new(sepw.outputs["Z"], hb.inputs["Value"])
 hmix = nt.nodes.new("ShaderNodeMix"); hmix.data_type = "RGBA"; hmix.name = "HorizonMix"
-nt.links.new(hb.outputs[0], hmix.inputs["Factor"]); nt.links.new(sky.outputs[0], hmix.inputs["A"])
+# stylised high clouds (altocumulus/cirrus streaks), lit warm on the sun side: planar projection of the view direction
+def wn(t, **kw):
+    n = nt.nodes.new(t)
+    for k_, v_ in kw.items():
+        setattr(n, k_, v_)
+    return n
+dirn = tcw.outputs["Generated"]
+sepd = wn("ShaderNodeSeparateXYZ"); nt.links.new(dirn, sepd.inputs[0])
+zc = wn("ShaderNodeMath", operation="MAXIMUM"); zc.inputs[1].default_value = 0.025; nt.links.new(sepd.outputs["Z"], zc.inputs[0])
+zh = wn("ShaderNodeMath", operation="ADD"); zh.inputs[1].default_value = 0.06; nt.links.new(zc.outputs[0], zh.inputs[0])
+px = wn("ShaderNodeMath", operation="DIVIDE"); nt.links.new(sepd.outputs["X"], px.inputs[0]); nt.links.new(zh.outputs[0], px.inputs[1])
+py = wn("ShaderNodeMath", operation="DIVIDE"); nt.links.new(sepd.outputs["Y"], py.inputs[0]); nt.links.new(zh.outputs[0], py.inputs[1])
+cpl = wn("ShaderNodeCombineXYZ"); nt.links.new(px.outputs[0], cpl.inputs["X"]); nt.links.new(py.outputs[0], cpl.inputs["Y"])
+mp = wn("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, 0, math.radians(35)); mp.inputs["Scale"].default_value = (0.35, 1.4, 1.0)
+nt.links.new(cpl.outputs[0], mp.inputs[0])
+cn = wn("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value = 0.55; cn.inputs["Detail"].default_value = 9; cn.inputs["Roughness"].default_value = 0.62
+cn.inputs["Distortion"].default_value = 0.4; nt.links.new(mp.outputs[0], cn.inputs["Vector"])
+cd_ = wn("ShaderNodeMapRange"); cd_.inputs["From Min"].default_value = 0.52; cd_.inputs["From Max"].default_value = 0.72; cd_.interpolation_type = "SMOOTHSTEP"
+nt.links.new(cn.outputs["Fac"], cd_.inputs["Value"])
+hf = wn("ShaderNodeMapRange"); hf.inputs["From Min"].default_value = 0.03; hf.inputs["From Max"].default_value = 0.16; hf.interpolation_type = "SMOOTHSTEP"
+nt.links.new(sepd.outputs["Z"], hf.inputs["Value"])
+cdm = wn("ShaderNodeMath", operation="MULTIPLY"); nt.links.new(cd_.outputs[0], cdm.inputs[0]); nt.links.new(hf.outputs[0], cdm.inputs[1])
+cdm2 = wn("ShaderNodeMath", operation="MULTIPLY"); cdm2.inputs[1].default_value = 0.85; nt.links.new(cdm.outputs[0], cdm2.inputs[0])
+sunv = (math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL))
+dt = wn("ShaderNodeVectorMath", operation="DOT_PRODUCT"); dt.inputs[1].default_value = sunv; nt.links.new(dirn, dt.inputs[0])
+lit = wn("ShaderNodeMapRange"); lit.inputs["From Min"].default_value = -0.6; lit.inputs["From Max"].default_value = 1.0; nt.links.new(dt.outputs["Value"], lit.inputs["Value"])
+ctint = E.ramp(nt.nodes, nt.links, lit.outputs[0], [(0.0, (0.95, 0.86, 0.95)), (0.55, (1.35, 1.05, 0.90)), (1.0, (2.3, 1.45, 0.95))])
+cmul = wn("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); cmul.inputs["Factor"].default_value = 1.0
+# cloud brightness follows the sky brightness at the horizon-ish level: use the sky value itself, lifted
+lift = wn("ShaderNodeMix", data_type="RGBA", blend_type="ADD"); lift.inputs["Factor"].default_value = 1.0; lift.inputs["B"].default_value = (1.2, 1.1, 1.0, 1)
+nt.links.new(sky.outputs[0], lift.inputs["A"])
+nt.links.new(lift.outputs["Result"], cmul.inputs["A"]); nt.links.new(ctint.outputs[0], cmul.inputs["B"])
+cmix = wn("ShaderNodeMix", data_type="RGBA"); nt.links.new(cdm2.outputs[0], cmix.inputs["Factor"])
+nt.links.new(sky.outputs[0], cmix.inputs["A"]); nt.links.new(cmul.outputs["Result"], cmix.inputs["B"])
+sg0 = wn("ShaderNodeMath", operation="MAXIMUM"); sg0.inputs[1].default_value = 0.0; nt.links.new(dt.outputs["Value"], sg0.inputs[0])
+sg1 = wn("ShaderNodeMath", operation="POWER"); sg1.inputs[1].default_value = 6.0; nt.links.new(sg0.outputs[0], sg1.inputs[0])
+sg2 = wn("ShaderNodeMath", operation="POWER"); sg2.inputs[1].default_value = 60.0; nt.links.new(sg0.outputs[0], sg2.inputs[0])
+sg3 = wn("ShaderNodeMath", operation="MULTIPLY_ADD"); sg3.inputs[1].default_value = 4.0; nt.links.new(sg2.outputs[0], sg3.inputs[0]); nt.links.new(sg1.outputs[0], sg3.inputs[2])
+sgc = wn("ShaderNodeMix", data_type="RGBA", blend_type="ADD"); nt.links.new(sg3.outputs[0], sgc.inputs["Factor"])
+sgc.inputs["B"].default_value = (3.2, 1.55, 0.55, 1); nt.links.new(cmix.outputs["Result"], sgc.inputs["A"])
+nt.links.new(hb.outputs[0], hmix.inputs["Factor"]); nt.links.new(sgc.outputs["Result"], hmix.inputs["A"])
 hc = E.HAZE["color"]; k = E.HAZE["strength"] / 0.13 * 1.7
 hmix.inputs["B"].default_value = (hc[0] * k, hc[1] * k, hc[2] * k, 1)
 nt.links.new(hmix.outputs["Result"], bg.inputs[0]); nt.links.new(bg.outputs[0], nt.nodes["World Output"].inputs[0])
-sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 9.0; sd.color = (1.0, 0.70, 0.46); sd.angle = math.radians(0.7)
+sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 8.5; sd.color = (1.0, 0.64, 0.38); sd.angle = math.radians(0.7)
 so = bpy.data.objects.new("Sun", sd); C_LIGHT.objects.link(so)
 to_sun = Vector((math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL)))
 so.rotation_euler = to_sun.to_track_quat("Z", "Y").to_euler()
 sc["sun_dir"] = list(to_sun)
+
+for nm in ("FAC_Buildings", "FAC_Tanks_Columns", "FAC_HeroManifold", "FAC_FlareStack"):
+    ob = bpy.data.objects[nm]
+    bv = ob.modifiers.new("Bevel", "BEVEL"); bv.width = 0.03 if nm == "FAC_HeroManifold" else 0.08; bv.segments = 2
+    bv.limit_method = "ANGLE"; bv.angle_limit = math.radians(40); bv.harden_normals = False
+
+# ================================================================================================ section-cut strata wall
+# Stands on the plane y = SECTION_Y. It is only seen when Scene 01 slices the world open (scene property cut_on = 1);
+# otherwise it is buried under the ground. GENERIC near-surface layers for the transition only: not the real Harweel
+# stratigraphy (the source gives only "rock between salt layers at 3-5 km"; that is built later as Asset A).
+C_GEO = coll("GEO_SectionTeaser")
+YW = E.SECTION_Y + 0.012
+
+
+def mat_strata(name, c_hi, c_lo, bed_scale, grain, joints=False):
+    m, N, L = E.new_mat(name)
+    tc = N.new("ShaderNodeTexCoord"); co = tc.outputs["Object"]
+    sep = N.new("ShaderNodeSeparateXYZ"); L.new(co, sep.inputs[0])
+    # bedding: bands along Z, gently warped
+    warp = E.noise(N, L, co, 0.05, 3)
+    wz = N.new("ShaderNodeMath"); wz.operation = "MULTIPLY_ADD"; wz.inputs[1].default_value = 1.2
+    L.new(warp.outputs["Fac"], wz.inputs[0]); L.new(sep.outputs["Z"], wz.inputs[2])
+    cb = N.new("ShaderNodeCombineXYZ"); L.new(wz.outputs[0], cb.inputs["Z"]); L.new(sep.outputs["X"], cb.inputs["X"])
+    wv = N.new("ShaderNodeTexWave"); wv.bands_direction = "Z"; wv.inputs["Scale"].default_value = bed_scale
+    wv.inputs["Distortion"].default_value = 1.5; wv.inputs["Detail"].default_value = 2; L.new(cb.outputs[0], wv.inputs["Vector"])
+    n = E.noise(N, L, co, grain, 6, 0.65)
+    f = N.new("ShaderNodeMath"); f.operation = "MULTIPLY_ADD"; f.inputs[1].default_value = 0.45
+    L.new(wv.outputs["Fac"], f.inputs[0]); L.new(n.outputs["Fac"], f.inputs[2])
+    tex = E.ramp(N, L, f.outputs[0], [(0.2, (0.86, 0.86, 0.86)), (0.9, (1.08, 1.08, 1.08))])
+    uvs = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["UV"], uvs.inputs[0])
+    grad = E.ramp(N, L, uvs.outputs["Y"], [(0.0, (0.0, 0.0, 0.0)), (0.035, (0.0, 0.0, 0.0)), (0.06, (0.35, 0.35, 0.35)), (0.85, (0.85, 0.85, 0.85)),
+                                           (0.955, (1.0, 1.0, 1.0)), (0.975, (1.25, 1.25, 1.25)), (1.0, (1.1, 1.1, 1.1))])
+    gs = N.new("ShaderNodeSeparateColor"); L.new(grad.outputs[0], gs.inputs[0])
+    lay = N.new("ShaderNodeMix"); lay.data_type = "RGBA"; lay.clamp_factor = False; L.new(gs.outputs[0], lay.inputs["Factor"])
+    lay.inputs["A"].default_value = tuple(c_lo) + (1,); lay.inputs["B"].default_value = tuple(c_hi) + (1,)
+    col = N.new("ShaderNodeMix"); col.data_type = "RGBA"; col.blend_type = "MULTIPLY"; col.inputs["Factor"].default_value = 1.0
+    L.new(lay.outputs["Result"], col.inputs["A"]); L.new(tex.outputs[0], col.inputs["B"])
+    # depth darkening: the deeper, the darker (light fades into the earth)
+    dk = N.new("ShaderNodeMapRange"); dk.inputs["From Min"].default_value = -6; dk.inputs["From Max"].default_value = -46
+    dk.inputs["To Min"].default_value = 0.0; dk.inputs["To Max"].default_value = 0.92; dk.interpolation_type = "SMOOTHSTEP"
+    L.new(sep.outputs["Z"], dk.inputs["Value"])
+    mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; L.new(dk.outputs[0], mul.inputs["Factor"])
+    L.new(col.outputs["Result"], mul.inputs["A"]); mul.inputs["B"].default_value = (0.012, 0.018, 0.04, 1)  # deep navy: the unknown below
+    b = E.principled(N, None, 0.92, 0.0, 0.3)
+    L.new(mul.outputs["Result"], b.inputs["Base Color"])
+    vor = N.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = grain * 18; L.new(co, vor.inputs["Vector"])
+    bh = N.new("ShaderNodeMath"); bh.operation = "ADD"; L.new(wv.outputs["Fac"], bh.inputs[0]); L.new(vor.outputs["Distance"], bh.inputs[1])
+    nrm = E.bump(N, L, bh.outputs[0], 0.12, 0.05)
+    if joints:
+        br = N.new("ShaderNodeTexBrick"); br.inputs["Scale"].default_value = 0.22; br.inputs["Mortar Size"].default_value = 0.03
+        br.offset = 0.5; br.squash = 1.0
+        bc = N.new("ShaderNodeCombineXYZ"); L.new(sep.outputs["X"], bc.inputs["X"]); L.new(sep.outputs["Z"], bc.inputs["Y"]); L.new(bc.outputs[0], br.inputs["Vector"])
+        nrm = E.bump(N, L, br.outputs["Fac"], 0.5, 0.08, normal=nrm)
+    L.new(nrm, b.inputs["Normal"])
+    # light sweep (scene property 'sweep_z' = depth of the band, 'sweep_amt' = brightness): reveals layers one by one
+    az = N.new("ShaderNodeAttribute"); az.attribute_type = "VIEW_LAYER"; az.attribute_name = "sweep_z"
+    aa = N.new("ShaderNodeAttribute"); aa.attribute_type = "VIEW_LAYER"; aa.attribute_name = "sweep_amt"
+    d = N.new("ShaderNodeMath"); d.operation = "SUBTRACT"; L.new(sep.outputs["Z"], d.inputs[0]); L.new(az.outputs["Fac"], d.inputs[1])
+    g = N.new("ShaderNodeMath"); g.operation = "DIVIDE"; g.inputs[1].default_value = 3.5; L.new(d.outputs[0], g.inputs[0])
+    g2 = N.new("ShaderNodeMath"); g2.operation = "MULTIPLY"; L.new(g.outputs[0], g2.inputs[0]); L.new(g.outputs[0], g2.inputs[1])
+    g3 = N.new("ShaderNodeMath"); g3.operation = "MULTIPLY"; g3.inputs[1].default_value = -1; L.new(g2.outputs[0], g3.inputs[0])
+    g4 = N.new("ShaderNodeMath"); g4.operation = "EXPONENT"; L.new(g3.outputs[0], g4.inputs[0])
+    g5 = N.new("ShaderNodeMath"); g5.operation = "MULTIPLY"; L.new(g4.outputs[0], g5.inputs[0]); L.new(aa.outputs["Fac"], g5.inputs[1])
+    em = N.new("ShaderNodeEmission"); L.new(col.outputs["Result"], em.inputs["Color"]); L.new(g5.outputs[0], em.inputs["Strength"])
+    ad = N.new("ShaderNodeAddShader"); L.new(b.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1])
+    return E.finish(m, ad.outputs[0], cut=False)
+
+
+STRATA = [  # name, depth range (m, positive down, near-surface only), light colour, dark colour, bedding, grain, joints
+    ("L01_SurfaceSand", 0.0, 1.4, (0.86, 0.58, 0.34), (0.62, 0.38, 0.20), 0.16, 0.9, False),
+    ("L02_GravelCrust", 1.4, 3.3, (0.86, 0.76, 0.58), (0.58, 0.47, 0.33), 0.12, 1.6, False),
+    ("L03_Sandstone", 3.3, 9.5, (0.82, 0.44, 0.22), (0.50, 0.22, 0.11), 0.07, 0.6, False),
+    ("L04_Mudstone", 9.5, 14.8, (0.56, 0.47, 0.43), (0.30, 0.24, 0.22), 0.22, 0.8, False),
+    ("L05_Limestone", 14.8, 25.5, (0.84, 0.80, 0.70), (0.52, 0.50, 0.44), 0.05, 0.5, True),
+    ("L06_Sandstone", 25.5, 37.0, (0.72, 0.40, 0.22), (0.40, 0.19, 0.10), 0.07, 0.6, False),
+    ("L07_Shale", 37.0, 49.0, (0.38, 0.36, 0.40), (0.18, 0.17, 0.21), 0.28, 0.9, False),
+    ("L08_Deeper", 49.0, 600.0, (0.30, 0.27, 0.30), (0.14, 0.13, 0.16), 0.08, 0.4, False),
+]
+wx = np.unique(np.concatenate([np.arange(-6000, -400, 40.0), np.arange(-400, 60, 0.5), np.arange(60, 6001, 40.0)]))
+top = ground_z(wx, np.full_like(wx, YW))
+inp = (wx > PX0) & (wx < PX1)
+top[inp] = np.maximum(top[inp], patch_z(wx[inp], np.full(inp.sum(), YW))) + 0.01
+pr = np.random.default_rng(54)
+for k, (nm, d0, d1, chi, clo, bed, grain, jt) in enumerate(STRATA):
+    def boundary(d, kk):
+        if d == 0.0:
+            return top
+        a = 0.25 + 0.06 * d
+        return top - d + a * np.sin(wx / (55 + 13 * kk) + kk * 1.7) + 0.35 * a * np.sin(wx / (17 + 3 * kk) + kk)
+    zt, zb = boundary(d0, k), boundary(d1, k + 1)
+    Xg = np.stack([wx, wx]); Yg = np.full_like(Xg, YW); Zg = np.stack([zb, zt])
+    mat = mat_strata("Strata_" + nm, chi, clo, bed, grain, jt)
+    Uu = np.stack([wx, wx]); Vv = np.stack([np.zeros_like(wx), np.ones_like(wx)])
+    ob = E.grid_mesh("GEO_Section_" + nm, Xg, Yg, Zg, C_GEO, mat, uv=(Uu, Vv))
+    ob.data.polygons.foreach_set("use_smooth", np.zeros(len(ob.data.polygons), bool))
 
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)

@@ -45,7 +45,7 @@ The source is a 116 s Arabic motion-graphics video with English subtitles, endin
 1. **Pressure, "some" vs "most" reservoirs.** The blueprint says *some* reservoirs; the source says **most** reservoirs (في أغلب المكامن). The script follows the source.
 2. **Rock tightness.** The blueprint's challenge list omits it, but the source names it as challenge 1. The script includes it in one short line, because it is the reason the gas solution is needed.
 3. **Zalzala first oil, 2004.** The blueprint lists it as a fact but places no scene for it. It is added to the Scene 02 timeline.
-4. **Mountains.** The blueprint asks for mountains in the distance, but the source photos of the plant show a **flat gravel plain to a hazy horizon**. Scene 01 keeps the plain true to the photos and adds only faint, low ridges far away in the haze, as the director's mood. Please confirm, or ask me to remove them.
+4. **Mountains.** The blueprint asks for mountains in the distance, but the source photos of the plant show a **flat gravel plain to a hazy horizon**. *Resolved at the Scene 01 review:* there are no ridges; the horizon is flat, as in the photos.
 5. **Concept images (the five supplied).** They are used only for mood, palette and composition, and contain errors that **will not be copied**:
    - wrong dates ("Discovery 1950s", "First oil 1967", "Gas injection 1990s");
    - wrong map positions (Harweel and Zalzala placed near Muscat);
@@ -81,17 +81,20 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 
 **Voices:** NARRATOR (mature, cinematic) · TEACHER (warm, experienced) · ENGINEER (practical field engineer).
 
-### SCENE 01: THE DESERT REVEAL (0:00–0:12)
-- EXT. SOUTHERN OMAN DESERT. EARLY MORNING.
-- Low sun, long shadows, haze. A slow aerial glides over the gravel plain; a distant plant and its flare appear on the horizon.
-- The camera descends and tracks towards the plant: pipe racks, white process modules, air-cooler decks.
-- Close, lateral move along a valve manifold: flanges, bolts, handwheels.
-- The camera tilts down to where the pipe enters the sand. The sand fills the frame.
+### SCENE 01: THE DESERT REVEAL (0:00–0:12), revision 2
+- EXT. SOUTHERN OMAN DESERT. SUNRISE.
+- The sun is low in the east-north-east, behind the plant. A low glide over sand drifts on the flat gravel plain. The plant, its columns and the flare stand against the sunrise glow, and its night lights are still on.
+- The camera descends and tracks along the access road to the gate: racks, white modules, air-cooler decks, tanks, columns, the flare and a windsock. Caption: *Illustrative visualisation · not the actual Rabab Harweel facility layout.*
+- Close, lateral move along the export-line valve manifold: flanges, bolts and handwheels.
+- **Transition:**
+  - A thin line of warm light draws across the sand in front of the manifold. The camera dives into it.
+  - The earth is sliced open along the line, and the camera pulls back.
+  - The plant stands on the surface above the opened ground. Layers of rock run beneath it and fade into darkness, and a band of light sweeps down them. Caption: *Illustrative cross-section · not to scale.*
 
-**NARRATOR:** Deep beneath the deserts of southern Oman lies a remarkable engineering story.
+**NARRATOR:** Deep beneath the deserts of southern Oman… lies a remarkable engineering story.
 
 ### SCENE 02: THE DISCOVERY, 1997 (0:12–0:26)
-- The sand forms into a 3D timeline: a glowing rail over the desert floor with illuminated markers for **1997, 2004, 2014, 2019 and 2024**.
+- *(Proposed, following the Scene 01 transition:)* The glowing section line along the top of the cutaway becomes the 3D timeline rail. Illuminated markers rise along it for **1997, 2004, 2014, 2019 and 2024**.
 - The camera rides the light line to **1997**. The marker ignites, and the world around it shifts to an emptier, warmer, untouched desert: no plant, only the horizon. The camera pushes through the marker.
 
 **NARRATOR:** In 1997, PDO discovered oil hidden beneath the Harweel area. *(beat)* In 2004, the first oil flowed from the nearby Zalzala field.
@@ -189,10 +192,10 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 
 | Sc | Shot | Time | Size / lens | Camera | Picture | Sound |
 |---|---|---|---|---|---|---|
-| 01 | 1A | 0:00–0:04.5 | extreme wide aerial, 35 mm | slow push forward at ~120 m altitude | early sun, long shadows; plant small on the horizon; faint ridges in the haze | wind from silence, low drone |
-| 01 | 1B | 0:04.5–0:08 | wide, 35 mm | descending track towards the plant | flare stack, pipe racks, white modules grow; parallax | distant plant hum enters; music rises; NARRATOR line |
-| 01 | 1C | 0:08–0:10.5 | close-up, 50 mm | lateral dolly at 1.5 m | valve manifold: flanges, bolts, handwheels, low sun glints | mechanical texture, pipe resonance |
-| 01 | 1D | 0:10.5–0:12 | close-up, 35 mm | tilt down along a pipe into the sand | sand fills the frame | soft whoosh into the next scene |
+| 01 | 1A | 0:00–0:04 | wide, 50 mm | low glide ~10 m over sand drifts | sunrise behind the plant; flare, columns and lights against the glow; flat horizon; high clouds | wind from silence, low drone |
+| 01 | 1B | 0:04–0:07 | wide, 35 mm | descending track along the access road | racks, modules, tanks, columns, flare, windsock; caption "Illustrative visualisation" | plant hum and flare; music rises; NARRATOR line |
+| 01 | 1C | 0:07–0:09 | close-up, 50 mm | lateral dolly at 1.5 m | valve manifold: flanges, bolts, handwheels, low sun glints | pipe resonance, metal ticks |
+| 01 | 1D | 0:09–0:12 | 35 mm | dive into the section line, then pull back below the surface | light line draws; the earth opens along it; plant above, layered earth below; light sweeps down; caption "Illustrative cross-section · not to scale" | rising shimmer, whoosh, deep impact, muffled surface, earth drone |
 | 02 | 2A | 0:12–0:16 | low wide, 28 mm | glide along the light rail | timeline markers 1997…2024 above the desert floor | timeline ticks |
 | 02 | 2B | 0:16–0:21 | medium, 35 mm | push into 1997 | marker ignites; world shifts to empty desert | low impact, discovery motif |
 | 02 | 2C | 0:21–0:26 | wide, 35 mm | continue the rail; 2004 passes | 2004 marker lights | click |

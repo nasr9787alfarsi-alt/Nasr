@@ -1,10 +1,12 @@
 """Render frames of sc01.blend.  Usage: python3 render_sc01.py SC01.blend OUTDIR START END [STEP] [SCALE%] [SAMPLES]
+START may also be a comma-separated frame list (END is then ignored).
 Env overrides: HAZE_STRENGTH, HAZE_DIST, SKY_STRENGTH, SUN_STRENGTH, EXPOSURE (tuning without rebuilding assets)."""
 import sys, os, time
 import bpy
 
-blend, outdir, s, e = sys.argv[1], os.path.abspath(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+blend, outdir = sys.argv[1], os.path.abspath(sys.argv[2])
 step = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+frames = [int(x) for x in sys.argv[3].split(",")] if "," in sys.argv[3] else list(range(int(sys.argv[3]), int(sys.argv[4]) + 1, step))
 pct = int(sys.argv[6]) if len(sys.argv) > 6 else 100
 spp = int(sys.argv[7]) if len(sys.argv) > 7 else None
 bpy.ops.wm.open_mainfile(filepath=blend)
@@ -29,7 +31,7 @@ if "SUN_STRENGTH" in ev:
 if "EXPOSURE" in ev:
     sc.view_settings.exposure = float(ev["EXPOSURE"])
 os.makedirs(outdir, exist_ok=True)
-for f in range(s, e + 1, step):
+for f in frames:
     sc.frame_set(f)
     # bind camera from markers
     cam = None

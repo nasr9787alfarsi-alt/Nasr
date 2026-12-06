@@ -2,7 +2,10 @@
 
 Layers (all generated here):
   wind (stereo, gusting) - low drone - score (D minor pads, soft discovery motif) - distant plant hum + flare roar (shot 1B)
-  - close pipe resonance + metal ticks (1C) - descending whoosh + soft sub impact into the ground (1D) - NARRATOR (Kokoro bm_lewis)
+  - close pipe resonance + metal ticks (1C) - 1D transition: rising shimmer as the section line draws, a short whoosh as the
+  camera dives through the surface, a deep soft impact at the cut (f252 = 10.46 s), then the world goes "underground"
+  (surface ambience low-passed away, resonant earth drone, slow descending shimmer with the light sweeping down the layers)
+  - NARRATOR (Kokoro bm_lewis; placeholder synthetic voice until a human narrator records the line)
 Narration: HP 80 Hz, gentle compression, short exterior reverb, loudness -19 LUFS; music/ambience ducked ~8 dB under speech.
 Master: about -16 LUFS integrated, peak limited to -1 dBFS.
 Usage: python3 sc01_audio.py OUT.wav [VOICE_DIR]
@@ -21,7 +24,8 @@ t = np.arange(N) / SR
 rng = np.random.default_rng(1997)
 KDIR = "/tmp/claude-0/s/573770385256/scratchpad/v2/tools"
 LINE = "Deep beneath the deserts of southern Oman... lies a remarkable engineering story."
-NAR_AT = 3.3
+NAR_AT = 4.2
+CUT = 251 / 24.0  # first frame of the opened section (f252) in seconds
 
 
 def filt(x, kind, f, o=2):
@@ -75,7 +79,7 @@ def pad(chord, a, b, gain, bright=900):
 
 
 # --- score: D minor add9 -> Bb maj7 -> Gm add9 (unresolved, leads into Scene 02)
-p = pad([50, 57, 62, 64, 65], 1.8, 5.6, 0.020) + pad([46, 53, 57, 62, 69], 4.4, 9.4, 0.024, 1100) + pad([43, 50, 55, 57, 62, 70], 8.2, 12.6, 0.026, 1300)
+p = pad([50, 57, 62, 64, 65], 1.6, 5.0, 0.020) + pad([46, 53, 57, 62, 69], 3.8, 8.2, 0.024, 1100) + pad([43, 50, 55, 57, 62, 70], 7.0, 12.6, 0.026, 1300)
 mix_mus[:, 0] += p; mix_mus[:, 1] += np.roll(p, 240)
 # soft discovery motif (bell-like, decaying sines with slight inharmonic partial)
 for at, m, g in ((4.6, 69, 0.05), (5.25, 74, 0.045), (5.9, 76, 0.045), (7.1, 77, 0.05), (8.3, 76, 0.04), (9.6, 74, 0.04), (10.9, 69, 0.05)):
@@ -86,38 +90,57 @@ for at, m, g in ((4.6, 69, 0.05), (5.25, 74, 0.045), (5.9, 76, 0.045), (7.1, 77,
     mix_mus[i:j, 0] += s[: j - i] * g * (1 - pan) * 2 * 0.6
     mix_mus[i:j, 1] += s[: j - i] * g * pan * 2 * 0.6
 
+# underground filter: after the cut the surface world is heard as if through the earth
+under = np.clip((t - CUT) / 0.25, 0, 1)
 # --- distant plant: mains hum + rumble + flare roar, rising as the camera approaches (shot 1B), receding for close-ups
 hum = sum(a * np.sin(2 * np.pi * f * t) for a, f in ((1, 100), (0.5, 150), (0.35, 200), (0.2, 300)))
 rum = filt(rng.normal(0, 1, N), "low", 160, 2)
 roar = filt(rng.normal(0, 1, N), "band", (60, 420), 2) * (0.8 + 0.2 * smooth_rand(N, 4, 7))
-plant = (hum * 0.02 + rum * 0.25 + roar * 0.18) * (env(4.3, 12.5, 3.2, 0.1) * 0.9) * (1 - 0.5 * env(8.0, 12.5, 0.3, 0.1))
+plant = (hum * 0.02 + rum * 0.25 + roar * 0.18) * (env(2.6, 12.5, 2.6, 0.1) * 0.9) * (1 - 0.5 * env(7.0, 12.5, 0.3, 0.1))
 mix_amb += stereo(plant * 0.5, np.roll(plant, 600) * 0.5)
 
 # --- shot 1C: close pipe resonance (flow inside the line) + two thermal metal ticks
 res = filt(rng.normal(0, 1, N), "band", (190, 260), 4) * 0.5 + filt(rng.normal(0, 1, N), "band", (2200, 5200), 2) * 0.12
-res *= env(8.0, 10.9, 0.25, 0.6)
+res *= env(7.0, 10.4, 0.25, 0.4)
 mix_fx += stereo(res * 0.10, np.roll(res, 200) * 0.10)
-for at, pan in ((8.75, 0.3), (9.85, 0.7)):
+for at, pan in ((7.55, 0.3), (8.45, 0.7)):
     i = int(at * SR); L = int(0.25 * SR); tt = np.arange(L) / SR
     k = (np.sin(2 * np.pi * 3100 * tt) * 0.6 + np.sin(2 * np.pi * 4780 * tt) * 0.4) * np.exp(-tt * 38) * 0.05
     mix_fx[i:i + L, 0] += k * (1 - pan) * 2; mix_fx[i:i + L, 1] += k * pan * 2
 
-# --- shot 1D: descending whoosh into the sand + soft sub impact (transition to the underground)
-a, b = 10.45, 12.0
-seg = (t >= a) & (t < b)
+# --- shot 1D: section line draws (rising shimmer), dive (whoosh), cut (deep soft impact), underground (earth drone)
+a, b = 9.2, CUT
+seg_t = np.clip((t - a) / (b - a), 0, 1)
+sh = np.zeros(N)
+for k, f0 in enumerate((1318.5, 1760.0, 2349.3, 2637.0)):  # E6 A6 D7 E7 partials, gliding up slightly
+    sh += np.sin(2 * np.pi * f0 * (t + 0.02 * seg_t ** 2) + k) * (0.5 + 0.5 * np.sin(2 * np.pi * (5 + k) * t))
+sh *= env(a, b + 0.05, 0.6, 0.08) * seg_t * 0.010
+mix_fx += stereo(sh, np.roll(sh, 180))
 nz = rng.normal(0, 1, N)
 x = np.zeros(N)
 blk = 1024
-for i0 in range(int(a * SR), int(b * SR), blk):
-    tc = (i0 / SR - a) / (b - a)
-    fc = 3500 * (1 - tc) ** 2 + 250
+w0, w1 = 9.75, CUT + 0.1
+for i0 in range(int(w0 * SR), int(w1 * SR), blk):
+    tc = (i0 / SR - w0) / (w1 - w0)
+    fc = 600 + 4200 * tc ** 2
     e0 = min(N, i0 + blk)
-    x[i0:e0] = filt(nz[i0 - 4096:e0], "low", fc, 2)[-(e0 - i0):]
-w = x * env(a, b, 0.6, 0.15) * 0.22
+    x[i0:e0] = filt(nz[i0 - 4096:e0], "band", (fc * 0.5, fc), 2)[-(e0 - i0):]
+w = x * env(w0, w1, 0.5, 0.05) * 0.20
 mix_fx += stereo(w, np.roll(w, 300))
-i = int(11.55 * SR); L = N - i; tt = np.arange(L) / SR
-boom = np.sin(2 * np.pi * (52 - 14 * tt) * tt) * np.exp(-tt * 2.2) * (1 - np.exp(-tt * 60)) * 0.32
+i = int(CUT * SR); L = N - i; tt = np.arange(L) / SR
+boom = np.sin(2 * np.pi * (48 - 12 * tt) * tt) * np.exp(-tt * 1.8) * (1 - np.exp(-tt * 80)) * 0.34
+boom += filt(rng.normal(0, 1, L), "low", 300, 2) * np.exp(-tt * 9) * 0.25
 mix_fx[i:, 0] += boom; mix_fx[i:, 1] += boom
+# earth drone: low resonant fifths with slow beating, under the revealed layers
+ed = sum(a_ * np.sin(2 * np.pi * f * t + p_) for a_, f, p_ in ((1.0, 55.0, 0), (0.6, 82.4, 0.7), (0.35, 110.3, 1.3), (0.2, 164.6, 2.0)))
+ed *= under * (0.85 + 0.15 * np.sin(2 * np.pi * 0.7 * t)) * 0.045
+mix_mus += stereo(ed, np.roll(ed, 400))
+# descending glassy shimmer following the light sweep down the layers
+sw = np.zeros(N)
+for k, f0 in enumerate((1046.5, 1568.0, 2093.0)):
+    sw += np.sin(2 * np.pi * f0 * (t - 0.06 * np.clip(t - CUT, 0, 2) ** 2) + 2 * k)
+sw *= env(CUT + 0.2, 12.4, 0.5, 0.1) * 0.006
+mix_mus += stereo(sw, np.roll(sw, 900))
 
 # --- narration
 voice = os.path.join(os.path.dirname(OUT), "nar_sc01_bm_lewis.wav")
@@ -151,6 +174,8 @@ act = np.convolve(np.abs(vs), np.ones(SR // 10) / (SR // 10), "same")
 act = np.clip(act / (act.max() + 1e-9) * 6, 0, 1)
 act = np.convolve(act, np.ones(SR // 4) / (SR // 4), "same")
 duck = 1 - 0.6 * np.clip(act, 0, 1)  # ~ -8 dB
+lp = np.stack([filt(mix_amb[:, c], "low", 260, 2) for c in range(2)], 1)
+mix_amb = mix_amb * (1 - under[:, None]) + lp * 0.8 * under[:, None]
 music_amb = (mix_mus + mix_amb * 0.9) * duck[:, None]
 master = music_amb + mix_fx + stereo(vs)
 master = pyln.normalize.loudness(master, meter.integrated_loudness(master), -16.0)

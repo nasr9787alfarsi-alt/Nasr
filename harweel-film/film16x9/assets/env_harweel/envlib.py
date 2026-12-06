@@ -199,7 +199,7 @@ def rand_waves(rng, n, amp, wl0, wl1, decay=1.0):
 
 # ----------------------------------------------------------------------------------------------- materials
 
-HAZE = {"color": (0.98, 0.78, 0.58), "strength": 0.55, "dist": 22000.0, "max": 0.85}
+HAZE = {"color": (1.0, 0.74, 0.52), "strength": 0.55, "dist": 20000.0, "max": 0.85}
 
 
 def haze_group():
@@ -232,13 +232,43 @@ def haze_group():
     return ng
 
 
-def finish(mat, shader_out):
-    """Route shader through the shared AerialHaze group into the material output."""
+SECTION_Y = -134.2  # y of the cinematic cross-section plane used by the Scene 01 -> underground transition
+
+
+def cut_group():
+    """Section cut: when the scene/view-layer property 'cut_on' is 1, every surface south of y = SECTION_Y becomes
+    invisible, so the world appears sliced open along that plane (the strata wall stands exactly on it).
+    'cut_on' is a keyframable custom property on the scene; it defaults to 0 (no cut) in every other scene."""
+    ng = bpy.data.node_groups.get("SectionCut")
+    if ng:
+        return ng
+    ng = bpy.data.node_groups.new("SectionCut", "ShaderNodeTree")
+    ng.interface.new_socket("Shader", in_out="INPUT", socket_type="NodeSocketShader")
+    ng.interface.new_socket("Shader", in_out="OUTPUT", socket_type="NodeSocketShader")
+    N, L = ng.nodes, ng.links
+    gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
+    at = N.new("ShaderNodeAttribute"); at.attribute_type = "VIEW_LAYER"; at.attribute_name = "cut_on"
+    geo = N.new("ShaderNodeNewGeometry")
+    sep = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Position"], sep.inputs[0])
+    lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; lt.inputs[1].default_value = SECTION_Y; L.new(sep.outputs["Y"], lt.inputs[0])
+    mm = N.new("ShaderNodeMath"); mm.operation = "MULTIPLY"; L.new(lt.outputs[0], mm.inputs[0]); L.new(at.outputs["Fac"], mm.inputs[1])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    mix = N.new("ShaderNodeMixShader"); L.new(mm.outputs[0], mix.inputs[0]); L.new(gi.outputs[0], mix.inputs[1]); L.new(tr.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], go.inputs[0])
+    return ng
+
+
+def finish(mat, shader_out, cut=True):
+    """Route shader through the shared AerialHaze group (and the section-cut mask) into the material output."""
     nt = mat.node_tree
     out = nt.nodes.get("Material Output") or nt.nodes.new("ShaderNodeOutputMaterial")
     g = nt.nodes.new("ShaderNodeGroup"); g.node_tree = haze_group()
     nt.links.new(shader_out, g.inputs[0])
-    nt.links.new(g.outputs[0], out.inputs["Surface"])
+    last = g.outputs[0]
+    if cut:
+        c = nt.nodes.new("ShaderNodeGroup"); c.node_tree = cut_group()
+        nt.links.new(last, c.inputs[0]); last = c.outputs[0]
+    nt.links.new(last, out.inputs["Surface"])
     return mat
 
 
