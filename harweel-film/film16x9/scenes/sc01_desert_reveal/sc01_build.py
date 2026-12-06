@@ -147,6 +147,12 @@ cy.max_bounces = 3; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmissi
 cy.volume_bounces = 0; cy.caustics_reflective = False; cy.caustics_refractive = False
 cy.blur_glossy = 1.0; cy.sample_clamp_indirect = 8.0
 r.use_motion_blur = True; r.motion_blur_shutter = 0.5
+# frame 251 is the last frame above the sand: a 0.5 shutter would carry the camera below the surface within that frame
+# (ghosting buried pipe legs), so that one frame is exposed almost instantaneously
+for f, v in ((1, 0.5), (251, 0.02), (252, 0.5)):
+    r.motion_blur_shutter = v; sc.keyframe_insert("render.motion_blur_shutter", frame=f)
+set_interp(sc, "CONSTANT", "motion_blur_shutter")
+r.motion_blur_shutter = 0.5
 r.use_persistent_data = True
 r.film_transparent = False
 vs_ = sc.view_settings
