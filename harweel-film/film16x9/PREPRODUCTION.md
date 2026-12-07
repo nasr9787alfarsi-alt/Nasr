@@ -30,7 +30,7 @@ The source is a 116 s Arabic motion-graphics video with English subtitles, endin
 | F14 | **2019**: Rabab Harweel Integrated Project starts production, the **largest project in the company's history at the time** | 1:18 | Sc 07 |
 | F15 | **Sweet gas** to the **Salalah gas line**; **condensate** to the main oil line **via Marmul** | 1:24 | Sc 08 |
 | F16 | **By 2024**: Zalzala injection alone produced about **54 million extra barrels** | 1:30 | Sc 09 |
-| F17 | **2024**: a new **176 km** gas line beside the old one, **Harweel to Raysut** (Saih project, opened **August 2024**) | 1:36 | Sc 08 |
+| F17 | **2024**: a new **176 km** gas line beside the old one, **Harweel to Raysut** (**Saib** project, opened **August 2024**; corrected from "Saih": the source shows «سيب» and the banner "SAIB") | 1:36 | Sc 08 |
 | F18 | Closing: "This is Harweel: oil once trapped in salt, and today the start of gas that reaches Salalah." | 1:45 | optional, Sc 09 |
 
 **How the source draws the solution (1:00–1:15).** This drives Asset B.
@@ -94,13 +94,15 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 
 **NARRATOR:** Deep beneath the deserts of southern Oman… lies a remarkable engineering story.
 
-### SCENE 02: THE DISCOVERY, 1997 (0:12–0:26)
-- *(Proposed, following the Scene 01 transition:)* Scene 02 opens on the last frame of Scene 01 (same camera; no visible cut). The pulse keeps travelling along the glowing section line, which becomes the 3D timeline rail. Where the pulse has passed, illuminated markers rise from it for **1997, 2004, 2014, 2019 and 2024** (spacing not to scale).
-- The camera rides the light line to **1997**. The marker ignites, and the world around it shifts to an emptier, warmer, untouched desert: no plant, only the horizon. The camera pushes through the marker.
+### SCENE 02: THE HISTORY OF HARWEEL (proposed 0:12–0:32; pre-production awaiting approval)
+- **Superseded by the Scene 02 pre-production proposal:** `scenes/sc02_history/SC02_PREPRODUCTION.md` (fact sheet, blueprint, storyboard, assets, sound, feasibility). The summary below follows it.
+- Scene 02 opens on the last frame of Scene 01 (same camera; no visible cut). The pulse runs on along the glowing line, brakes, and stops on **1997**. A ring of light opens from that point and returns the world to the empty desert of 1997 (the plant, the roads and the cut are gone).
+- **1997** lifts out of the sand on its baseline, cast in sand, with sand sliding off its face and light leaking through cracks. The camera tracks along the seam (8 m per year) to **2004**: the Harweel cluster draws itself on the sand (illustrative), Zalzala fills with amber, first oil rises, and a glass "2004" forms and fills with oil. **2014, 2019 and 2024** wait ahead, dormant, and awaken in Scenes 06, 07 and 08 (proposed).
+- The sand at 1997 drains like an hourglass; the camera dives into it, into Scene 03.
 
-**NARRATOR:** In 1997, PDO discovered oil hidden beneath the Harweel area. *(beat)* In 2004, the first oil flowed from the nearby Zalzala field.
+**NARRATOR (proposed):** In 1997, under these sands, Petroleum Development Oman found oil — hidden in an unusual way. *(beat)* In 2004, first oil came from Zalzala, one of the fields of the Harweel cluster.
 
-- The 2004 marker ignites as it passes.
+- *(Earlier wording, replaced: "In 1997, PDO discovered oil hidden beneath the Harweel area. In 2004, the first oil flowed from the nearby Zalzala field." "Nearby" was not in the source.)*
 
 ### SCENE 03: OIL TRAPPED BETWEEN LAYERS (0:26–0:44)
 - The camera drops vertically through the desert surface into the geological cutaway (Asset A). The layers reveal one by one under a sweeping light.
@@ -197,9 +199,7 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 | 01 | 1B | 0:04–0:07 | wide, 35 mm | descending track along the access road | racks, modules, tanks, columns, flare, windsock; caption "Illustrative visualisation" | plant hum and flare; music rises; NARRATOR line |
 | 01 | 1C | 0:07–0:09 | close-up, 50 mm | lateral dolly at 1.5 m | valve manifold: flanges, bolts, handwheels, low sun glints | pipe resonance, metal ticks |
 | 01 | 1D | 0:09–0:12 | 35 mm | dive into the section line, then pull back below the surface | light line draws; the earth opens along it; plant above, layered earth below; light sweeps down; caption "Illustrative cross-section · not to scale" | rising shimmer, whoosh, deep impact, muffled surface, earth drone |
-| 02 | 2A | 0:12–0:16 | low wide, 28 mm | glide along the light rail | timeline markers 1997…2024 above the desert floor | timeline ticks |
-| 02 | 2B | 0:16–0:21 | medium, 35 mm | push into 1997 | marker ignites; world shifts to empty desert | low impact, discovery motif |
-| 02 | 2C | 0:21–0:26 | wide, 35 mm | continue the rail; 2004 passes | 2004 marker lights | click |
+| 02 | 2A–2F | 0:12–0:32 (proposed) | 35 mm (55 mm in 2E) | one continuous journey; see `scenes/sc02_history/SC02_PREPRODUCTION.md` section C | pulse stops on 1997 → time ring → 1997 lifts from the sand → seam to 2004 → cluster, first oil, glass 2004 fills → road ahead → hourglass | see section F of that document |
 | 03 | 3A | 0:26–0:31 | wide, 24 mm | vertical descent through the surface | layers sweep up past the camera | underground rumble |
 | 03 | 3B | 0:31–0:38 | wide side cutaway, 35 mm | descent with brief pauses | salt / reservoir / salt; 3–5 km overlay | deep tone, soft impact |
 | 03 | 3C | 0:38–0:44 | ECU, 85 mm | slow push into the reservoir | oil glints in pores; 540 Ma callout | tonal swell |
