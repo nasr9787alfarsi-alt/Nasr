@@ -1,16 +1,13 @@
-# Scene 02 — The History of Harweel (pre-production / visual development)
+# Scene 02 — The History of Harweel (motion development)
 
-**Status: PROPOSAL, awaiting the director's approval.** This is not a production build. There is no full render,
-no animatic and no sound yet. The full plan is in **[SC02_PREPRODUCTION.md](SC02_PREPRODUCTION.md)**:
+**Status: MOTION ANIMATIC FOR REVIEW.** The director approved the structure, the 20 s runtime in principle, the time
+ring, the cluster (with conditions) and the hourglass, and authorised the motion stage. **The full-resolution render
+has not been started and Scene 03 has not been started**; both wait for the review of the animatic.
 
-- A: historical fact sheet, verified against the source;
-- B: blueprint;
-- C: shot-by-shot storyboard;
-- D: development frames;
-- E: asset list;
-- F: sound plan;
-- G: Blender feasibility;
-- H: decisions for the director.
+- **[SC02_MOTION.md](SC02_MOTION.md)**: this stage: the decisions as applied, the spacing calculation, the visual
+  refinements, the camera motion pass, timing, narration and accuracy, temp sound, the animatic and what it shows.
+- **[SC02_PREPRODUCTION.md](SC02_PREPRODUCTION.md)**: the pre-production plan (fact sheet, blueprint, storyboard,
+  assets, sound plan, feasibility).
 
 ## Files
 
@@ -20,6 +17,10 @@ no animatic and no sound yet. The full plan is in **[SC02_PREPRODUCTION.md](SC02
 | `sc02_timeline.py` | The Scene 02 assets: the seam, the 1997 ground, the years (sand-cast 1997, glass and oil 2004, dormant 2014/2019/2024), the Harweel cluster outlines, the first-oil stream, the sand slide, the time-ring front and the hourglass funnel. |
 | `render_sc02.py` | Renders frames. Per frame, it enables only the view layers the time ring needs and passes the ring radius to the compositor. |
 | `package_sc02.sh` | Packages the development frames: renamed, captioned copies, the storyboard and 1997 sheets, SHA-256 list and a stored ZIP. |
+| `sc02_audio.py` | The TEMP soundtrack for the animatic: synthesised sound design, temp score and the TEMP narration (synthetic placeholder voice). Writes the narration cue times as JSON. |
+| `make_animatic_sc02.py` | Assembles the animatic: Scene 01 lead-in + Scene 02 frames, burn-ins (shot, frame, film time, temp subtitles, accuracy captions), the approved Scene 01 mix under the lead-in and the Scene 02 temp mix. |
+| `sc02_spacing_diagram.py` | Draws the time-spacing plan diagram from the scene's own constants. |
+| `package_sc02_motion.sh` | Packages the motion-stage review: animatic, updated frames, spacing diagram, SHA-256 list and a stored ZIP. |
 | `sc02.blend` | The built scene. It links the environment library (`../../assets/env_harweel/`) with relative paths, so keep the repository layout. |
 
 ## Rebuild and render
@@ -33,6 +34,22 @@ NO_MBLUR=1 python3 render_sc02.py sc02.blend BLK 300 760 20 25 8     # camera bl
 ./package_sc02.sh OUT BLK LIFT ../../previews/sc02_dev
 ```
 
+Motion stage (the animatic: 480 frames at 640×360, 8 samples, motion blur on; plus the Scene 01 lead-in rendered
+read-only from `sc01.blend`):
+
+```bash
+RES=640x360 python3 render_sc02.py sc02.blend ANIM 289 768 1 100 8
+python3 ../sc01_desert_reveal/render_sc01.py ../sc01_desert_reveal/sc01.blend LEAD 241 288 1 50 8   # read-only
+python3 sc02_audio.py AUD/sc02_temp.wav AUD/cues.json
+python3 make_animatic_sc02.py LEAD ANIM AUD/sc02_temp.wav ../sc01_desert_reveal/audio/sc01_mix.wav AUD/cues.json animatic.mp4
+python3 sc02_spacing_diagram.py spacing.png
+python3 render_sc02.py sc02.blend FULL 330,420,636,724,750,768 0 1 100 16   # the six updated frames, 1920x1080
+./package_sc02_motion.sh FULL animatic.mp4 ANIM spacing.png ../../previews/sc02_motion
+```
+
+Two renders of Scene 02 at once need about 8 GB of memory; with the Scene 01 lead-in as a third, the machine's 14 GB
+limit was exceeded. Set `THREADS=2` on each render when running two side by side.
+
 These need Blender 5.3 as the Python `bpy` module, and the fonts Inter Display SemiBold and Inter Medium (they are
 packed into the `.blend` at build time).
 
@@ -42,7 +59,7 @@ packed into the `.blend` at build time).
 - The Scene 01 pulse brakes and stops on 1997. A **time ring** returns the world to 1997: two view layers, mixed in the
   compositor by the Position pass.
 - **1997** is cast in sand. It lies face-up under the surface, lifts on its baseline, and the sand slides off it.
-- **2004** is a glass shell that forms from the sand upwards and fills with oil. The Harweel cluster (illustrative
+- **2004** is a glass shell that forms from the sand upwards and fills about two thirds with oil. The Harweel cluster (illustrative
   outlines) draws itself on the sand, Zalzala fills with amber, and first oil rises from it.
 - **2014, 2019 and 2024** stand dormant ahead. They are proposed to awaken in Scenes 06, 07 and 08.
 - The sand at 1997 drains like an hourglass, and the camera dives through it into Scene 03.

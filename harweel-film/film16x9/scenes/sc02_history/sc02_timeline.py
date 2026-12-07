@@ -46,6 +46,13 @@ H_YEAR = 3.2                        # numeral height (m)
 
 AMBER = (1.0, 0.50, 0.11)
 WARM = (1.0, 0.80, 0.50)
+# the hourglass rim is not a circle: slumped, scalloped sand (k lobes, amplitude, phase). Shared by the funnel mesh and
+# by the ground and seam materials that cut the hole, so the rim and the hole always match.
+FUNNEL_WOB = ((3, 0.055, 0.4), (5, 0.035, 1.9), (8, 0.022, 4.1), (13, 0.012, 2.7))
+
+
+def wob(theta):
+    return 1.0 + sum(a * math.sin(k * theta + p) for k, a, p in FUNNEL_WOB)
 
 
 # ------------------------------------------------------------------------------------------------ small shader helpers
@@ -99,6 +106,16 @@ class SN:
         self._set(n.inputs["Factor"], f); self._set(n.inputs["A"], a if not isinstance(a, tuple) else a + (1,) if len(a) == 3 else a)
         self._set(n.inputs["B"], b if not isinstance(b, tuple) else b + (1,) if len(b) == 3 else b)
         return n.outputs["Result"]
+
+    def funnel_hole(self, wx, wy, scale=0.985):
+        """1 inside the (irregular) hourglass rim at radius funnel_r around the 1997 point, else 0."""
+        dx = self.op("SUBTRACT", wx, X97); dy = self.op("SUBTRACT", wy, SY)
+        d = self.op("SQRT", self.op("ADD", self.op("MULTIPLY", dx, dx), self.op("MULTIPLY", dy, dy)))
+        th = self.n("ShaderNodeMath", operation="ARCTAN2"); self._set(th.inputs[0], dy); self._set(th.inputs[1], dx)
+        w = 1.0
+        for k, a, p in FUNNEL_WOB:
+            w = self.op("ADD", w, self.op("MULTIPLY", self.op("SINE", self.op("ADD", self.op("MULTIPLY", th.outputs[0], float(k)), p)), a))
+        return self.op("LESS_THAN", d, self.op("MULTIPLY", self.op("MULTIPLY", self.attr("funnel_r"), scale), w))
 
     def scale_col(self, col, f):
         n = self.n("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); n.inputs["Factor"].default_value = 1.0
@@ -181,11 +198,17 @@ def ground_1997(scene, coll):
     dx = s.op("SUBTRACT", wx, X97); dy = s.op("SUBTRACT", wy, SY)
     d = s.op("SQRT", s.op("ADD", s.op("MULTIPLY", dx, dx), s.op("MULTIPLY", dy, dy)))
     R = s.attr("ring_r"); rg = s.attr("ring_glow")
-    band = s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", d, R), 1.3), 2.0), -1.0))
-    trail = s.op("MULTIPLY", s.op("LESS_THAN", d, R), s.op("EXPONENT", s.op("DIVIDE", s.op("SUBTRACT", d, R), 12.0)))
-    ring = s.op("MULTIPLY", s.op("ADD", band, s.op("MULTIPLY", trail, 0.06)), rg)
-    em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.64, 0.30, 1)
-    s.L.new(s.op("MULTIPLY", ring, 2.6), em.inputs["Strength"])
+    # the same irregular front as the compositor's dissolve (RING_NOISE), so the light on the sand sits exactly where
+    # the present day gives way: a broken, uneven band, never a clean circle
+    wpos = s.n("ShaderNodeCombineXYZ"); s.L.new(wx, wpos.inputs[0]); s.L.new(wy, wpos.inputs[1]); s.L.new(wz, wpos.inputs[2])
+    d = s.op("ADD", d, ring_noise_shader(s, wpos.outputs[0]))
+    brk = E.noise(s.N, s.L, wpos.outputs[0], 0.35, 3, 0.6).outputs["Fac"]
+    band = s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", d, R), 2.4), 2.0), -1.0))
+    band = s.op("MULTIPLY", band, s.mr(brk, 0.30, 0.70, 0.25, 1.15))
+    trail = s.op("MULTIPLY", s.op("LESS_THAN", d, R), s.op("EXPONENT", s.op("DIVIDE", s.op("SUBTRACT", d, R), 10.0)))
+    ring = s.op("MULTIPLY", s.op("ADD", band, s.op("MULTIPLY", trail, 0.05)), rg)
+    em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.68, 0.36, 1)
+    s.L.new(s.op("MULTIPLY", ring, 1.25), em.inputs["Strength"])
     add = s.n("ShaderNodeAddShader"); s.L.new(prev, add.inputs[0]); s.L.new(em.outputs[0], add.inputs[1])
     # a soft pool of light around the 1997 point while the year rises (light leaking up through the sand)
     dyy = s.op("SUBTRACT", wy, SY + Y_OFF * 0.55)
@@ -195,9 +218,7 @@ def ground_1997(scene, coll):
     s.L.new(s.op("MULTIPLY", pool, 2.2), em2.inputs["Strength"])
     add2 = s.n("ShaderNodeAddShader"); s.L.new(add.outputs[0], add2.inputs[0]); s.L.new(em2.outputs[0], add2.inputs[1])
     # (3) the hourglass funnel opens at the 1997 point: the sand is cut away inside funnel_r
-    fx_ = s.op("SUBTRACT", wx, X97); fy_ = s.op("SUBTRACT", wy, SY)
-    fd = s.op("SQRT", s.op("ADD", s.op("MULTIPLY", fx_, fx_), s.op("MULTIPLY", fy_, fy_)))
-    hole = s.op("LESS_THAN", fd, s.op("MULTIPLY", s.attr("funnel_r"), 0.985))
+    hole = s.funnel_hole(wx, wy, 0.985)
     tr = s.n("ShaderNodeBsdfTransparent")
     mx = s.n("ShaderNodeMixShader"); s.L.new(hole, mx.inputs[0]); s.L.new(add2.outputs[0], mx.inputs[1]); s.L.new(tr.outputs[0], mx.inputs[2])
     s.L.new(mx.outputs[0], outn.inputs["Surface"])
@@ -261,19 +282,45 @@ def seam(scene, coll, ground_mat, height):
     s.L.new(s.op("ADD", s.op("MULTIPLY", base, s.op("ADD", 7.0, s.op("MULTIPLY", amb, 3.0))), s.op("MULTIPLY", pulse, 1600.0)), em.inputs["Strength"])
     # the filament breaks where the hourglass funnel opens (end of the scene)
     _, _, wy, _ = s.world()
-    fx_ = s.op("SUBTRACT", wx, X97); fy_ = s.op("SUBTRACT", wy, SY)
-    hole = s.op("LESS_THAN", s.op("SQRT", s.op("ADD", s.op("MULTIPLY", fx_, fx_), s.op("MULTIPLY", fy_, fy_))), s.attr("funnel_r"))
+    hole = s.funnel_hole(wx, wy, 1.0)
     tr = s.n("ShaderNodeBsdfTransparent"); mx = s.n("ShaderNodeMixShader")
     s.L.new(hole, mx.inputs[0]); s.L.new(em.outputs[0], mx.inputs[1]); s.L.new(tr.outputs[0], mx.inputs[2])
     out(m, s, mx.outputs[0], haze=True)
     cu.materials.append(m)
     core = bpy.data.objects.new("TL_SeamCore", cu); coll.objects.link(core)
     core.visible_shadow = False
+    year_ticks(coll, height)
     return fur, core
 
 
+def year_ticks(coll, height):
+    """One small mark across the seam for every year from 1997 to 2024 (8 m apart), longer at the five milestones, so the
+    spacing reads as TIME: the audience can count the years between two milestones. Marks west of now_x (the past) glow;
+    marks ahead are faint. Nothing is marked before 1997 or after 2024."""
+    me = bpy.data.meshes.new("TL_YearTicks"); bm = bmesh.new()
+    for yr in range(1997, 2025):
+        x = X97 + (yr - 1997) * PER_YEAR
+        half = 0.62 if yr in XY else 0.34
+        z = height(x) + 0.045
+        bmesh.ops.create_cube(bm, size=1.0, matrix=__import__("mathutils").Matrix.LocRotScale(
+            Vector((x, SY, z)), None, Vector((0.05, 2 * half, 0.014))))
+    bm.to_mesh(me); bm.free()
+    m, s = new_mat("TL_YearTick")
+    _, wx, wy, _ = s.world()
+    nowx = s.attr("now_x")
+    past = s.mr(wx, s.op("ADD", nowx, 1.0), s.op("SUBTRACT", nowx, 1.0))
+    em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.86, 0.66, 1)
+    s.L.new(s.op("MULTIPLY", s.op("ADD", 0.5, s.op("MULTIPLY", past, 2.6)), s.attr("seam_on")), em.inputs["Strength"])
+    tr = s.n("ShaderNodeBsdfTransparent"); mx = s.n("ShaderNodeMixShader")
+    s.L.new(s.funnel_hole(wx, wy, 1.0), mx.inputs[0]); s.L.new(em.outputs[0], mx.inputs[1]); s.L.new(tr.outputs[0], mx.inputs[2])
+    out(m, s, mx.outputs[0])
+    me.materials.append(m)
+    ob = bpy.data.objects.new("TL_YearTicks", me); coll.objects.link(ob); ob.visible_shadow = False
+    return ob
+
+
 # ------------------------------------------------------------------------------------------------ typography
-def year_object(text, name, coll, mat, size=H_YEAR / 0.727, extrude=0.26, bevel=0.035, voxel=0.03, disp=0.0):
+def year_object(text, name, coll, mat, size=H_YEAR / 0.727, extrude=0.26, bevel=0.035, voxel=0.03, disp=0.0, inset=0.0):
     """Extruded 3D year (Inter Display SemiBold, the film's typeface family), converted to a closed mesh, remeshed so it
     reads as one solid cast object, optionally roughened (sand-cast). Origin at the baseline centre; stands upright,
     facing local -Y. size: em size so that the cap/figure height is ~H_YEAR (figures are ~0.727 em in Inter)."""
@@ -288,8 +335,10 @@ def year_object(text, name, coll, mat, size=H_YEAR / 0.727, extrude=0.26, bevel=
     me.name = name
     ob = bpy.data.objects.new(name, me); coll.objects.link(ob)
     rm = ob.modifiers.new("Remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = voxel; rm.adaptivity = 0.0; rm.use_smooth_shade = True
+    if inset > 0:     # an inner body: the surface moved inwards along its normals (no texture: uniform offset)
+        im = ob.modifiers.new("Inset", "DISPLACE"); im.mid_level = 0.0; im.strength = -inset
     if disp > 0:
-        tx = bpy.data.textures.new(name + "_grain", "CLOUDS"); tx.noise_scale = 0.18; tx.noise_depth = 2
+        tx = bpy.data.textures.new(name + "_grain", "CLOUDS"); tx.noise_scale = 0.35; tx.noise_depth = 2
         dm = ob.modifiers.new("Cast", "DISPLACE"); dm.texture = tx; dm.strength = disp; dm.mid_level = 0.5; dm.texture_coords = "LOCAL"
     me.materials.append(mat)
     ob.rotation_euler = (math.radians(90), 0.0, YAW)
@@ -301,80 +350,105 @@ def place(ob, year, z=0.0, tilt=(0.0, 0.0)):
     ob.rotation_euler = (math.radians(90 + tilt[0]), math.radians(tilt[1]), math.radians(YAWS[year]))
 
 
+def sand_layers(s, co, y):
+    """Shared look of the sand-cast years (stylised, not photographic): soft horizontal compaction layers (the sand was
+    packed in courses, like rammed earth), a gentle large-scale tone change, and a fine even grain. Returns
+    (base colour socket, height socket for the bump)."""
+    warp = E.noise(s.N, s.L, co, 0.6, 2, 0.5)
+    yy = s.op("ADD", y, s.op("MULTIPLY", warp.outputs["Fac"], 0.10))
+    course = s.op("SINE", s.op("MULTIPLY", yy, 2 * math.pi / 0.21))                    # courses about 21 cm high
+    band = s.mr(course, -0.2, 0.9)
+    mac = E.noise(s.N, s.L, co, 0.7, 3, 0.5)
+    base = E.ramp(s.N, s.L, mac.outputs["Fac"], [(0.3, (0.66, 0.40, 0.21)), (0.7, (0.80, 0.54, 0.31))])
+    col = s.mix(s.op("MULTIPLY", band, 0.35), base.outputs[0], (0.88, 0.66, 0.42))      # lighter, drier top of each course
+    grain = s.n("ShaderNodeTexWhiteNoise", noise_dimensions="3D")
+    gsc = s.n("ShaderNodeVectorMath", operation="SCALE"); s.L.new(co, gsc.inputs[0]); gsc.inputs["Scale"].default_value = 260.0
+    s.L.new(gsc.outputs[0], grain.inputs["Vector"])
+    h = s.op("ADD", s.op("MULTIPLY", band, 0.5), s.op("MULTIPLY", grain.outputs["Value"], 0.25))
+    return col, h
+
+
 def mat_sandcast():
-    """1997: compacted desert sand, cast into the year; warm light leaks through hairline cracks (y97_glow)."""
+    """1997: desert sand cast into the year, in soft compacted courses; warm light leaks through hairline cracks
+    (y97_glow): the oil hidden below."""
     m, s = new_mat("TL_Year1997_SandCast")
     co, x, y, z = s.xyz("Object")
-    mac = E.noise(s.N, s.L, co, 0.9, 4, 0.6)
-    gr = s.n("ShaderNodeTexVoronoi"); gr.inputs["Scale"].default_value = 70.0; s.L.new(co, gr.inputs["Vector"])
-    base = E.ramp(s.N, s.L, mac.outputs["Fac"], [(0.3, (0.58, 0.33, 0.17)), (0.55, (0.74, 0.47, 0.26)), (0.8, (0.86, 0.62, 0.38))])
-    # cracks: thin voronoi cell edges, only in patches
+    col, h = sand_layers(s, co, y)
+    # cracks: thin, irregular cell edges, only in patches
     warp = E.noise(s.N, s.L, co, 1.3, 3, 0.6)
     wco = s.n("ShaderNodeMix", data_type="VECTOR"); wco.inputs["Factor"].default_value = 0.35
     s.L.new(co, wco.inputs["A"]); s.L.new(warp.outputs["Color"], wco.inputs["B"])
     cv = s.n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE"); cv.inputs["Scale"].default_value = 2.4
     s.L.new(wco.outputs["Result"], cv.inputs["Vector"])
     patch = E.noise(s.N, s.L, co, 0.55, 2, 0.5)
-    crack = s.op("MULTIPLY", s.mr(cv.outputs["Distance"], 0.014, 0.0), s.mr(patch.outputs["Fac"], 0.52, 0.64))
+    crack = s.op("MULTIPLY", s.mr(cv.outputs["Distance"], 0.012, 0.0), s.mr(patch.outputs["Fac"], 0.52, 0.64))
     glow = s.attr("y97_glow")
-    b = E.principled(s.N, None, 0.92, 0.0, 0.3)
-    b.inputs["Sheen Weight"].default_value = 0.4; b.inputs["Sheen Tint"].default_value = (1.0, 0.8, 0.6, 1)
-    s.L.new(s.mix(s.op("MULTIPLY", crack, 0.85), base.outputs[0], (0.35, 0.18, 0.08)), b.inputs["Base Color"])
+    b = E.principled(s.N, None, 0.9, 0.0, 0.3)
+    b.inputs["Sheen Weight"].default_value = 0.35; b.inputs["Sheen Tint"].default_value = (1.0, 0.82, 0.62, 1)
+    s.L.new(s.mix(s.op("MULTIPLY", crack, 0.85), col, (0.35, 0.18, 0.08)), b.inputs["Base Color"])
     b.inputs["Emission Color"].default_value = (1.0, 0.50, 0.16, 1)
-    # cracks glow; a faint warm light also rises from the base while the year is still coming out of the sand
-    lowglow = s.op("MULTIPLY", s.mr(z, 0.9, 0.0), 0.35)
+    lowglow = s.op("MULTIPLY", s.mr(y, 0.9, 0.0), 0.3)
     s.L.new(s.op("MULTIPLY", s.op("ADD", s.op("MULTIPLY", crack, 7.0), lowglow), glow), b.inputs["Emission Strength"])
-    nb = E.bump(s.N, s.L, gr.outputs["Distance"], 0.25, 0.004)
+    nb = E.bump(s.N, s.L, h, 0.3, 0.006)
     nb = E.bump(s.N, s.L, s.op("MULTIPLY", crack, -1.0), 0.6, 0.01, normal=nb)
     s.L.new(nb, b.inputs["Normal"])
     return out(m, s, b.outputs[0])
 
 
-def mat_oilglass():
-    """2004: a glass shell (y04_shell) that fills with amber oil from the bottom (y04_fill = 0..1 of the height), with a
-    bright meniscus at the oil surface."""
-    m, s = new_mat("TL_Year2004_OilGlass")
+def mat_glass2004():
+    """2004, the vessel: clear glass (true refraction, fresnel reflections, a faint cool tint at grazing angles, as thick
+    glass has). It forms from the sand upwards (y04_shell) with a soft bright edge at the forming level. Shadow rays pass
+    through almost untinted, so the empty vessel casts a light shadow and the oil inside casts its own."""
+    m, s = new_mat("TL_Year2004_Glass")
     co, x, y, z = s.xyz("Object")
-    # object z is the figure height direction (local Y of the text, rotated upright): use local Y before rotation
-    hgt = y
-    lvl = s.op("MULTIPLY", s.attr("y04_fill"), H_YEAR * 1.02)
-    filled = s.mr(hgt, s.op("ADD", lvl, 0.025), s.op("SUBTRACT", lvl, 0.025))
-    menis = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", hgt, lvl), 0.035), 2.0), -1.0)),
-                 s.op("MULTIPLY", s.op("GREATER_THAN", lvl, 0.02), s.op("LESS_THAN", lvl, H_YEAR * 0.99)))
-    swirl = E.noise(s.N, s.L, co, 2.2, 3, 0.55)
-    oilc = s.mix(s.mr(swirl.outputs["Fac"], 0.3, 0.75), (0.30, 0.09, 0.01), (0.42, 0.14, 0.015))
-    oile = s.mix(s.mr(swirl.outputs["Fac"], 0.3, 0.75), (1.0, 0.36, 0.035), (1.0, 0.44, 0.06))
-    oil = E.principled(s.N, None, 0.14, 0.0, 0.5, coat=0.9)
-    s.L.new(oilc, oil.inputs["Base Color"]); s.L.new(oile, oil.inputs["Emission Color"])
-    oil.inputs["Emission Strength"].default_value = 1.1
-    oil.inputs["Subsurface Weight"].default_value = 0.0
-    glass = E.principled(s.N, (1.0, 0.95, 0.88), 0.04, 0.0, 0.6, coat=0.0)
-    glass.inputs["Transmission Weight"].default_value = 1.0; glass.inputs["IOR"].default_value = 1.2
-    tr = s.n("ShaderNodeBsdfTransparent"); tr.inputs["Color"].default_value = (0.62, 0.58, 0.54, 1)   # smoky glass
-    shell = s.n("ShaderNodeMixShader"); shell.inputs[0].default_value = 0.5
-    s.L.new(tr.outputs[0], shell.inputs[1]); s.L.new(glass.outputs[0], shell.inputs[2])
-    # a light rim on the glass edges (fresnel), so the empty shell reads against the sand
-    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.35
-    rim = s.n("ShaderNodeEmission"); rim.inputs["Color"].default_value = (1.0, 0.92, 0.78, 1)
-    s.L.new(s.op("MULTIPLY", s.op("POWER", lw.outputs["Facing"], 3.0), 2.2), rim.inputs["Strength"])
-    shell2 = s.n("ShaderNodeAddShader"); s.L.new(shell.outputs[0], shell2.inputs[0]); s.L.new(rim.outputs[0], shell2.inputs[1])
-    shell = shell2
-    body = s.n("ShaderNodeMixShader"); s.L.new(filled, body.inputs[0]); s.L.new(shell.outputs[0], body.inputs[1]); s.L.new(oil.outputs[0], body.inputs[2])
-    me_ = s.n("ShaderNodeEmission"); me_.inputs["Color"].default_value = (1.0, 0.86, 0.6, 1); s.L.new(s.op("MULTIPLY", menis, 30.0), me_.inputs["Strength"])
-    add = s.n("ShaderNodeAddShader"); s.L.new(body.outputs[0], add.inputs[0]); s.L.new(me_.outputs[0], add.inputs[1])
-    # the shell forms from the sand upwards: visible below the forming level, with a thin bright edge at the level
+    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.3
+    tint = s.mix(s.op("POWER", lw.outputs["Facing"], 2.0), (0.98, 0.99, 0.985), (0.80, 0.93, 0.90))
+    g = E.principled(s.N, None, 0.012, 0.0, 0.5)
+    s.L.new(tint, g.inputs["Base Color"])
+    g.inputs["Transmission Weight"].default_value = 1.0; g.inputs["IOR"].default_value = 1.47
     sl = s.op("MULTIPLY", s.attr("y04_shell"), H_YEAR * 1.08)
-    shown = s.mr(hgt, s.op("ADD", sl, 0.02), s.op("SUBTRACT", sl, 0.02))
-    fedge = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", hgt, sl), 0.03), 2.0), -1.0)),
-                 s.op("MULTIPLY", s.op("LESS_THAN", s.attr("y04_shell"), 0.999), s.op("GREATER_THAN", s.attr("y04_shell"), 0.002)))
-    fe = s.n("ShaderNodeEmission"); fe.inputs["Color"].default_value = (1.0, 0.9, 0.7, 1); s.L.new(s.op("MULTIPLY", fedge, 40.0), fe.inputs["Strength"])
-    add2 = s.n("ShaderNodeAddShader"); s.L.new(add.outputs[0], add2.inputs[0]); s.L.new(fe.outputs[0], add2.inputs[1])
+    shown = s.mr(y, s.op("ADD", sl, 0.02), s.op("SUBTRACT", sl, 0.02))
+    forming = s.op("MULTIPLY", s.op("LESS_THAN", s.attr("y04_shell"), 0.999), s.op("GREATER_THAN", s.attr("y04_shell"), 0.002))
+    fedge = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", y, sl), 0.045), 2.0), -1.0)), forming)
+    fe = s.n("ShaderNodeEmission"); fe.inputs["Color"].default_value = (1.0, 0.93, 0.80, 1); s.L.new(s.op("MULTIPLY", fedge, 5.0), fe.inputs["Strength"])
+    add = s.n("ShaderNodeAddShader"); s.L.new(g.outputs[0], add.inputs[0]); s.L.new(fe.outputs[0], add.inputs[1])
     vis = s.n("ShaderNodeMixShader"); s.L.new(s.op("MAXIMUM", shown, s.op("MINIMUM", fedge, 1.0)), vis.inputs[0])
-    tr2 = s.n("ShaderNodeBsdfTransparent"); s.L.new(tr2.outputs[0], vis.inputs[1]); s.L.new(add2.outputs[0], vis.inputs[2])
-    # shadows: glass lets the sun through; the oil inside casts an amber-tinted shadow (no black glass shadows)
-    sh_col = s.mix(filled, (0.8, 0.78, 0.75), (0.86, 0.70, 0.52))
-    sh_col = s.mix(shown, (1.0, 1.0, 1.0), sh_col)
-    sh = s.n("ShaderNodeBsdfTransparent"); s.L.new(sh_col, sh.inputs["Color"])
+    tr = s.n("ShaderNodeBsdfTransparent"); s.L.new(tr.outputs[0], vis.inputs[1]); s.L.new(add.outputs[0], vis.inputs[2])
+    sh = s.n("ShaderNodeBsdfTransparent"); s.L.new(s.mix(shown, (1.0, 1.0, 1.0), (0.90, 0.92, 0.90)), sh.inputs["Color"])
+    lp = s.n("ShaderNodeLightPath")
+    fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
+    s.L.new(vis.outputs[0], fin.inputs[1]); s.L.new(sh.outputs[0], fin.inputs[2])
+    return out(m, s, fin.outputs[0])
+
+
+def mat_oil2004():
+    """2004, the oil inside the vessel (a body 4 cm inside the glass): dark, glossy crude that glows amber where the low
+    sun shines through its thin edges. It fills from the bottom (y04_fill), with a bright line at the oil surface."""
+    m, s = new_mat("TL_Year2004_Oil")
+    co, x, y, z = s.xyz("Object")
+    lvl = s.op("MULTIPLY", s.attr("y04_fill"), H_YEAR * 1.02)
+    below = s.mr(y, s.op("ADD", lvl, 0.012), s.op("SUBTRACT", lvl, 0.012))
+    # crude is near-black and glossy; its colour shows only where it is thin and the low sun comes through (amber-brown)
+    oil = E.principled(s.N, (0.011, 0.007, 0.004), 0.05, 0.0, 0.6, coat=0.8)
+    trl = s.n("ShaderNodeBsdfTranslucent"); trl.inputs["Color"].default_value = (0.50, 0.25, 0.06, 1)
+    body = s.n("ShaderNodeMixShader"); body.inputs[0].default_value = 0.10
+    s.L.new(oil.outputs[0], body.inputs[1]); s.L.new(trl.outputs[0], body.inputs[2])
+    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.45
+    rim = s.n("ShaderNodeEmission"); rim.inputs["Color"].default_value = (1.0, 0.60, 0.20, 1)
+    s.L.new(s.op("MULTIPLY", s.op("POWER", lw.outputs["Facing"], 3.0), 0.55), rim.inputs["Strength"])
+    a1 = s.n("ShaderNodeAddShader"); s.L.new(body.outputs[0], a1.inputs[0]); s.L.new(rim.outputs[0], a1.inputs[1])
+    # seen through the open top (above the level the body is cut away): the far inner walls read as the dark surface
+    geo = s.n("ShaderNodeNewGeometry")
+    back = E.principled(s.N, (0.014, 0.009, 0.005), 0.3, 0.0, 0.2)
+    side = s.n("ShaderNodeMixShader"); s.L.new(geo.outputs["Backfacing"], side.inputs[0])
+    s.L.new(a1.outputs[0], side.inputs[1]); s.L.new(back.outputs[0], side.inputs[2])
+    menis = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", y, lvl), 0.02), 2.0), -1.0)),
+                 s.op("MULTIPLY", s.op("GREATER_THAN", lvl, 0.03), s.op("LESS_THAN", lvl, H_YEAR * 0.99)))
+    me_ = s.n("ShaderNodeEmission"); me_.inputs["Color"].default_value = (1.0, 0.76, 0.42, 1); s.L.new(s.op("MULTIPLY", menis, 6.0), me_.inputs["Strength"])
+    a2 = s.n("ShaderNodeAddShader"); s.L.new(side.outputs[0], a2.inputs[0]); s.L.new(me_.outputs[0], a2.inputs[1])
+    tr = s.n("ShaderNodeBsdfTransparent")
+    vis = s.n("ShaderNodeMixShader"); s.L.new(below, vis.inputs[0]); s.L.new(tr.outputs[0], vis.inputs[1]); s.L.new(a2.outputs[0], vis.inputs[2])
+    sh = s.n("ShaderNodeBsdfTransparent"); s.L.new(s.mix(below, (1.0, 1.0, 1.0), (0.16, 0.10, 0.05)), sh.inputs["Color"])
     lp = s.n("ShaderNodeLightPath")
     fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
     s.L.new(vis.outputs[0], fin.inputs[1]); s.L.new(sh.outputs[0], fin.inputs[2])
@@ -382,16 +456,14 @@ def mat_oilglass():
 
 
 def mat_dormant():
-    """2014 / 2019 / 2024 before their time: the same sand-cast year, unlit, dusted, set into the sand."""
+    """2014 / 2019 / 2024 before their time: the same sand-cast family as 1997, unlit, dusted, set into the sand."""
     m, s = new_mat("TL_Year_Dormant")
     co, x, y, z = s.xyz("Object")
-    mac = E.noise(s.N, s.L, co, 0.8, 4, 0.6)
-    base = E.ramp(s.N, s.L, mac.outputs["Fac"], [(0.3, (0.60, 0.40, 0.24)), (0.7, (0.78, 0.56, 0.36))])
+    col, h = sand_layers(s, co, y)
     b = E.principled(s.N, None, 0.95, 0.0, 0.25)
     b.inputs["Sheen Weight"].default_value = 0.5; b.inputs["Sheen Tint"].default_value = (1.0, 0.8, 0.6, 1)
-    s.L.new(base.outputs[0], b.inputs["Base Color"])
-    gr = s.n("ShaderNodeTexVoronoi"); gr.inputs["Scale"].default_value = 60.0; s.L.new(co, gr.inputs["Vector"])
-    s.L.new(E.bump(s.N, s.L, gr.outputs["Distance"], 0.25, 0.004), b.inputs["Normal"])
+    s.L.new(s.mix(0.25, col, (0.70, 0.52, 0.36)), b.inputs["Base Color"])        # a little greyer: dust, not yet lit
+    s.L.new(E.bump(s.N, s.L, h, 0.25, 0.006), b.inputs["Normal"])
     return out(m, s, b.outputs[0])
 
 
@@ -499,10 +571,8 @@ def cluster(scene, coll):
     for name, c, ab, rot, seed, prop in FIELDS:
         zal = name == "Zalzala"
         m_out = mat_fieldline(f"TL_Field_{name}", prop, (1.0, 0.84, 0.62), 4.5, amber_prop="oil_fill" if zal else None)
-        m_in = mat_fieldline(f"TL_FieldContour_{name}", prop, (1.0, 0.82, 0.58), 1.6, amber_prop="oil_fill" if zal else None)
-        obs.append(ribbon(f"TL_Field_{name}", field_loop(c, ab, rot, seed), 0.12, 0.02, coll, m_out))
-        for k in (0.68, 0.38):
-            obs.append(ribbon(f"TL_FieldContour_{name}_{k}", field_loop(c, ab, rot, seed, k), 0.05, 0.018, coll, m_in))
+        # one clean outline per field (no inner contours: they read as a map, and the shapes are illustrative anyway)
+        obs.append(ribbon(f"TL_Field_{name}", field_loop(c, ab, rot, seed), 0.14 if zal else 0.11, 0.02, coll, m_out))
         # label just outside the outline, on the side facing the camera path
         lp = field_loop(c, ab, rot, seed, 1.0, 8)
         lx, ly = min(lp, key=lambda p: p[1] - 0.3 * p[0])
@@ -535,36 +605,57 @@ def cluster(scene, coll):
 
 
 # ------------------------------------------------------------------------------------------------ first oil (2004)
-def first_oil(scene, coll):
-    """First oil (2004): a slow stream of glowing amber beads wells up out of the Zalzala field and rises (oil_rise
-    0..1 sets how high the stream has climbed), with a warm light at its foot. Analytic Geometry Nodes, no cache."""
-    name, c, ab, rot, seed, prop = FIELDS[1]
-    bx, by = c[0] - 2.0, c[1] - 1.5
-    g = sc01_fx.G("TL_FirstOil_Stream")
-    A, ident = gn_input(g, "A")
-    n = 420
-    u = g.rnd(0.0, 1.0, g.idx, 41)
-    ph = g.op("FRACT", g.op("ADD", u, g.op("MULTIPLY", g.time, 0.11)))          # each bead climbs, loops
-    top = g.op("MULTIPLY", A, 5.2)
-    z = g.op("MULTIPLY", g.op("POWER", ph, 1.25), top)
-    vis = g.op("LESS_THAN", ph, g.op("MINIMUM", g.op("MULTIPLY", A, 1.4), 1.0))
-    # a narrow, gently twisting column, wider at its foot, thinning as it climbs
-    th = g.op("ADD", g.rnd(0.0, 6.2832, g.idx, 42), g.op("MULTIPLY", z, 1.1))
-    rr = g.op("MULTIPLY", g.op("SQRT", g.rnd(0.0, 1.0, g.idx, 43)), g.op("ADD", 0.10, g.op("MULTIPLY", g.op("SUBTRACT", 1.0, ph), 0.45)))
-    x = g.op("ADD", bx, g.op("MULTIPLY", rr, g.op("COSINE", th)))
-    y = g.op("ADD", by, g.op("MULTIPLY", rr, g.op("SINE", th)))
-    rad = g.op("MULTIPLY", g.op("MULTIPLY", vis, g.rnd(0.03, 0.075, g.idx, 44)), g.op("SUBTRACT", 1.0, g.op("MULTIPLY", ph, 0.55)))
-    m, s = new_mat("TL_FirstOil")
-    b = E.principled(s.N, (0.55, 0.20, 0.02), 0.1, 0.0, 0.5, coat=0.8)
-    b.inputs["Emission Color"].default_value = (1.0, 0.44, 0.07, 1); b.inputs["Emission Strength"].default_value = 1.3
-    out(m, s, b.outputs[0])
-    ng = g.out([g.points(n, g.xyz(x, y, g.op("ADD", z, 0.02)), rad, m)])
-    ob = gn_object("TL_FirstOil_Stream", ng, coll, drivers=((ident, "oil_rise", "v"),), scene=scene)
-    ld = bpy.data.lights.new("TL_FirstOil_Light", "POINT"); ld.color = (1.0, 0.5, 0.14); ld.shadow_soft_size = 0.4
-    lo = bpy.data.objects.new("TL_FirstOil_Light", ld); coll.objects.link(lo); lo.location = (bx, by, 0.6)
-    drive(ld, "energy", scene, "oil_rise", "500*min(1, v*4)")
+WELL = (FIELDS[1][1][0] - 2.0, FIELDS[1][1][1] - 1.5)          # where first oil wells up inside the Zalzala outline
+
+
+def mat_crude(name, rim=0.6):
+    """Crude oil on the sand: dark and glossy, amber where light passes through its thin edges."""
+    m, s = new_mat(name)
+    oil = E.principled(s.N, (0.04, 0.016, 0.005), 0.06, 0.0, 0.65, coat=0.7)
+    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.4
+    e = s.n("ShaderNodeEmission"); e.inputs["Color"].default_value = (1.0, 0.45, 0.08, 1)
+    s.L.new(s.op("MULTIPLY", s.op("POWER", lw.outputs["Facing"], 2.0), rim), e.inputs["Strength"])
+    add = s.n("ShaderNodeAddShader"); s.L.new(oil.outputs[0], add.inputs[0]); s.L.new(e.outputs[0], add.inputs[1])
+    return out(m, s, add.outputs[0])
+
+
+def first_oil(scene, coll, height):
+    """First oil (2004), from Zalzala: a glossy dome of oil swells up through the sand inside the Zalzala outline
+    (oil_rise), then a thread of oil runs from it across the sand to the foot of the 2004 vessel (oil_flow), which then
+    fills (y04_fill). The oil that fills the year is visibly the oil from Zalzala."""
+    m = mat_crude("TL_Crude", 0.8)
+    wx, wy = WELL
+    wz = height(wx, wy)
+    # the dome: a flattened sphere, half under the sand, swelling with oil_rise
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=1.0)
+    me = bpy.data.meshes.new("TL_OilWell"); bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(m)
+    dome = bpy.data.objects.new("TL_OilWell", me); coll.objects.link(dome)
+    dome.location = (wx, wy, wz - 0.05)
+    drive(dome, "scale", scene, "oil_rise", "0.001+1.1*v", index=0)
+    drive(dome, "scale", scene, "oil_rise", "0.001+1.1*v", index=1)
+    drive(dome, "scale", scene, "oil_rise", "0.001+0.32*v", index=2)
+    # the thread: a gently curving rivulet down to the back of the 2004 base (the vessel fills from there)
+    yaw = math.radians(YAWS[2004])
+    bx, by = XY[2004] + math.sin(yaw) * -0.7, SY + Y_OFF - math.cos(yaw) * -0.7
+    ctrl = [(wx, wy), (wx + 1.3, wy - 3.6), (wx - 0.4, wy - 7.5), (bx + 1.0, by + 3.2), (bx, by)]
+    cu = bpy.data.curves.new("TL_OilThread", "CURVE"); cu.dimensions = "3D"
+    cu.bevel_depth = 0.075; cu.bevel_resolution = 3; cu.use_fill_caps = True
+    sp = cu.splines.new("NURBS"); sp.points.add(len(ctrl) - 1); sp.use_endpoint_u = True; sp.order_u = 4
+    for pt, (x, y) in zip(sp.points, ctrl):
+        pt.co = (x, y, height(x, y) - 0.03, 1.0)            # a tube half sunk in the sand reads as a flat rivulet
+    cu.bevel_factor_mapping_end = "SPLINE"
+    cu.materials.append(m)
+    th = bpy.data.objects.new("TL_OilThread", cu); coll.objects.link(th)
+    drive(cu, "bevel_factor_end", scene, "oil_flow", "max(0.001, v)")
+    # a soft warm light at the well while the oil comes up (not seen by the camera)
+    ld = bpy.data.lights.new("TL_FirstOil_Light", "POINT"); ld.color = (1.0, 0.5, 0.14); ld.shadow_soft_size = 0.6
+    lo = bpy.data.objects.new("TL_FirstOil_Light", ld); coll.objects.link(lo); lo.location = (wx, wy - 1.0, wz + 0.8)
+    drive(ld, "energy", scene, "oil_rise", "160*min(1, v*3)")
     lo.visible_camera = False
-    return ob
+    return dome, th
 
 
 # ------------------------------------------------------------------------------------------------ 1997 effects
@@ -650,6 +741,89 @@ def sand_spill(scene, coll, year_ob, ta, tb, depth, n=16000):
     return ob
 
 
+def ring_noise_gn(g, vec):
+    """RING_NOISE in Geometry Nodes (same noise as the compositor and the ground light)."""
+    tot = None
+    for sc_, det, amp in RING_NOISE:
+        n_ = g.N.new("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = sc_; n_.inputs["Detail"].default_value = det
+        g.L.new(vec, n_.inputs["Vector"])
+        t_ = g.op("MULTIPLY", g.op("SUBTRACT", n_.outputs["Fac"], 0.5), amp)
+        tot = t_ if tot is None else g.op("ADD", tot, t_)
+    return tot
+
+
+def ring_curtain(scene, coll):
+    """The front of the time ring as a physical event, not a wipe: a low, rolling wall of sand dust, lit from below by
+    the ring's light, riding exactly on the dissolve front (same lean, same irregular edge). Where it passes, the
+    present day is gone. Four thin sheets (two behind the front, two ahead of it), shaded as billowing, sunlit,
+    semi-transparent dust; never dense enough to be written into the Position pass (alpha stays below the 0.5
+    threshold), so it shows identically in both layers and never disturbs the mix. In both view layers."""
+    import numpy as np
+    nseg = 1024
+    zs = (-1.0, 0.0, 0.6, 1.3, 2.1, 3.1, 4.4, 6.0, 8.0)
+    offs = (-3.2, -1.3, 0.3, 1.6)
+    th = np.linspace(0.0, 2 * math.pi, nseg, endpoint=False)
+    verts, faces = [], []
+    for o_ in offs:
+        base = len(verts)
+        for z_ in zs:
+            verts += [(t_, z_, o_) for t_ in th]
+        for j in range(len(zs) - 1):
+            for k in range(nseg):
+                a = base + j * nseg + k; b = base + j * nseg + (k + 1) % nseg
+                faces.append((a, b, b + nseg, a + nseg))
+    me = bpy.data.meshes.new("TL_RingCurtain"); me.from_pydata(verts, [], faces)
+    vz = np.array(verts, dtype=np.float32)
+    for nm, col in (("zh", 1), ("off", 2)):
+        at = me.attributes.new(nm, "FLOAT", "POINT"); at.data.foreach_set("value", vz[:, col].copy())
+    g = sc01_fx.G("TL_RingCurtain")
+    R, ident = gn_input(g, "R")
+    sp = g.N.new("ShaderNodeSeparateXYZ"); g.L.new(g.N.new("GeometryNodeInputPosition").outputs[0], sp.inputs[0])
+    t_, zh, off = sp.outputs[0], sp.outputs[1], sp.outputs[2]
+    hs = g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("ADD", R, 3.0), 22.0), 0.2), 1.0)    # small when the ring is born
+    zz = g.op("MULTIPLY", zh, hs)
+    rb = g.op("MAXIMUM", g.op("ADD", g.op("ADD", R, off), g.op("MULTIPLY", g.op("MAXIMUM", zz, 0.0), RING_TOP_FIRST)), 0.2)
+    p0 = g.xyz(g.op("ADD", X97, g.op("MULTIPLY", rb, g.op("COSINE", t_))), g.op("ADD", SY, g.op("MULTIPLY", rb, g.op("SINE", t_))), 0.0)
+    r = g.op("MAXIMUM", g.op("SUBTRACT", rb, ring_noise_gn(g, p0)), 0.2)
+    pos = g.xyz(g.op("ADD", X97, g.op("MULTIPLY", r, g.op("COSINE", t_))), g.op("ADD", SY, g.op("MULTIPLY", r, g.op("SINE", t_))), zz)
+    spn = g.N.new("GeometryNodeSetPosition"); g.L.new(g.gi.outputs[0], spn.inputs["Geometry"]); g.L.new(pos, spn.inputs["Position"])
+    g.L.new(spn.outputs[0], g.go.inputs[0])
+    # the dust
+    m, s = new_mat("TL_RingDust")
+    _, wx, wy, wz = s.world()
+    zha = s.n("ShaderNodeAttribute"); zha.attribute_type = "GEOMETRY"; zha.attribute_name = "zh"
+    ofa = s.n("ShaderNodeAttribute"); ofa.attribute_type = "GEOMETRY"; ofa.attribute_name = "off"
+    zhv, ofv = zha.outputs["Fac"], ofa.outputs["Fac"]
+    tm = s.attr("fx_time")
+    v1 = s.n("ShaderNodeCombineXYZ"); s.L.new(s.op("MULTIPLY", wx, 0.10), v1.inputs[0]); s.L.new(s.op("MULTIPLY", wy, 0.10), v1.inputs[1])
+    s.L.new(s.op("SUBTRACT", s.op("MULTIPLY", wz, 0.24), s.op("MULTIPLY", tm, 0.55)), v1.inputs[2])
+    v2 = s.n("ShaderNodeCombineXYZ"); s.L.new(s.op("MULTIPLY", wx, 0.45), v2.inputs[0]); s.L.new(s.op("MULTIPLY", wy, 0.45), v2.inputs[1])
+    s.L.new(s.op("SUBTRACT", s.op("MULTIPLY", wz, 0.65), s.op("MULTIPLY", tm, 1.4)), v2.inputs[2])
+    n1 = E.noise(s.N, s.L, v1.outputs[0], 1.0, 4, 0.6).outputs["Fac"]
+    n2 = E.noise(s.N, s.L, v2.outputs[0], 1.0, 3, 0.55).outputs["Fac"]
+    billow = s.op("ADD", s.op("MULTIPLY", n1, 0.7), s.op("MULTIPLY", n2, 0.3))
+    hp = s.op("EXPONENT", s.op("DIVIDE", s.op("MAXIMUM", zhv, 0.0), -2.3))
+    dens = s.op("MULTIPLY", s.mr(billow, 0.36, 0.70), hp)
+    dens = s.op("MULTIPLY", dens, s.mr(ofv, -3.2, 0.3, 0.55, 1.0))
+    alpha = s.op("MINIMUM", s.op("MULTIPLY", s.op("MULTIPLY", dens, s.attr("ring_glow")), 0.42), 0.42)
+    dif = s.n("ShaderNodeBsdfDiffuse"); dif.inputs["Color"].default_value = (0.90, 0.72, 0.52, 1)
+    trl = s.n("ShaderNodeBsdfTranslucent"); trl.inputs["Color"].default_value = (0.95, 0.74, 0.50, 1)
+    dm = s.n("ShaderNodeMixShader"); dm.inputs[0].default_value = 0.45; s.L.new(dif.outputs[0], dm.inputs[1]); s.L.new(trl.outputs[0], dm.inputs[2])
+    em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.70, 0.40, 1)
+    s.L.new(s.op("MULTIPLY", s.op("ADD", 0.35, s.op("MULTIPLY", s.op("EXPONENT", s.op("DIVIDE", s.op("MAXIMUM", zhv, 0.0), -1.0)), 1.6)),
+                 s.attr("ring_glow")), em.inputs["Strength"])
+    ad = s.n("ShaderNodeAddShader"); s.L.new(dm.outputs[0], ad.inputs[0]); s.L.new(em.outputs[0], ad.inputs[1])
+    tr = s.n("ShaderNodeBsdfTransparent")
+    mx = s.n("ShaderNodeMixShader"); s.L.new(alpha, mx.inputs[0]); s.L.new(tr.outputs[0], mx.inputs[1]); s.L.new(ad.outputs[0], mx.inputs[2])
+    out(m, s, mx.outputs[0], haze=False)     # no aerial-haze mix: it would turn the transparent parts into haze
+    me.materials.append(m)
+    ob = bpy.data.objects.new("TL_RingCurtain", me); coll.objects.link(ob)
+    md = ob.modifiers.new("GN", "NODES"); md.node_group = g.ng
+    drive(ob, f'modifiers["GN"].properties.inputs.{ident}.value', scene, "ring_r", "v")
+    ob.visible_shadow = False
+    return ob
+
+
 def ring_front(scene, coll):
     """The visible front of the time ring: a low curtain of sand and light thrown up along radius ring_r."""
     g = sc01_fx.G("TL_TimeRingFront")
@@ -660,6 +834,8 @@ def ring_front(scene, coll):
     jr = g.op("MULTIPLY", g.op("POWER", g.rnd(0, 1, g.idx, 12), 2.0), g.rnd(-1.0, 1.0, g.idx, 13))
     r = g.op("ADD", R, g.op("MULTIPLY", jr, 2.5))
     behind = g.op("MAXIMUM", g.op("SUBTRACT", R, r), 0.0)     # grains left behind the front settle
+    r = g.op("SUBTRACT", r, ring_noise_gn(g, g.xyz(g.op("ADD", X97, g.op("MULTIPLY", r, g.op("COSINE", th))),
+                                                   g.op("ADD", SY, g.op("MULTIPLY", r, g.op("SINE", th))), 0.0)))
     h = g.op("MULTIPLY", g.op("POWER", g.rnd(0, 1, g.idx, 14), 3.0), g.op("MULTIPLY", g.op("MINIMUM", g.op("DIVIDE", R, 30.0), 1.0), 1.6))
     z = g.op("MULTIPLY", h, g.op("EXPONENT", g.op("MULTIPLY", behind, -0.8)))
     x = g.op("ADD", X97, g.op("MULTIPLY", r, g.op("COSINE", th)))
@@ -672,80 +848,280 @@ def ring_front(scene, coll):
     return gn_object("TL_TimeRingFront", ng, coll, drivers=((ident, "ring_r", "v"), (ident2, "ring_glow", "v")), scene=scene)
 
 
-def funnel(scene, coll):
-    """The hourglass: the sand at the 1997 point drains into a funnel that opens onto the layers below (funnel_r).
-    Walls banded in the Scene 01 layer colours (illustrative); a warm light far below (what was hidden)."""
-    nseg, R0 = 96, 1.0
-    prof = [(1.0, 0.0), (0.86, -0.07), (0.70, -0.17), (0.56, -0.30), (0.47, -0.45), (0.43, -0.62), (0.42, -1.0),
-            (0.42, -2.0), (0.42, -3.5), (0.42, -5.5), (0.42, -8.0)]
-    me = bpy.data.meshes.new("TL_Funnel"); bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
+FUNNEL_CHUTES = [2 * math.pi * i / 9 + 0.21 * math.sin(i * 2.3) for i in range(9)]   # avalanche chutes on the slope
+# layer contacts in the shaft wall (world z, m): the same soft glowing contacts as Scene 01's section
+FUNNEL_CONTACTS = (-2.6, -5.2, -7.0, -8.6, -12.2, -15.8, -19.8, -25.6)
+
+
+RING_TOP_FIRST = 0.35     # the ring front leans outward: higher parts are reached first (the plant erodes from the top)
+# the front is never a clean circle: world-fixed noise added to the ring distance (compositor, ground light and dust
+# curtain all use these numbers): (scale, detail, metres of displacement)
+RING_NOISE = ((0.08, 2.0, 7.0), (0.9, 3.0, 1.4))
+
+
+def ring_noise_shader(s, vec):
+    """RING_NOISE as shader nodes on a world-position vector (returns metres to add to the ring distance)."""
+    tot = None
+    for sc_, det, amp in RING_NOISE:
+        n_ = s.n("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = sc_; n_.inputs["Detail"].default_value = det
+        s.L.new(vec, n_.inputs["Vector"])
+        t_ = s.op("MULTIPLY", s.op("SUBTRACT", n_.outputs["Fac"], 0.5), amp)
+        tot = t_ if tot is None else s.op("ADD", tot, t_)
+    return tot
+
+
+def ring_metric(x, y, z):
+    """Distance used by the time ring (compositor and grains must agree): horizontal distance from the 1997 point,
+    minus RING_TOP_FIRST x height."""
+    import numpy as np
+    return np.hypot(x - X97, y - SY) - RING_TOP_FIRST * np.maximum(z, 0.0)
+
+
+THIN_A, THIN_B = 0.45, 1.3            # plant_crumble: seconds after letting go when a grain starts to thin / is gone
+
+
+def plant_crumble(scene, coll, objs, ring_frames, ring_radii, cam_ref, n=500000, seed=1997):
+    """The plant does not vanish: as the time ring reaches each part of it, that part crumbles into sand. Grains are
+    sampled on the real plant surfaces (more on the faces turned towards the camera path), let go at the moment the
+    ring's dissolve reaches them (same metric as the compositor), glow briefly with the ring's light, are carried
+    outward by the 'wind of time' and fall, thinning into the dust within about 1.3 s. They live in the 1997 layer
+    only, so each grain appears exactly where the present-day surface has just dissolved. Analytic Geometry Nodes, no
+    cache."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    dg = bpy.context.evaluated_depsgraph_get()
+    P, NR, W = [], [], []
+    C = np.array(cam_ref)
+    for ob in objs:
+        ev = ob.evaluated_get(dg); me = ev.to_mesh()
+        me.calc_loop_triangles()
+        nt = len(me.loop_triangles)
+        if nt == 0:
+            ev.to_mesh_clear(); continue
+        nv = len(me.vertices)
+        co = np.empty(nv * 3, dtype=np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3).astype(np.float64)
+        tri = np.empty(nt * 3, dtype=np.int32); me.loop_triangles.foreach_get("vertices", tri); tri = tri.reshape(-1, 3)
+        M = np.array(ob.matrix_world)
+        wco = co @ M[:3, :3].T + M[:3, 3]
+        a, b, c = wco[tri[:, 0]], wco[tri[:, 1]], wco[tri[:, 2]]
+        cr = np.cross(b - a, c - a); area = 0.5 * np.linalg.norm(cr, axis=1); nrm = cr / np.maximum(2 * area[:, None], 1e-9)
+        cen = (a + b + c) / 3.0
+        to_c = C - cen; dist = np.linalg.norm(to_c, axis=1); to_c /= dist[:, None]
+        facing = np.clip(np.abs((nrm * to_c).sum(1)), 0.15, 1.0)
+        w = area * facing / (1.0 + dist / 160.0)
+        P.append((a, b, c)); NR.append(nrm); W.append(w)
+        ev.to_mesh_clear()
+    A = np.concatenate([p[0] for p in P]); B = np.concatenate([p[1] for p in P]); Cc = np.concatenate([p[2] for p in P])
+    NRM = np.concatenate(NR); Wt = np.concatenate(W)
+    idx = rng.choice(len(Wt), size=n, p=Wt / Wt.sum())
+    u, v = rng.random(n), rng.random(n)
+    flip = u + v > 1; u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
+    pts = A[idx] + (B[idx] - A[idx]) * u[:, None] + (Cc[idx] - A[idx]) * v[:, None]
+    nrm = NRM[idx]
+    d = ring_metric(pts[:, 0], pts[:, 1], pts[:, 2])
+    t_rel = np.interp(d, ring_radii, ring_frames) / FPS + rng.uniform(-0.03, 0.05, n)
+    radial = np.stack([pts[:, 0] - X97, pts[:, 1] - SY, np.zeros(n)], 1)
+    radial /= np.maximum(np.linalg.norm(radial, axis=1, keepdims=True), 1e-6)
+    # most of the sand pours down where it was (the structure collapses into a heap); a part is caught by the
+    # front's gust and carried outward with the dust curtain
+    blown = rng.random(n) < 0.4
+    vel = radial * np.where(blown, rng.uniform(2.0, 6.0, n), rng.uniform(0.2, 1.2, n))[:, None] \
+        + nrm * rng.uniform(0.1, 0.8, n)[:, None]
+    vel[:, 2] += np.where(blown, rng.uniform(0.5, 1.8, n), rng.uniform(-0.3, 0.4, n))
+    # full gravity: with gravity eased (first pass) the sand from the 40 m stacks took about 4 s to land, and the plant
+    # hung behind the rising 1997 as a ghost of itself
+    g_eff = 9.81
+    zc = np.maximum(pts[:, 2], 0.0)
+    t_land = (vel[:, 2] + np.sqrt(vel[:, 2] ** 2 + 2 * g_eff * (zc + 0.02))) / g_eff
+    big = rng.random(n) < 0.15
+    rad = np.where(big, rng.uniform(0.05, 0.10, n), rng.uniform(0.025, 0.055, n))
+    # seen from 40-150 m a 5 cm grain is far below a pixel and the cloud reads as a ghost: grains far from the
+    # camera's path are drawn larger, so the falling sand keeps a readable body
+    rad *= np.clip(np.linalg.norm(pts - C, axis=1) / 45.0, 1.0, 3.0)
+    pm = bpy.data.meshes.new("TL_PlantCrumblePts")
+    pm.vertices.add(n); pm.vertices.foreach_set("co", pts.astype(np.float32).ravel())
+    for nm, typ, vals in (("vel", "FLOAT_VECTOR", vel), ("rel", "FLOAT", t_rel), ("t_land", "FLOAT", t_land), ("rad", "FLOAT", rad)):
+        at = pm.attributes.new(nm, typ, "POINT")
+        at.data.foreach_set("vector" if typ == "FLOAT_VECTOR" else "value", np.asarray(vals, dtype=np.float32).ravel())
+    g = sc01_fx.G("TL_PlantCrumble")
+    N, L = g.N, g.L
+
+    def att(nm, vec=False):
+        a_ = N.new("GeometryNodeInputNamedAttribute"); a_.data_type = "FLOAT_VECTOR" if vec else "FLOAT"
+        a_.inputs["Name"].default_value = nm
+        return a_.outputs["Attribute"]
+
+    def vadd(a_, b_):
+        n_ = N.new("ShaderNodeVectorMath"); n_.operation = "ADD"; L.new(a_, n_.inputs[0]); L.new(b_, n_.inputs[1]); return n_.outputs[0]
+
+    def vscale(a_, f_):
+        n_ = N.new("ShaderNodeVectorMath"); n_.operation = "SCALE"; L.new(a_, n_.inputs[0]); L.new(f_, n_.inputs["Scale"]); return n_.outputs[0]
+    t = g.time
+    dt = g.op("MAXIMUM", g.op("SUBTRACT", t, att("rel")), 0.0)
+    dtc = g.op("MINIMUM", dt, att("t_land"))
+    pos = vadd(vadd(N.new("GeometryNodeInputPosition").outputs[0], vscale(att("vel", True), dtc)),
+               g.xyz(0.0, 0.0, g.op("MULTIPLY", g.op("MULTIPLY", dtc, dtc), -0.5 * g_eff)))
+    released = g.op("GREATER_THAN", t, att("rel"))
+    fade = g.op("SUBTRACT", 1.0, g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", dt, att("t_land")), 0.5), 0.0), 1.0))
+    # the falling sand thins into the dust: full size for THIN_A s after it lets go, gone THIN_B s after (whether it
+    # has landed or not), so every part of the plant has turned to sand and gone within about 1.3 s of the front
+    thin = g.op("SUBTRACT", 1.0, g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", dt, THIN_A), THIN_B - THIN_A), 0.0), 1.0))
+    r = g.op("MULTIPLY", g.op("MULTIPLY", g.op("MULTIPLY", att("rad"), released), fade), thin)
+    sp_n = N.new("GeometryNodeSetPosition"); L.new(g.gi.outputs[0], sp_n.inputs["Geometry"]); L.new(pos, sp_n.inputs["Position"])
+    m2p = N.new("GeometryNodeMeshToPoints"); L.new(sp_n.outputs[0], m2p.inputs["Mesh"]); L.new(r, m2p.inputs["Radius"])
+    # 'heat': the grain glows with the ring's light for a moment after it lets go
+    stn = N.new("GeometryNodeStoreNamedAttribute"); stn.data_type = "FLOAT"; stn.domain = "POINT"
+    stn.inputs["Name"].default_value = "heat"
+    L.new(m2p.outputs[0], stn.inputs["Geometry"]); L.new(g.op("EXPONENT", g.op("MULTIPLY", dt, -3.5)), stn.inputs["Value"])
+    # light sand (it must read against the bright sky as sand, not as dark specks), with a constant faint glow (the
+    # ring's light inside the dust) plus the brief 'heat' of the moment it lets go
+    mat = sc01_fx.mat_grain("TL_PlantSand", (0.93, 0.75, 0.53), 0.7, 0.5)
+    nt_ = mat.node_tree; bsdf = nt_.nodes["Principled BSDF"]
+    ha = nt_.nodes.new("ShaderNodeAttribute"); ha.attribute_type = "GEOMETRY"; ha.attribute_name = "heat"
+    mm = nt_.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY_ADD"; mm.inputs[1].default_value = 2.0; mm.inputs[2].default_value = 0.35
+    nt_.links.new(ha.outputs["Fac"], mm.inputs[0])
+    bsdf.inputs["Emission Color"].default_value = (1.0, 0.74, 0.46, 1); nt_.links.new(mm.outputs[0], bsdf.inputs["Emission Strength"])
+    sm = N.new("GeometryNodeSetMaterial"); sm.inputs["Material"].default_value = mat; L.new(stn.outputs[0], sm.inputs["Geometry"])
+    L.new(sm.outputs[0], g.go.inputs[0])
+    ob = bpy.data.objects.new("TL_PlantCrumble", pm); coll.objects.link(ob)
+    md = ob.modifiers.new("GN", "NODES"); md.node_group = g.ng
+    ob.visible_shadow = False
+    return ob
+
+
+def funnel(scene, coll, z0=0.0):
+    """The hourglass (end of Scene 02, hand-off to Scene 03): the sand at the 1997 point drains into a funnel.
+    It is sand, not a hole: an irregular, scalloped brink (FUNNEL_WOB), avalanche chutes down the slope with sand
+    running in them, then a shaft whose walls are the layers of the earth, banded in Scene 01's section colours with the
+    same softly glowing layer contacts, fading below into Scene 01's deep navy. No glow pool: the camera descends into the
+    geology, where Scene 03 continues. Unit size, scaled by funnel_r (4.5 m at full size: shaft ~1.9 m wide, ~36 m deep)."""
+    nseg = 144
+    # a skirt outside the brink rolls down under the terrain, and the brink itself sits 4 cm proud of it: wherever the
+    # ground dips, the eye sees a rounded sand lip, never the cut edge of a surface
+    prof = [(1.14, -0.10), (1.07, -0.045), (1.03, -0.012), (1.0, 0.006), (0.985, 0.004), (0.965, -0.004), (0.945, -0.016),
+            (0.93, -0.03), (0.86, -0.07), (0.78, -0.115), (0.70, -0.17), (0.63, -0.23), (0.56, -0.30),
+            (0.51, -0.37), (0.47, -0.45), (0.44, -0.53), (0.43, -0.62), (0.425, -0.8), (0.42, -1.1), (0.42, -1.5),
+            (0.42, -2.0), (0.42, -2.6), (0.42, -3.3), (0.42, -4.2), (0.42, -5.2), (0.42, -6.4), (0.42, -8.0)]
+    me = bpy.data.meshes.new("TL_Funnel"); bm = bmesh.new()
     rings = []
     for r, z in prof:
-        rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / nseg), r * math.sin(2 * math.pi * k / nseg), z)) for k in range(nseg)])
+        slope = z > -0.63
+        row = []
+        for k in range(nseg):
+            th = 2 * math.pi * k / nseg
+            w = wob(th) if slope else 1.0 + (wob(th) - 1.0) * 0.4 + 0.012 * math.sin(7 * th + z * 2.0)
+            rr, zz = r * w, z
+            if slope and z < -0.01 and r < 1.0:
+                for c in FUNNEL_CHUTES:
+                    dth = math.atan2(math.sin(th - c), math.cos(th - c))
+                    g = math.exp(-(dth / 0.10) ** 2) * min(1.0, -z / 0.15)
+                    rr += 0.03 * g; zz -= 0.018 * g
+            row.append(bm.verts.new((rr * math.cos(th), rr * math.sin(th), zz)))
+        rings.append(row)
     for i in range(len(rings) - 1):
         for k in range(nseg):
             f = bm.faces.new((rings[i][k], rings[i][(k + 1) % nseg], rings[i + 1][(k + 1) % nseg], rings[i + 1][k]))
             f.smooth = True
+    bot = bm.faces.new(list(reversed(rings[-1]))); bot.smooth = True
     bm.normal_update(); bm.to_mesh(me); bm.free()
-    m, s = new_mat("TL_Funnel")
+    # the material starts as a copy of the 1997 ground (same sand, same ripples, same light), read in world space, and
+    # only becomes the funnel's own sand and rock inside the brink: no seam between the desert and the hourglass
+    gsrc = bpy.data.materials["Ground_DesertGravel_1997"]
+    m = gsrc.copy(); m.name = "TL_Funnel"
+    s = SN(m)
+    holemix = s.N["Material Output"].inputs["Surface"].links[0].from_node
+    ground_sh = holemix.inputs[1].links[0].from_socket
+    s.N.remove(holemix)
+    gpos = s.n("ShaderNodeNewGeometry")
+    for n_ in list(s.N):
+        if n_.bl_idname == "ShaderNodeTexCoord":
+            for l_ in list(n_.outputs["Object"].links):
+                s.L.new(gpos.outputs["Position"], l_.to_socket)
     co, x, y, z = s.xyz("Object")
     _, wx, wy, wz = s.world()
-    # sand on the funnel slope (z > -0.6 R): streaks flowing inward and down
     ang = s.n("ShaderNodeMath", operation="ARCTAN2"); s.L.new(y, ang.inputs[0]); s.L.new(x, ang.inputs[1])
     rr = s.op("SQRT", s.op("ADD", s.op("MULTIPLY", x, x), s.op("MULTIPLY", y, y)))
+    # the slope: sand running down, streaks moving inwards along the chutes (fx_time), soft slump rings
     flow = s.n("ShaderNodeCombineXYZ")
-    s.L.new(s.op("MULTIPLY", ang.outputs[0], 1.2), flow.inputs[0])
-    s.L.new(s.op("ADD", s.op("MULTIPLY", rr, 1.4), s.op("MULTIPLY", s.attr("fx_time"), 0.35)), flow.inputs[1])
-    st = E.noise(s.N, s.L, flow.outputs[0], 2.2, 5, 0.62)
-    terr = s.op("SINE", s.op("ADD", s.op("MULTIPLY", rr, 38.0), s.op("MULTIPLY", st.outputs["Fac"], 7.0)))
-    gn_ = E.noise(s.N, s.L, co, 9.0, 3, 0.6)
-    sand = s.mix(s.op("ADD", s.op("MULTIPLY", s.mr(terr, -1.0, 1.0), 0.35), s.op("MULTIPLY", gn_.outputs["Fac"], 0.4)),
-                 (0.70, 0.45, 0.25), (0.88, 0.64, 0.40))
-    # strata on the shaft wall, by world depth (generic near-surface layers, as in Scene 01)
-    bands = E.ramp(s.N, s.L, s.mr(wz, 0.0, -32.0, 0.0, 1.0, smooth=False),
-                   [(0.0, (0.90, 0.64, 0.40)), (0.04, (0.86, 0.62, 0.42)), (0.08, (0.92, 0.58, 0.30)), (0.22, (0.86, 0.52, 0.28)),
-                    (0.27, (0.58, 0.28, 0.22)), (0.38, (0.88, 0.85, 0.76)), (0.62, (0.82, 0.50, 0.32)), (0.80, (0.40, 0.34, 0.46)),
-                    (1.0, (0.16, 0.15, 0.27))])
-    wall = s.mr(z, -0.5, -0.75)
-    col = s.mix(wall, sand, bands.outputs[0])
-    col = s.mix(s.mr(wz, -10.0, -30.0), col, (0.05, 0.06, 0.14))     # deep navy below, as under Scene 01's layers
+    s.L.new(s.op("MULTIPLY", ang.outputs[0], 3.0), flow.inputs[0])
+    s.L.new(s.op("ADD", s.op("MULTIPLY", rr, 6.0), s.op("MULTIPLY", s.attr("fx_time"), 1.1)), flow.inputs[1])
+    st = E.noise(s.N, s.L, flow.outputs[0], 1.6, 4, 0.6)
+    slump = s.op("SINE", s.op("ADD", s.op("MULTIPLY", rr, 30.0), s.op("MULTIPLY", st.outputs["Fac"], 5.0)))
+    sand = s.mix(s.op("ADD", s.op("MULTIPLY", s.mr(slump, -1.0, 1.0), 0.18), s.op("MULTIPLY", st.outputs["Fac"], 0.5)),
+                 (0.74, 0.49, 0.28), (0.90, 0.67, 0.43))
+    # the wall: Scene 01's layer colours by depth (illustrative), each bed slightly irregular
+    wob_z = s.op("ADD", wz, s.op("MULTIPLY", s.op("SINE", s.op("MULTIPLY", ang.outputs[0], 2.0)), 0.15))
+    bands = E.ramp(s.N, s.L, s.mr(wob_z, 0.0, -32.0, 0.0, 1.0, smooth=False),
+                   [(0.0, (0.88, 0.63, 0.40)), (0.08, (0.86, 0.60, 0.38)), (0.16, (0.80, 0.52, 0.30)), (0.22, (0.86, 0.55, 0.30)),
+                    (0.27, (0.58, 0.30, 0.22)), (0.38, (0.84, 0.80, 0.70)), (0.62, (0.74, 0.48, 0.32)), (0.80, (0.38, 0.33, 0.45)),
+                    (1.0, (0.14, 0.14, 0.26))])
+    on_wall = s.mr(z, -0.5, -0.66)
+    # finer bedding inside each band: beds about 1.1 m thick, uneven (noise-warped), slightly lighter and darker
+    bvec = s.n("ShaderNodeCombineXYZ"); s.L.new(s.op("MULTIPLY", x, 1.2), bvec.inputs[0]); s.L.new(s.op("MULTIPLY", y, 1.2), bvec.inputs[1])
+    s.L.new(s.op("MULTIPLY", wz, 0.35), bvec.inputs[2])
+    bwarp = E.noise(s.N, s.L, bvec.outputs[0], 1.4, 3, 0.6).outputs["Fac"]
+    # bed thickness varies (0.6-1.8 m): the phase runs faster and slower with depth, plus the noise warp
+    bph = s.op("ADD", s.op("MULTIPLY", wob_z, 2 * math.pi / 1.1), s.op("MULTIPLY", s.op("SINE", s.op("MULTIPLY", wob_z, 0.83)), 2.4))
+    beds = s.op("SINE", s.op("ADD", bph, s.op("MULTIPLY", bwarp, 4.0)))
+    wall = s.scale_col(bands.outputs[0], s.mr(beds, -1.0, 1.0, 0.90, 1.07))
+    col = s.mix(on_wall, sand, wall)
+    col = s.mix(s.mr(wz, -9.0, -30.0), col, (0.05, 0.06, 0.14))          # into Scene 01's deep navy
     b = E.principled(s.N, None, 0.9, 0.0, 0.3)
     b.inputs["Sheen Weight"].default_value = 0.4
     s.L.new(col, b.inputs["Base Color"])
-    # the deep glow lights the lowest wall from below
-    deep = s.mr(wz, -12.0, -34.0)
-    b.inputs["Emission Color"].default_value = (1.0, 0.56, 0.20, 1)
-    s.L.new(s.op("MULTIPLY", s.op("MULTIPLY", deep, deep), 0.25), b.inputs["Emission Strength"])
-    s.L.new(E.bump(s.N, s.L, s.op("ADD", terr, s.op("MULTIPLY", gn_.outputs["Fac"], 0.6)), 0.25, 0.02), b.inputs["Normal"])
-    out(m, s, b.outputs[0])
+    # the layer contacts glow softly (as in Scene 01), so the descent reads as passing down through the layers
+    cont = None
+    for cz in FUNNEL_CONTACTS:
+        c_ = s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", wob_z, cz), 0.09), 2.0), -1.0))
+        cont = c_ if cont is None else s.op("ADD", cont, c_)
+    # broken along the wall: a contact glows in patches (seeps), never as a continuous drawn ring
+    seep = E.noise(s.N, s.L, co, 1.3, 3, 0.6).outputs["Fac"]
+    cont = s.op("MULTIPLY", s.op("MULTIPLY", cont, on_wall), s.mr(seep, 0.42, 0.68, 0.0, 1.0))
+    glow_col = s.mix(s.mr(wz, -6.0, -24.0), (1.0, 0.66, 0.36), (0.80, 0.62, 0.70))   # warm near the top, dimmer below
+    b.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    em_col = s.mix(s.op("MINIMUM", cont, 1.0), s.scale_col(col, 0.6), glow_col)
+    s.L.new(em_col, b.inputs["Emission Color"])
+    # a faint self-light on the deep walls (stylised fill, so the layers read in the dark) plus the contacts
+    s.L.new(s.op("ADD", s.op("MULTIPLY", on_wall, 0.05), s.op("MULTIPLY", cont, 0.55)), b.inputs["Emission Strength"])
+    s.L.new(E.bump(s.N, s.L, s.op("ADD", s.op("ADD", s.op("MULTIPLY", slump, 0.4), st.outputs["Fac"]),
+                                    s.op("MULTIPLY", s.op("MULTIPLY", beds, on_wall), 0.5)), 0.25, 0.02), b.inputs["Normal"])
+    hz = s.n("ShaderNodeGroup"); hz.node_tree = E.haze_group(); s.L.new(b.outputs[0], hz.inputs[0])
+    rim = s.mr(rr, 0.92, 0.80)           # 0 on the brink and outside (ground), 1 inside the funnel
+    fin = s.n("ShaderNodeMixShader"); s.L.new(rim, fin.inputs[0]); s.L.new(ground_sh, fin.inputs[1]); s.L.new(hz.outputs[0], fin.inputs[2])
+    s.L.new(fin.outputs[0], s.N["Material Output"].inputs["Surface"])
     me.materials.append(m)
     ob = bpy.data.objects.new("TL_Funnel", me); coll.objects.link(ob)
-    ob.location = (X97, SY, 0.0)
+    ob.location = (X97, SY, z0)
     for i in range(3):
         drive(ob, "scale", scene, "funnel_r", "max(0.001, v)", index=i)
-    # the warm light far below: what was hidden (Scene 03 shows what it is)
-    ld = bpy.data.lights.new("TL_Funnel_DeepLight", "POINT"); ld.color = (1.0, 0.55, 0.2); ld.shadow_soft_size = 1.0
-    lo = bpy.data.objects.new("TL_Funnel_DeepLight", ld); coll.objects.link(lo); lo.location = (X97, SY, -22.0)
-    drive(ld, "energy", scene, "funnel_r", "min(1, v/4)*25000.0")
+    # a soft, warm-neutral light inside the upper shaft, so the top layers read (not seen by the camera)
+    ld = bpy.data.lights.new("TL_Funnel_ShaftLight", "POINT"); ld.color = (1.0, 0.86, 0.72); ld.shadow_soft_size = 0.8
+    lo = bpy.data.objects.new("TL_Funnel_ShaftLight", ld); coll.objects.link(lo); lo.location = (X97, SY, z0 - 7.0)
+    drive(ld, "energy", scene, "funnel_r", "min(1, v/4)*150.0")
     lo.visible_camera = False
-    disc = bpy.data.meshes.new("TL_Funnel_Deep"); bm = bmesh.new()
-    bmesh.ops.create_circle(bm, cap_ends=True, radius=1.0, segments=48); bm.to_mesh(disc); bm.free()
-    dm, ds = new_mat("TL_Funnel_DeepGlow")
-    e = ds.n("ShaderNodeEmission"); e.inputs["Color"].default_value = (1.0, 0.52, 0.2, 1); e.inputs["Strength"].default_value = 0.35
-    out(dm, ds, e.outputs[0], haze=False); disc.materials.append(dm)
-    do = bpy.data.objects.new("TL_Funnel_Deep", disc); coll.objects.link(do); do.parent = ob; do.location = (0, 0, -7.9); do.scale = (0.42, 0.42, 1)
-    # sand grains sliding down the slope in a slow spiral
+    # sand running down the chutes and dropping into the shaft
     g = sc01_fx.G("TL_FunnelGrains")
     Rr, ident = gn_input(g, "R")
-    n = 15000
-    ph = g.op("FRACT", g.op("ADD", g.op("MULTIPLY", g.time, 0.32), g.rnd(0, 1, g.idx, 31)))
-    r = g.op("MULTIPLY", Rr, g.op("SUBTRACT", 1.0, g.op("MULTIPLY", g.op("POWER", ph, 1.6), 0.56)))
-    th = g.op("ADD", g.rnd(0, 2 * math.pi, g.idx, 32), g.op("MULTIPLY", ph, 1.4))
-    zz = g.op("MULTIPLY", Rr, g.op("MULTIPLY", g.op("POWER", ph, 1.9), -0.62))
-    rad = g.op("MULTIPLY", g.op("MINIMUM", g.op("DIVIDE", Rr, 2.0), 1.0), g.rnd(0.004, 0.011, g.idx, 33))
+    n = 26000
+    chute = g.op("FLOOR", g.rnd(0.0, 8.999, g.idx, 30))
+    # chute angles as a smooth function of the chute index (matches FUNNEL_CHUTES)
+    th0 = g.op("ADD", g.op("MULTIPLY", chute, 2 * math.pi / 9), g.op("MULTIPLY", g.op("SINE", g.op("MULTIPLY", chute, 2.3)), 0.21))
+    ph = g.op("FRACT", g.op("ADD", g.op("MULTIPLY", g.time, 0.55), g.rnd(0, 1, g.idx, 31)))
+    slope_ph = g.op("MINIMUM", g.op("DIVIDE", ph, 0.7), 1.0)            # 0..1 down the slope, then the drop
+    drop = g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", ph, 0.7), 0.3), 0.0)
+    r_u = g.op("SUBTRACT", 1.0, g.op("MULTIPLY", g.op("POWER", slope_ph, 1.5), 0.575))
+    th = g.op("ADD", th0, g.rnd(-0.07, 0.07, g.idx, 32))
+    z_u = g.op("SUBTRACT", g.op("MULTIPLY", g.op("POWER", slope_ph, 1.7), -0.64), g.op("MULTIPLY", g.op("MULTIPLY", drop, drop), 1.4))
+    r_u = g.op("SUBTRACT", r_u, g.op("MULTIPLY", drop, 0.06))
+    rad = g.op("MULTIPLY", g.op("MULTIPLY", g.op("MINIMUM", g.op("DIVIDE", Rr, 2.0), 1.0), g.rnd(0.006, 0.015, g.idx, 33)),
+               g.op("SUBTRACT", 1.0, drop))
+    rad = g.op("MULTIPLY", rad, g.op("MINIMUM", g.op("DIVIDE", slope_ph, 0.15), 1.0))   # grains gather below the brink
     gm = sc01_fx.mat_grain("TL_FunnelGrain", (0.93, 0.72, 0.48), 0.5, 0.5)
-    ng = g.out([g.points(n, g.xyz(g.op("ADD", X97, g.op("MULTIPLY", r, g.op("COSINE", th))),
-                                  g.op("ADD", SY, g.op("MULTIPLY", r, g.op("SINE", th))), g.op("ADD", zz, 0.02)), rad, gm)])
+    gb = gm.node_tree.nodes["Principled BSDF"]          # light sand even in the funnel's shade (not dark specks)
+    gb.inputs["Emission Color"].default_value = (0.95, 0.72, 0.46, 1); gb.inputs["Emission Strength"].default_value = 0.2
+    ng = g.out([g.points(n, g.xyz(g.op("ADD", X97, g.op("MULTIPLY", g.op("MULTIPLY", Rr, r_u), g.op("COSINE", th))),
+                                  g.op("ADD", SY, g.op("MULTIPLY", g.op("MULTIPLY", Rr, r_u), g.op("SINE", th))),
+                                  g.op("ADD", g.op("MULTIPLY", Rr, z_u), z0 + 0.03)), rad, gm)])
     gn_object("TL_FunnelGrains", ng, coll, drivers=((ident, "funnel_r", "v"),), scene=scene)
     return ob
 
@@ -772,13 +1148,16 @@ def sand_collar(scene, coll, year_ob, ground_mat, prop="y97_rise"):
         for j in range(nw):
             w = z0 - 2.2 + j * step                  # glyph-plane local z (the extrusion axis; +z is the front)
             du = max(x0 - u, 0.0, u - x1); dw = max(z0 - w, 0.0, w - z1)
-            dout = math.hypot(du, dw)
+            # an irregular toe: the spread of the heap varies along and across the figures (never a straight edge)
+            k = 1.0 + 0.38 * math.sin(1.7 * u + 0.4) + 0.24 * math.sin(3.1 * u + 1.3 * w + 2.0) + 0.16 * math.sin(5.3 * u - 2.1 * w)
+            dout = math.hypot(du, dw) * max(0.45, k)
             h = 0.30 * math.exp(-(dout / 0.75) ** 1.6)
             h *= 1.0 + sum(a * math.sin(f * u + p) * math.sin(f * 1.3 * w + p * 0.7) for p, f, _, a in
                            [(p_, f_, q_, a_ * 6) for p_, f_, q_, a_ in waves])
             h = max(0.0, h)
             X = cx + u * ux + w * wx_; Y = cy + u * uy + w * wy_
-            row.append(bm.verts.new((X, Y, -0.04))); heights.append((X, Y, h - 0.005))
+            # the heap's edge dips below the ground, so the flat margin of the grid never shows as a patch
+            row.append(bm.verts.new((X, Y, -0.09))); heights.append((X, Y, h - 0.005 - 0.08 * max(0.0, 1.0 - h / 0.06)))
         grid.append(row)
     for i in range(nu - 1):
         for j in range(nw - 1):

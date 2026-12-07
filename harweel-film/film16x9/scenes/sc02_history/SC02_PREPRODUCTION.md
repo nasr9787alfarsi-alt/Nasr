@@ -1,5 +1,11 @@
 # Scene 02 — The History of Harweel · Pre-production and visual development
 
+> **Update (motion development stage):** the director's decisions on this plan, the spacing calculation, the refined
+> assets, the camera motion pass, the temp sound and narration and the animatic are in
+> **[SC02_MOTION.md](SC02_MOTION.md)**. Where the two differ, SC02_MOTION.md is current: narration line L2 is reworded
+> closer to the source, shot 2E runs to the held view at f724 and 2F from f725, and the camera ends facing the shaft's
+> layered wall. The full-resolution render and Scene 03 have not been started.
+
 **Status: PROPOSAL, awaiting the director's approval.** This is planning and visual development only. Scene 02 is not
 in production: there is no full render, no final animation and no final sound. The development frames (section D) are
 single frames rendered from the proposed Blender scene. A still does not prove how the animation will feel, and the

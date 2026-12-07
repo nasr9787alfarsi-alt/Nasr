@@ -5,7 +5,7 @@ Per frame it decides which view layers are needed for the time ring (scene prope
   ring_r == 0           -> 'Present' only (Scene 01 world; frames before the ring)
   0 < ring_r < RMAX     -> both layers, mixed in the compositor by the ring radius (Position pass)
   ring_r >= RMAX        -> 'Y1997' only (the timeline world)
-and copies ring_r / ring_glow into the compositor (nodes RING_R, RING_GLOW, ONLY_PRESENT, ONLY_1997).
+and copies ring_r / ring_glow into the compositor (nodes RING_R, RING_R2, RING_GLOW, ONLY_PRESENT, ONLY_1997).
 Env: EXPOSURE (tuning), NO_MBLUR=1 (stills without motion blur, for blocking checks only)."""
 import sys, os, time
 import bpy
@@ -24,6 +24,12 @@ if "EXPOSURE" in os.environ:
     sc.view_settings.exposure = float(os.environ["EXPOSURE"])
 if os.environ.get("NO_MBLUR") == "1":
     sc.render.use_motion_blur = False
+if "RES" in os.environ:                       # e.g. RES=640x360 for the animatic (overrides SCALE%)
+    sc.render.resolution_x, sc.render.resolution_y = (int(v) for v in os.environ["RES"].split("x"))
+    sc.render.resolution_percentage = 100
+sc.render.use_persistent_data = True          # keep the static scene between frames (much faster sequences)
+if "THREADS" in os.environ:                        # several renders in parallel share the cores
+    sc.render.threads_mode = "FIXED"; sc.render.threads = int(os.environ["THREADS"])
 RMAX = 880.0
 ng = sc.compositing_node_group
 nP, nY = sc.view_layers["Present"], sc.view_layers["Y1997"]
@@ -41,6 +47,7 @@ for f in frames:
     nP.use = not only_y
     nY.use = not only_p
     ng.nodes["RING_R"].inputs[0].default_value = R
+    ng.nodes["RING_R2"].inputs[0].default_value = R
     ng.nodes["RING_GLOW"].inputs[0].default_value = RG
     ng.nodes["ONLY_PRESENT"].inputs["Factor"].default_value = 1.0 if only_p else 0.0
     ng.nodes["ONLY_1997"].inputs["Factor"].default_value = 1.0 if only_y else 0.0

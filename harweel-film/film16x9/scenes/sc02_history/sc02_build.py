@@ -101,11 +101,43 @@ pl = plo.data
 pl.energy = 6000.0; pl.keyframe_insert("energy", frame=F_STOP)
 pl.energy = 0.0; pl.keyframe_insert("energy", frame=F_STOP + 7)
 
-# time ring: starts as the pulse sinks in, accelerates outward, passes the camera ~f327, gone beyond the horizon f352
-RING0, RING1, RMAX = 312, 352, 900.0
-bake("ring_r", [1, RING0 - 1] + list(range(RING0, RING1 + 1)) + [F1],
-     lambda f: 0.0 if f < RING0 else RMAX * min(1.0, (f - RING0) / (RING1 - RING0)) ** 2.2)
-T.keys(sc, "ring_glow", [(1, 0), (F_STOP, 0), (RING0 + 2, 1.0), (340, 0.6), (356, 0.0)])
+# time ring: born as the pulse sinks in; it crosses the plant (40-350 m) slowly enough to see it crumble (about f322-352),
+# passes the camera about f332, then rushes out to the horizon by f358
+RING0, RING1, RMAX = 312, 358, 900.0
+RING_KEYS = [(312, 0.0), (318, 10.0), (326, 42.0), (336, 118.0), (346, 225.0), (352, 360.0), (358, 900.0)]
+
+
+def monotone_cubic(pts):
+    """Fritsch-Carlson monotone cubic through (x, y) points: smooth, never overshoots (the ring never moves back)."""
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]; n = len(pts)
+    d = [(ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, n - 1)] + [d[-1]]
+    for i in range(n - 1):
+        if d[i] == 0:
+            m[i] = m[i + 1] = 0.0
+        else:
+            a, b = m[i] / d[i], m[i + 1] / d[i]
+            h = a * a + b * b
+            if h > 9:
+                t_ = 3 / math.sqrt(h); m[i] = t_ * a * d[i]; m[i + 1] = t_ * b * d[i]
+
+    def f(x):
+        if x <= xs[0]:
+            return ys[0]
+        if x >= xs[-1]:
+            return ys[-1]
+        i = max(j for j in range(n - 1) if xs[j] <= x)
+        h = xs[i + 1] - xs[i]; t = (x - xs[i]) / h
+        return ((2 * t ** 3 - 3 * t ** 2 + 1) * ys[i] + (t ** 3 - 2 * t ** 2 + t) * h * m[i]
+                + (-2 * t ** 3 + 3 * t ** 2) * ys[i + 1] + (t ** 3 - t ** 2) * h * m[i + 1])
+    return f
+
+
+ring_fn = monotone_cubic(RING_KEYS)
+bake("ring_r", [1, RING0 - 1] + list(range(RING0, RING1 + 1)) + [F1], lambda f: 0.0 if f < RING0 else ring_fn(f))
+RING_FRAMES = [f + s_ / 10.0 for f in range(RING0, RING1) for s_ in range(10)] + [RING1]
+RING_RADII = [ring_fn(f) for f in RING_FRAMES]
+T.keys(sc, "ring_glow", [(1, 0), (F_STOP, 0), (RING0 + 2, 1.0), (346, 0.7), (360, 0.0)])
 T.keys(sc, "seam_on", [(1, 1.0)])
 T.keys(sc, "now_x", [(1, X97), (505, X97), (552, X04)])
 # 1997: rise (linear 0..1, shaped by smoothstep in the driver and in the spill grains), glow, light pool
@@ -119,11 +151,13 @@ T.keys(sc, "draw_Z", [(1, 0), (559, 0), (591, 1)])
 T.keys(sc, "draw_S", [(1, 0), (565, 0), (597, 1)])
 T.keys(sc, "draw_D", [(1, 0), (571, 0), (603, 1)])
 T.keys(sc, "labels_on", [(1, 0), (584, 0), (604, 1)])
-T.keys(sc, "y04_shell", [(1, 0), (556, 0), (578, 1)])
-T.keys(sc, "oil_fill", [(1, 0), (588, 0), (630, 1)])
-T.keys(sc, "oil_rise", [(1, 0), (596, 0), (650, 1)])
-T.keys(sc, "y04_fill", [(1, 0), (604, 0), (656, 1)])
-T.keys(sc, "amber_amt", [(1, 0), (632, 0), (668, 1)])
+T.keys(sc, "y04_shell", [(1, 0), (556, 0), (580, 1)])
+T.keys(sc, "oil_fill", [(1, 0), (584, 0), (624, 1)])     # Zalzala soaks amber
+T.keys(sc, "oil_rise", [(1, 0), (588, 0), (610, 1)])     # first oil wells up inside Zalzala
+T.keys(sc, "oil_flow", [(1, 0), (604, 0), (628, 1)])     # ... and runs across the sand to the 2004 vessel
+T.keys(sc, "y04_fill", [(1, 0), (622, 0), (668, 0.65)])  # the vessel fills with it, to about two thirds: the clear glass
+                                                          # above the oil keeps the year reading as glass
+T.keys(sc, "amber_amt", [(1, 0), (650, 0), (684, 1)])    # the seam ahead turns amber
 # the hourglass
 T.keys(sc, "funnel_r", [(1, 0), (700, 0), (748, 4.5)])
 # shader clock: extend the Scene 01 linear key to the end of Scene 02
@@ -162,8 +196,8 @@ tpl.energy = 0.0; tpl.keyframe_insert("energy", frame=F_STOP + 7)
 tpl.energy = 0.0; tpl.keyframe_insert("energy", frame=1)
 
 # years
-m_sand, m_oil, m_dorm = T.mat_sandcast(), T.mat_oilglass(), T.mat_dormant()
-y97 = T.year_object("1997", "TL_Year_1997", C_TL, m_sand, disp=0.035)
+m_sand, m_glass, m_oil, m_dorm = T.mat_sandcast(), T.mat_glass2004(), T.mat_oil2004(), T.mat_dormant()
+y97 = T.year_object("1997", "TL_Year_1997", C_TL, m_sand, disp=0.015)
 T.place(y97, 1997)
 Z0 = -0.32                    # lying face-up just under the sand before it lifts
 bpy.context.view_layer.update()
@@ -173,17 +207,29 @@ T.drive(y97, "rotation_euler", sc, "y97_rise", "1.570796*(v*v*(3-2*v))", index=0
 T.drive(y97, "location", sc, "y97_rise", f"{Z0:.3f}*(1-v*v*(3-2*v))", index=2)
 T.sand_collar(sc, C_TL, y97, ground97)
 T.uplight(sc, C_TL, 1997, "y97_glow", 450.0)
-y04 = T.year_object("2004", "TL_Year_2004", C_TL, m_oil, extrude=0.22, bevel=0.05, voxel=0.025)
+y04 = T.year_object("2004", "TL_Year_2004", C_TL, m_glass, extrude=0.22, bevel=0.05, voxel=0.025)
 T.place(y04, 2004, z=0.0)
+y04o = T.year_object("2004", "TL_Year_2004_Oil", C_TL, m_oil, extrude=0.22, bevel=0.05, voxel=0.025, inset=0.04)
+T.place(y04o, 2004, z=0.0)
 # set into the sand only a little: sunk deeper, the base bar of each "2" disappears and the years read "3014", "3034"
 for yr, tilt, sink in ((2014, (2.5, -1.5), 0.035), (2019, (-1.5, 2.0), 0.03), (2024, (2.0, 1.0), 0.035)):
-    ob = T.year_object(str(yr), f"TL_Year_{yr}", C_TL, m_dorm, disp=0.035)
+    ob = T.year_object(str(yr), f"TL_Year_{yr}", C_TL, m_dorm, disp=0.015)
     T.place(ob, yr, z=-sink * T.H_YEAR, tilt=tilt)
 # the cluster, first oil, the hourglass funnel, the ring front
 T.cluster(sc, C_TL)
-T.first_oil(sc, C_TL)
-T.funnel(sc, C_TL)
+T.first_oil(sc, C_TL, height)
+T.funnel(sc, C_TL, z0=height(X97, SY))
 T.ring_front(sc, C_RING)
+T.ring_curtain(sc, C_RING)
+# the plant crumbles into sand as the ring reaches it (1997 layer: the grains appear where the plant has just dissolved)
+FAC = [o for o in bpy.data.collections["FACILITY"].all_objects if o.type == "MESH" and not o.name.startswith("Road_")
+       and "ChainLink" not in o.name and "GaugeFace" not in o.name]
+T.plant_crumble(sc, C_TL, FAC, RING_FRAMES, RING_RADII, cam_ref=(-185.0, SY - 18.0, 6.0))
+# glass inside glass, and oil: enough bounces for the 2004 vessel
+sc.cycles.max_bounces = max(sc.cycles.max_bounces, 12)
+sc.cycles.transmission_bounces = max(sc.cycles.transmission_bounces, 12)
+sc.cycles.transparent_max_bounces = max(sc.cycles.transparent_max_bounces, 16)
+sc.cycles.glossy_bounces = max(sc.cycles.glossy_bounces, 4)
 # a soft point of light at the 1997 base for the 'hidden' beat (the glow under the sand)
 bl = bpy.data.lights.new("TL_Y1997_BaseGlow", "POINT"); bl.color = (1.0, 0.62, 0.28); bl.shadow_soft_size = 1.5
 blo = bpy.data.objects.new("TL_Y1997_BaseGlow", bl); C_TL.objects.link(blo); blo.location = (X97 - 0.8, SY + T.Y_OFF - 1.6, 0.25)
@@ -198,40 +244,87 @@ cam = bpy.data.objects.new("CAM_2_Journey", cd); cams.objects.link(cam)
 tgt = bpy.data.objects.new("CAM_2_Journey_Target", None); cams.objects.link(tgt)
 con = cam.constraints.new("TRACK_TO"); con.target = tgt; con.track_axis = "TRACK_NEGATIVE_Z"; con.up_axis = "UP_Y"
 cd.dof.use_dof = True; cd.dof.focus_object = tgt; cd.dof.aperture_fstop = 11.0
-CAM = [  # frame, camera, target   (SY-relative y)
-    (288, (-226.0, -24.0, 8.0), (-168.0, 8.0, -4.0)),       # = last frame of Scene 01 (CAM_1D at rest)
-    (300, (-219.0, -22.6, 7.7), (-146.0, 7.0, -2.0)),       # 2A: the camera turns to follow the pulse
-    (312, (-206.0, -20.5, 7.0), (-108.0, 8.0, -0.2)),       #     the pulse stops on 1997; the ring is born
-    (330, (-176.0, -17.0, 5.0), (-86.0, 8.0, 0.6)),         #     the ring rushes past the camera
-    (356, (-118.0, -14.0, 2.4), (-80.0, 3.0, 1.0)),         #     1997 desert; gliding in low
-    (392, (-92.0, -6.8, 0.7), (-80.5, 5.5, 1.3)),           # 2B: low, at sand level, as 1997 breaks through
-    (430, (-85.2, -8.6, 0.85), (-80.3, 5.6, 1.7)),          #     arcing south round the rising year (F2)
-    (466, (-78.8, -9.2, 1.2), (-80.3, 5.8, 1.9)),           #     square on: the low sun rakes across its face
-    (500, (-79.6, -4.2, 2.6), (-80.2, 4.0, -0.2)),          #     tilt down: the light comes from under the sand
-    (548, (-50.0, -9.0, 2.8), (-24.0, 8.0, 0.9)),           # 2C: tracking along the seam to 2004
-    (600, (-42.5, -13.5, 5.4), (-21.0, 12.0, 0.8)),         # 2D: crane up as the cluster draws itself
-    (660, (-44.0, -20.0, 9.0), (-18.0, 12.0, 0.5)),         #     first oil, the glass year full
-    (712, (-160.0, -60.0, 18.0), (-10.0, 8.0, 0.0)),        # 2E: up and back: the road of time, towards the sun
-    (740, (-112.0, -22.0, 14.0), (-80.0, 0.0, -1.5)),       # 2F: the sand drains at 1997; the camera dives
-    (768, (-81.2, -2.4, 6.8), (-80.05, -0.3, -4.0)),        #     into the hourglass (Scene 03 begins below)
+# The camera path (motion pass). Waypoints: frame, camera, target (SY-relative y), tangent factor.
+# Tangent factor 1 = pass through at the natural speed (time-scaled Catmull-Rom), 0 = come to rest. The path is baked
+# per frame from cubic Hermite segments: velocity is continuous everywhere (no hidden stops, no snaps), it starts at rest
+# (the settled last frame of Scene 01), comes to rest once on purpose (the wide view, f724), and still moves at f768,
+# descending, so Scene 03 can carry on the same move.
+CAM = [
+    (288, (-226.0, -24.0, 8.0), (-168.0, 8.0, -4.0), 0.0),    # = last frame of Scene 01 (CAM_1D at rest)
+    (300, (-219.0, -22.6, 7.7), (-146.0, 7.0, -2.0), 1.0),    # 2A: the camera sets off after the pulse
+    (312, (-206.0, -20.5, 7.0), (-108.0, 8.0, -0.2), 1.0),    #     the pulse stops on 1997; the ring is born
+    (330, (-176.0, -17.0, 5.0), (-86.0, 8.0, 0.6), 1.0),      #     the plant crumbles to sand; the ring passes the camera
+    (356, (-118.0, -14.0, 2.4), (-80.0, 3.0, 1.0), 1.0),      #     1997 desert; gliding in low
+    (392, (-92.0, -6.8, 0.7), (-80.5, 5.5, 1.3), 1.0),        # 2B: at sand level as 1997 breaks out of the sand
+    (430, (-85.2, -8.6, 0.85), (-80.3, 5.6, 1.7), 1.0),       #     arcing round the lifting year
+    (466, (-78.8, -9.2, 1.2), (-80.3, 5.8, 1.9), 1.0),        #     square on: the low sun rakes across its face
+    (500, (-79.6, -4.2, 2.6), (-80.2, 4.0, -0.2), 1.0),       #     tilt down: light from under the sand ('hidden')
+    (548, (-50.0, -9.0, 2.8), (-24.0, 8.0, 0.9), 1.0),        # 2C: along the seam, the year marks lighting up, to 2004
+    (600, (-42.5, -13.5, 5.4), (-21.0, 12.0, 0.8), 1.0),      # 2D: rising as the cluster draws and the oil comes up
+    (660, (-46.0, -20.0, 9.0), (-19.0, 12.0, 0.5), 1.0),      #     the vessel filling with Zalzala's oil
+    (712, (-101.0, -20.5, 13.0), (-40.0, 16.0, 0.0), 0.25),   # 2E: back and up: 1997 slides in, the road of time ahead
+    (724, (-102.5, -20.3, 13.1), (-40.5, 15.8, 0.0), 0.0),    #     the one held moment: the whole road; sand starts to drain
+    (746, (-88.5, -6.2, 11.5), (-80.0, -0.3, -0.5), 1.0),     # 2F: up and over the hourglass at 1997, opening centred
+    (758, (-82.2, -1.9, 4.2), (-80.05, -0.15, -3.4), 1.0),    #     over the brink, tilting down the sand slope
+    (768, (-80.55, -0.7, -4.5), (-79.2, 0.55, -9.5), 0.55),   #     down the shaft, facing its layered wall; still descending
 ]
-for f, c, t in CAM:
-    cam.location = (c[0], SY + c[1], c[2]); cam.keyframe_insert("location", frame=f)
-    tgt.location = (t[0], SY + t[1], t[2]); tgt.keyframe_insert("location", frame=f)
+
+
+def hermite_path(keys):
+    """Per-frame positions through the waypoints: cubic Hermite, time-scaled Catmull-Rom tangents times each key's
+    factor; the last key keeps the velocity of the last segment (the move continues into Scene 03)."""
+    fr = [k[0] for k in keys]; P = [Vector(k[1]) for k in keys]; n = len(keys)
+    M = []
+    for i in range(n):
+        if i == 0:
+            m = (P[1] - P[0]) / (fr[1] - fr[0])
+        elif i == n - 1:
+            m = (P[-1] - P[-2]) / (fr[-1] - fr[-2])
+        else:
+            m = (P[i + 1] - P[i - 1]) / (fr[i + 1] - fr[i - 1])
+        M.append(m * keys[i][2])
+    outp = {}
+    for i in range(n - 1):
+        h = fr[i + 1] - fr[i]
+        for f in range(fr[i], fr[i + 1] + 1):
+            t = (f - fr[i]) / h
+            h00, h10, h01, h11 = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2
+            outp[f] = P[i] * h00 + M[i] * (h10 * h) + P[i + 1] * h01 + M[i + 1] * (h11 * h)
+    return outp
+
+
+cpath = hermite_path([(f, (c[0], SY + c[1], c[2]), w) for f, c, t, w in CAM])
+tpath = hermite_path([(f, (t[0], SY + t[1], t[2]), w) for f, c, t, w in CAM])
+# From the held wide view down into the shaft the camera tilts through ~80 deg. Interpolating the target position
+# would put most of that rotation in the last few frames (the target comes close to the camera); here the aim
+# DIRECTION is interpolated instead (Hermite on unit vectors, same tangent factors), so the tilt is even and smooth.
+AIM_FROM = 724
+ak = [(f, cpath[f], tpath[f], w) for f, c, t, w in CAM if f >= AIM_FROM]
+dirs = hermite_path([(f, tuple((tt - cc).normalized()), w) for f, cc, tt, w in ak])
+dist = hermite_path([(f, ((tt - cc).length, 0.0, 0.0), w) for f, cc, tt, w in ak])
+for f in dirs:
+    tpath[f] = cpath[f] + dirs[f].normalized() * dist[f].x
+for f in sorted(cpath):
+    cam.location = cpath[f]; cam.keyframe_insert("location", frame=f)
+    tgt.location = tpath[f]; tgt.keyframe_insert("location", frame=f)
 for ob in (cam, tgt):
     cb_ = anim_utils.action_get_channelbag_for_slot(ob.animation_data.action, ob.animation_data.action_slot)
     for fc in cb_.fcurves:
         for kp in fc.keyframe_points:
-            kp.interpolation = "BEZIER"; kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+            kp.interpolation = "LINEAR"
         fc.update()
 mk = sc.timeline_markers.new("CAM_2_J", frame=F0); mk.camera = cam
-# 2E: a slow push from 35 to 55 mm while craning back draws the road ahead together; back to 35 mm for the dive
-for f, lens in ((289, 35.0), (660, 35.0), (712, 50.0), (744, 35.0)):
-    cd.lens = lens; cd.keyframe_insert("lens", frame=f)
+cd.lens = 35.0          # one focal length for the whole journey: every change of framing is a real camera move
+# report the motion (speed per frame) so the pass can be checked numerically
+sp = [((cpath[f + 1] - cpath[f]).length, f) for f in range(288, 768)]
+print("CAM speed m/frame: max %.2f at f%d; f288 %.3f; f723-725 %.3f; f767 %.3f" %
+      (max(sp)[0], max(sp)[1], sp[0][0], (cpath[725] - cpath[723]).length / 2, sp[-1][0]))
 
 # ---------------------------------------------------------------- view layers
 vlP = sc.view_layers[0]; vlP.name = "Present"; vlP.use_pass_position = True
 vlY = sc.view_layers.new("Y1997"); vlY.use_pass_position = True
+for vl_ in (vlP, vlY):
+    vl_.pass_alpha_threshold = 0.5    # the dust curtain (alpha <= 0.42) is never written into the Position pass
 vlY["cut_on"] = 0.0      # the 1997 world is whole: no section cut (VIEW_LAYER attributes read this before the scene's)
 
 
@@ -283,30 +376,47 @@ def ring_dist(rl):
     s = node("ShaderNodeSeparateXYZ"); Lk.new(rl.outputs["Position"], s.inputs[0])
     dx = op("SUBTRACT", s.outputs["X"], X97); dy = op("SUBTRACT", s.outputs["Y"], SY)
     dh = op("SQRT", op("ADD", op("MULTIPLY", dx, dx), op("MULTIPLY", dy, dy)))
-    # higher points are reached a little later: structures are washed away from the ground up
-    deff = op("ADD", dh, op("MULTIPLY", op("MAXIMUM", s.outputs["Z"], 0.0), 0.35))
+    # the front leans outward: higher parts are reached first, so structures erode from the top down into the sand
+    # (T.ring_metric: the crumbling grains use the same distance)
+    deff = op("SUBTRACT", dh, op("MULTIPLY", op("MAXIMUM", s.outputs["Z"], 0.0), T.RING_TOP_FIRST))
+    # an organic, world-fixed irregularity: the front is never a clean circle; the edge breaks up as it crumbles
+    # (T.RING_NOISE: the ground light, the dust curtain and the front grains follow the same edge)
+    for sc_, det, amp in T.RING_NOISE:
+        n_ = node("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = sc_; n_.inputs["Detail"].default_value = det
+        Lk.new(rl.outputs["Position"], n_.inputs["Vector"])
+        deff = op("ADD", deff, op("MULTIPLY", op("SUBTRACT", n_.outputs["Fac"], 0.5), amp))
     has = op("GREATER_THAN", op("ADD", op("ABSOLUTE", s.outputs["X"]), op("ABSOLUTE", s.outputs["Y"])), 0.001)
     above = op("GREATER_THAN", s.outputs["Z"], -0.05)
-    return deff, op("MULTIPLY", has, above)
+    return deff, op("MULTIPLY", has, above), has
 
 
-dP, useP = ring_dist(rP)
-dY, _ = ring_dist(rY)
+dP, useP, hasP = ring_dist(rP)
+dY, _, hasY = ring_dist(rY)
 # A pixel whose present-day surface stands on or above the ground (plant, roads, sand) switches when the ring reaches
 # that surface. A pixel that looks into the open section (strata wall, void below the cut) switches when the ring
 # reaches the 1997 ground seen at that pixel: the cut heals exactly where the ring crosses the sand.
 d = op("ADD", op("MULTIPLY", dP, useP), op("MULTIPLY", dY, op("SUBTRACT", 1.0, useP)))
 R = op("ADD", 0.0, 0.0, name="RING_R")             # set per frame by render_sc02.py (= scene ring_r)
 k = node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
-Lk.new(d, k.inputs["Value"]); Lk.new(op("SUBTRACT", R, 2.5), k.inputs["From Min"]); Lk.new(op("ADD", R, 2.5), k.inputs["From Max"])
+Lk.new(d, k.inputs["Value"]); Lk.new(op("SUBTRACT", R, 1.2), k.inputs["From Min"]); Lk.new(op("ADD", R, 1.2), k.inputs["From Max"])
 # a slight blur of the mask: motion blur averages the Position pass, which would otherwise stipple the ring edge
 kb = node("CompositorNodeBlur"); kb.inputs["Size"].default_value = (4, 4); Lk.new(k.outputs[0], kb.inputs["Image"])
+# just ahead of the front the present-day surfaces turn to sand (their own light and shade, the colour of sand), so a
+# structure becomes sand first and then crumbles: nothing simply disappears
+R_ = op("ADD", 0.0, 0.0, name="RING_R2")           # = RING_R (set per frame by render_sc02.py)
+sf = node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
+Lk.new(dP, sf.inputs["Value"]); Lk.new(op("ADD", R_, 12.0), sf.inputs["From Min"]); Lk.new(op("ADD", R_, 0.6), sf.inputs["From Max"])
+lum = node("CompositorNodeRGBToBW"); Lk.new(rP.outputs["Image"], lum.inputs[0])
+sandc = node("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); sandc.inputs["Factor"].default_value = 1.0
+Lk.new(op("MULTIPLY", lum.outputs[0], 1.3), sandc.inputs["A"]); sandc.inputs["B"].default_value = (0.98, 0.74, 0.50, 1)
+pres = node("ShaderNodeMix", data_type="RGBA"); Lk.new(op("MULTIPLY", op("MULTIPLY", sf.outputs[0], useP), 0.85), pres.inputs["Factor"])
+Lk.new(rP.outputs["Image"], pres.inputs["A"]); Lk.new(sandc.outputs["Result"], pres.inputs["B"])
 mix = node("ShaderNodeMix", data_type="RGBA"); Lk.new(kb.outputs["Image"], mix.inputs["Factor"])
-Lk.new(rY.outputs["Image"], mix.inputs["A"]); Lk.new(rP.outputs["Image"], mix.inputs["B"])
-# the light of the ring front itself (thin, warm, fading with the ring)
-g = op("EXPONENT", op("MULTIPLY", op("POWER", op("DIVIDE", op("SUBTRACT", d, R), 3.0), 2.0), -1.0))
-G = op("MULTIPLY", g, op("ADD", 0.0, 0.0, name="RING_GLOW"))
-glow = node("ShaderNodeMix", data_type="RGBA", blend_type="ADD"); Lk.new(op("MULTIPLY", G, 0.45), glow.inputs["Factor"])
+Lk.new(rY.outputs["Image"], mix.inputs["A"]); Lk.new(pres.outputs["Result"], mix.inputs["B"])
+# the light of the ring front on the surfaces it is changing (thin, warm, fading with the ring; never on the sky)
+g = op("EXPONENT", op("MULTIPLY", op("POWER", op("DIVIDE", op("SUBTRACT", d, R), 1.8), 2.0), -1.0))
+G = op("MULTIPLY", op("MULTIPLY", g, op("ADD", 0.0, 0.0, name="RING_GLOW")), op("MAXIMUM", hasP, hasY))
+glow = node("ShaderNodeMix", data_type="RGBA", blend_type="ADD"); Lk.new(op("MULTIPLY", G, 0.3), glow.inputs["Factor"])
 Lk.new(mix.outputs["Result"], glow.inputs["A"]); glow.inputs["B"].default_value = (1.0, 0.72, 0.42, 1)
 # before the ring and after it: one layer only (set per frame by render_sc02.py)
 fP = node("ShaderNodeMix", data_type="RGBA"); fP.name = fP.label = "ONLY_PRESENT"
