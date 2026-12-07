@@ -1,37 +1,48 @@
-"""Revision 3 section-cut geology: a sculpted 3D cut face for the Scene 01 -> underground transition.
+"""Revision 3b section-cut geology: a sculpted 3D cut face for the Scene 01 -> underground transition.
 
 ILLUSTRATIVE AND NOT TO SCALE. Generic near-surface desert layers (wind-blown sand, a gravelly calcrete crust,
-cross-bedded sandstone, mudstone, nodular limestone, sandstone, shale) are used only to make the cutaway read as real
-rock. They are not the Harweel stratigraphy: the source gives only "oil trapped in rock between salt layers, 3-5 km
-deep", which is shown later (Scene 03, Asset A). No reservoir, oil, salt, wells or depths are shown here.
+cross-bedded sandstone, mudstone, nodular limestone, sandstone, shale) are used only to make the cutaway read as rock.
+They are not the Harweel stratigraphy: the source gives only "oil trapped in rock between salt layers, 3-5 km deep",
+which is shown later (Scene 03, Asset A). No reservoir, oil, salt, wells or depths are shown here, and no structural
+claim is made: the beds stay near-horizontal.
 
-The face is one mesh. Every layer is its own block of rows, so bed contacts are exact and crisp. The upper beds (seen in
-close-up straight after the cut) use finer columns; a coarser bed joins the finer bed above it through shared contact
-vertices (n-gons along the contact), so there are no cracks. Relief (displacement towards the viewer, -Y) is continuous
-across contacts and combines: differential erosion (hard beds stand proud, soft beds are recessed), multi-scale
-roughness, weathered bed partings, near-vertical fractures and joints (grooves), limestone nodules, pebbles in the gravel.
-Per-vertex attributes drive the shading: crack, nodule, pebble, pebble_id, parting, bed_p, layer_u, relief.
+Natural forms, not courses of masonry (revision 3b):
+- contacts: the older beds share a gentle undulation, and each bed thickens and thins on its own (lenses); the sandstone
+  base is erosive, scouring channel-shaped lenses into the mudstone; the calcrete crust has an irregular, pocketed base;
+- relief (displacement towards the viewer, -Y): hard beds weather into rounded ledges whose protrusion comes and goes
+  along the face; soft beds recess in smooth hollows; broad spall scoops and a long, gentle undulation break the plane;
+  all of it grows in below the lip, so the glowing cut edge stays on the section line;
+- internal bedding follows each bed's base (it sags with the channel fills) and fades in and out laterally;
+- fractures wander, splay, open and taper; they live in the brittle beds (crust, sandstones, limestone) and stop at the
+  soft mudstone and shale, as joints commonly do.
+The face is one mesh. Every layer is its own block of rows, so bed contacts are exact; a coarser bed joins the finer bed
+above it through shared contact vertices (n-gons along the contact), so there are no cracks. Per-vertex attributes drive
+the shading: crack, nodule, pebble, pebble_id, parting, bed_p, layer_u, relief.
 """
 import numpy as np
 import bpy
 
 # name, depth top, depth bottom (m below the surface), light colour, dark colour, hardness (protrusion, m), row step, kind, level
 LAYERS = [
-    ("L01_SurfaceSand", 0.0, 0.8, (0.80, 0.57, 0.36), (0.66, 0.44, 0.26), -0.07, 0.02, "sand", 0),
-    ("L02_GravelCrust", 0.8, 2.4, (0.82, 0.74, 0.60), (0.62, 0.53, 0.41), 0.24, 0.02, "gravel", 0),
-    ("L03_Sandstone", 2.4, 8.5, (0.84, 0.54, 0.31), (0.62, 0.34, 0.18), 0.12, 0.03, "sandstone", 0),
-    ("L04_Mudstone", 8.5, 12.5, (0.45, 0.28, 0.23), (0.31, 0.19, 0.16), -0.42, 0.05, "mud", 1),
-    ("L05_Limestone", 12.5, 21.0, (0.84, 0.81, 0.72), (0.66, 0.62, 0.54), 0.36, 0.05, "lime", 1),
-    ("L06_Sandstone", 21.0, 30.0, (0.74, 0.44, 0.27), (0.53, 0.29, 0.17), 0.12, 0.1, "sandstone", 2),
-    ("L07_Shale", 30.0, 40.0, (0.39, 0.38, 0.40), (0.24, 0.23, 0.26), -0.34, 0.12, "shale", 2),
-    ("L08_Deeper", 40.0, 600.0, (0.30, 0.27, 0.29), (0.16, 0.15, 0.17), 0.0, 0.0, "deep", 2),
+    ("L01_SurfaceSand", 0.0, 0.8, (0.93, 0.64, 0.38), (0.80, 0.50, 0.28), -0.06, 0.02, "sand", 0),
+    ("L02_GravelCrust", 0.8, 2.4, (0.90, 0.68, 0.45), (0.74, 0.50, 0.32), 0.22, 0.02, "gravel", 0),
+    ("L03_Sandstone", 2.4, 8.5, (0.95, 0.58, 0.29), (0.74, 0.38, 0.18), 0.18, 0.03, "sandstone", 0),
+    ("L04_Mudstone", 8.5, 12.5, (0.62, 0.29, 0.22), (0.44, 0.19, 0.16), -0.42, 0.05, "mud", 1),
+    ("L05_Limestone", 12.5, 21.0, (0.90, 0.87, 0.78), (0.66, 0.66, 0.64), 0.36, 0.05, "lime", 1),
+    ("L06_Sandstone", 21.0, 30.0, (0.86, 0.50, 0.31), (0.60, 0.32, 0.21), 0.16, 0.1, "sandstone", 2),
+    ("L07_Shale", 30.0, 40.0, (0.42, 0.36, 0.48), (0.25, 0.22, 0.31), -0.32, 0.12, "shale", 2),
+    ("L08_Deeper", 40.0, 600.0, (0.22, 0.21, 0.34), (0.11, 0.11, 0.20), 0.0, 0.0, "deep", 2),
 ]
+BRITTLE = ("gravel", "sandstone", "lime")
 LIP = 0.02               # the lip (ground edge) stands 2 cm proud of the cut plane
 DET = (-330.0, -50.0)    # x range with sculpted relief (the transition is framed around x = -187)
 CORE = (-196.0, -176.0)  # 2 cm columns in the upper beds (the camera passes 1-3 m from the face here)
 NEAR = (-212.0, -164.0)  # 5 cm columns
 MID = (-236.0, -142.0)   # 10 cm columns
-ROUGH = {"sand": 0.02, "gravel": 0.04, "sandstone": 0.035, "mud": 0.03, "lime": 0.045, "shale": 0.03, "deep": 0.03}
+ROUGH = {"sand": 0.02, "gravel": 0.035, "sandstone": 0.03, "mud": 0.025, "lime": 0.035, "shale": 0.025, "deep": 0.025}
+# erosive channel scours at the base of the upper sandstone: (centre x, half-width, depth) - illustrative shapes only
+CHANNELS = [(-171.0, 17.0, 2.4), (-204.0, 8.0, 1.2), (-131.0, 12.0, 1.8), (-246.0, 14.0, 1.6), (-292.0, 10.0, 1.3),
+            (-96.0, 15.0, 2.0), (-63.0, 9.0, 1.1)]
 
 
 # ------------------------------------------------------------------------------------------------ numpy noise
@@ -74,17 +85,28 @@ def level_columns():
 
 
 def contacts(x, top):
-    """Height of each contact (top of L01, then the base of every layer): beds thicken and thin gently along the section."""
+    """Height of each contact (top of L01, then the base of every layer). See the module notes: shared gentle
+    undulation, beds that thicken and thin, channel scours at the sandstone base, a pocketed calcrete base."""
+    ref = float(np.median(top))
+    reg = 0.7 * np.sin(x / 88.0 + 0.6) + 0.35 * np.sin(x / 37.0 + 2.0) + 0.004 * (x + 187.0)
     out = [top.copy()]
     for k, L in enumerate(LAYERS):
         d = L[2]
         if d >= 600:
             out.append(top - 600.0)
             continue
-        a = 0.2 + 0.05 * d
-        wav = a * np.sin(x / (61 + 13 * k) + k * 1.7) + 0.55 * a * np.sin(x / (17 + 3 * k) + 2.1 * k)
-        wav += 0.5 * a * fbm(x, np.full_like(x, d), 0.06, 3, 400 + k)
-        out.append(top - d + wav)
+        if k == 0:    # loose sand: thicker in drifts
+            z = top - d + 0.3 * fbm(x, np.full_like(x, 1.0), 0.09, 3, 401)
+        elif k == 1:  # calcrete crust: irregular, pocketed base
+            z = top - d + 0.45 * fbm(x, np.full_like(x, 2.0), 0.16, 3, 402) + 0.22 * fbm(x, np.full_like(x, 3.0), 0.7, 2, 403)
+        else:         # older beds: shared undulation + each contact's own thickening and thinning
+            a = 0.35 + 0.035 * d
+            z = ref - d + reg + a * fbm(x, np.full_like(x, d), 0.022, 3, 400 + k) + 0.25 * a * np.sin(x / (23 + 5 * k) + k)
+            if k == 2:  # erosive base of the sandstone: channel scours into the mudstone
+                for xc, hw, dep in CHANNELS:
+                    q = np.clip(1 - ((x - xc) / hw) ** 2, 0, 1)
+                    z = z - dep * q ** 0.8 * (1 + 0.12 * np.sin(x * 0.9 + xc))
+        out.append(z)
     for k in range(1, len(out)):  # keep every bed at least 0.5 m thick
         out[k] = np.minimum(out[k], out[k - 1] - 0.5)
     return out
@@ -102,77 +124,79 @@ def _row_params(k, thick):
 
 
 # ------------------------------------------------------------------------------------------------ fields per layer
-def _blocks(X, bed_p, period, sp, seed, spacing, amp, width, keep=1.0, lean=0.0):
-    """Joint-bounded blocks inside each bed (bed index = floor(bed_p)): every block stands a little proud or recessed,
-    the joints between them are grooves. Joints are irregularly spaced, staggered from bed to bed, not all beds are
-    broken at the same place, and all the joints of one bed lean slightly the same way."""
-    n = np.floor(bed_p).astype(np.int64)
-    off = np.zeros_like(X); g = np.zeros_like(X)
-    for b in np.unique(n):
-        m = n == b
-        r = np.random.default_rng([seed, int(b) + 100000])
-        J = DET[0] - r.uniform(0, spacing[1]) + np.cumsum(r.uniform(spacing[0], spacing[1], int((DET[1] - DET[0]) / spacing[0]) + 4))
-        J = J[r.random(len(J)) < keep]
-        if len(J) < 2:
-            continue
-        xs = X[m] + r.uniform(-lean, lean) * (bed_p[m] - b - 0.5) * period
-        i = np.searchsorted(J, xs)
-        i0, i1 = np.clip(i - 1, 0, len(J) - 1), np.clip(i, 0, len(J) - 1)
-        d = np.minimum(np.abs(xs - J[i0]), np.abs(xs - J[i1]))
-        off[m] = (_hash(np.full_like(i, b), i, seed) * 2 - 1) * amp
-        w = np.maximum(width, 0.8 * sp[m])
-        g[m] = np.exp(-(d / w) ** 2) * (width >= 0.3 * sp[m])
-    return off, g
+def _prot(k, x):
+    """Protrusion of bed k (m, + towards the viewer): its hardness, varying along the face (ledges come and go)."""
+    h = LAYERS[k][5]
+    if k == 0:
+        return np.full_like(x, h)
+    m = 0.5 + np.clip(0.5 + 0.9 * fbm(x, np.full_like(x, 9.0 * k), 0.04, 3, 500 + k), 0, 1)  # 0.5 .. 1.5
+    return h * m
 
 
-def _layer_fields(k, X, Z, U, T, detw, rng):
+def _scoops(rng):
+    """Broad spall scoops where pieces of the face have broken away: (x, z, rx, rz, depth)."""
+    n = int((DET[1] - DET[0]) * 0.45)
+    xs = rng.uniform(DET[0] + 6, DET[1] - 6, n); zs = rng.uniform(-36.0, -2.0, n)
+    rx = rng.uniform(1.2, 4.5, n); rz = rx * rng.uniform(0.45, 0.9, n); dp = rng.uniform(0.12, 0.4, n)
+    return list(zip(xs, zs, rx, rz, dp))
+
+
+def _layer_fields(k, X, Z, U, T, detw, rng, top, scoops):
     name, d0, d1, chi, clo, h, step, kind, lev = LAYERS[k]
-    hard = [L[5] for L in LAYERS]
-    h_up = LIP if k == 0 else hard[k - 1]
-    h_dn = hard[k + 1] if k + 1 < len(hard) else h
-    a_up = ROUGH[kind] if k == 0 else ROUGH[LAYERS[k - 1][7]]
-    a_dn = ROUGH[LAYERS[k + 1][7]] if k + 1 < len(LAYERS) else ROUGH[kind]
     wx = X[0]
     sp = np.repeat(np.gradient(wx)[None, :], len(X), 0)  # local column spacing (grooves never thinner than the mesh)
     dt, db = (1 - U) * T, U * T
+    # -- bed profile: rounded hard ledges, smooth soft hollows; the contact value is shared by both beds
+    P = _prot(k, wx)[None, :]
+    c_top = (LIP if k == 0 else (_prot(k - 1, wx) + _prot(k, wx)) / 2)
+    c_bot = ((_prot(k, wx) + _prot(k + 1, wx)) / 2) if k + 1 < len(LAYERS) else _prot(k, wx)
+    c_top = np.broadcast_to(c_top, wx.shape)[None, :]; c_bot = np.broadcast_to(c_bot, wx.shape)[None, :]
+    lin = c_bot + (c_top - c_bot) * U
+    if h >= 0:  # quarter-round corners of radius r0 at both contacts, flat-fronted between
+        r0 = np.minimum(0.5, 0.45 * T)
+        S = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(dt, db) / r0, 0, 1)) ** 2, 0, 1))
+    else:
+        S = np.sin(np.pi * U) ** 0.8
+    base = lin + (P - lin) * S
+    # -- roughness (smooth, stylised), blended across contacts so there is no step
     wt = np.clip(1 - dt / 0.3, 0, 1) ** 2
     wb = np.clip(1 - db / 0.3, 0, 1) ** 2
     wi = np.clip(1 - wt - wb, 0, 1)
-    # differential erosion: soft beds are scooped out (deepest mid-bed), hard beds stand proud as ledges
-    interior = h * (np.sin(np.pi * U) ** 0.4 if h < 0 else 1.0)
-    base = interior * wi + wt * (h + h_up) / 2 + wb * (h + h_dn) / 2
+    a_up = ROUGH[kind] if k == 0 else ROUGH[LAYERS[k - 1][7]]
+    a_dn = ROUGH[LAYERS[k + 1][7]] if k + 1 < len(LAYERS) else ROUGH[kind]
     amp = ROUGH[kind] * wi + wt * (ROUGH[kind] + a_up) / 2 + wb * (ROUGH[kind] + a_dn) / 2
-    rough = (fbm(X, Z, 0.9, 5, 11) + 0.45 * fbm(X, Z, 5.0, 3, 23)) * amp
-    # the cut is not a perfect plane: broad undulation, growing below the top 1.5 m (the lip stays on the section line)
-    depth_ = -Z + Z[0][None, :]
-    rough += 0.22 * fbm(X, Z, 0.045, 3, 71) * np.clip(depth_ / 1.5, 0, 1)
-    if kind in ("mud", "shale"):  # fissile: flaky bed-parallel ridges
-        rough += 0.03 * fbm(X, Z, 2.5, 3, 31, aniso=0.1) * wi
+    rough = (fbm(X, Z, 0.45, 3, 11) + 0.35 * fbm(X, Z, 1.8, 2, 23)) * amp
+    # -- the face is not a plane: long gentle undulation and spall scoops, growing in below the lip (depth from the surface)
+    dep = top[None, :] - Z
+    grow = np.clip((dep - 0.4) / 1.6, 0, 1)
+    big = 0.5 * fbm(X, Z, 0.028, 3, 71) + 0.15 * fbm(X, Z, 0.11, 2, 72)
+    for xc, zc, rx, rz, dp in scoops:
+        j0, j1 = np.searchsorted(wx, xc - rx), np.searchsorted(wx, xc + rx)
+        if j1 <= j0:
+            continue
+        q = np.clip(1 - ((X[:, j0:j1] - xc) / rx) ** 2 - ((Z[:, j0:j1] - zc) / rz) ** 2, 0, 1)
+        big[:, j0:j1] -= dp * q ** 1.5
+    big *= grow
+    if kind in ("mud", "shale"):  # fissile: soft bed-parallel ridges
+        rough += 0.02 * fbm(X, Z, 2.0, 2, 31, aniso=0.1) * wi
+    # -- internal bedding follows the bed's base (it sags with the channel fills) and fades in and out
+    s_ = db
     part = np.zeros_like(U); bed_p = np.zeros_like(U)
     crack = np.zeros_like(U); nod = np.zeros_like(U); peb = np.zeros_like(U); pid = np.zeros_like(U)
-    blk = np.zeros_like(U)
-    if kind == "sandstone":  # cross-bedded sets of uneven thickness (wedges that thin out) separated by partings
-        zz = Z + 0.5 * fbm(X, Z, 0.07, 3, 37) + 0.12 * np.sin(X * 0.17)
-        bed_p = (zz + 0.3 * np.sin(zz * 2.1 + 0.7)) / 0.95
-        blk, g = _blocks(X, bed_p, 0.95, sp, 5 + k, (4.0, 13.0), 0.03, 0.018, keep=0.35, lean=0.25)
-    elif kind == "lime":  # wavy thin beds ~0.55 m, a few joints
-        zz = Z + 0.22 * fbm(X, Z, 0.12, 3, 41)
-        bed_p = (zz + 0.12 * np.sin(zz * 3.3)) / 0.55
-        blk, g = _blocks(X, bed_p, 0.55, sp, 9, (2.0, 6.0), 0.05, 0.022, keep=0.6, lean=0.3)
-    elif kind in ("mud", "shale"):  # blocky (hackly) breakage along thin beds: small irregular blocks, fine joints
-        zz = Z + 0.1 * fbm(X, Z, 0.15, 3, 43)
-        per = 0.42 if kind == "mud" else 0.3
-        bed_p = zz / per
-        blk, g = _blocks(X, bed_p, per, sp, 13 + k, (0.7, 2.4), 0.05 if kind == "mud" else 0.035, 0.016, keep=0.75, lean=0.2)
-        crack = np.maximum(crack, 0.55 * g * wi)
+    if kind == "sandstone":
+        per = 0.95
+        bed_p = (s_ + 0.35 * fbm(X, Z, 0.06, 2, 37) + 0.1 * np.sin(X * 0.13)) / per
+    elif kind == "lime":
+        per = 0.6
+        bed_p = (s_ + 0.15 * fbm(X, Z, 0.1, 3, 41) + 0.06 * np.sin(s_ * 3.3)) / per
+    elif kind in ("mud", "shale", "deep"):
+        per = 0.3
+        bed_p = (s_ + 0.06 * fbm(X, Z, 0.15, 2, 43)) / per
     if kind in ("sandstone", "lime"):
-        pw = np.maximum(0.045, 1.3 * step) / (0.95 if kind == "sandstone" else 0.55)
-        part = 0.6 * np.exp(-((bed_p - np.round(bed_p)) / pw) ** 2) * wi * np.clip(0.5 + 1.5 * fbm(X, np.round(bed_p), 0.08, 2, 53), 0.15, 1)
-        crack = np.maximum(crack, g * wi)
-    relief = base + rough + blk * wi - 0.05 * part - 0.06 * crack
-    if kind in ("gravel", "sandstone", "lime"):  # spalls: shallow scoops where pieces of the face have broken away
-        sp_ = fbm(X, Z, 0.55, 3, 61 + k)
-        relief -= 0.05 * np.clip((sp_ - 0.28) / 0.12, 0, 1) * wi
+        pw = np.maximum(0.05, 1.4 * step) / per
+        fade = np.clip(0.4 + 1.6 * fbm(X, np.round(bed_p), 0.05, 2, 53), 0, 1)
+        part = 0.6 * np.exp(-((bed_p - np.round(bed_p)) / pw) ** 2) * wi * fade
+    relief = base + rough + big - 0.04 * part
     on = np.nonzero((wx > DET[0]) & (wx < DET[1]))[0]
     x_lo, x_hi = wx[on[0]], wx[on[-1]]
     zb, zt = Z[-1], Z[0]
@@ -185,25 +209,37 @@ def _layer_fields(k, X, Z, U, T, detw, rng):
         q = np.clip(1 - ((X[:, j0:j1] - x) / rx) ** 2 - ((Z[:, j0:j1] - zc[None, :]) / rz) ** 2, 0, 1)
         return j0, j1, q
 
-    if kind == "lime":
-        # nodular horizons: nodules cluster along a few bed-parallel levels
-        horizons = rng.uniform(0.06, 0.94, 10)
-        nn = int((x_hi - x_lo) * (d1 - d0) * 1.5)
-        nx_ = rng.uniform(x_lo, x_hi, nn)
-        nu = np.clip(rng.choice(horizons, nn) + rng.normal(0, 0.01, nn), 0.04, 0.96)
-        rx = rng.uniform(0.1, 0.45, nn); rz = rx * rng.uniform(0.35, 0.6, nn); ht = rng.uniform(0.035, 0.1, nn)
-        for x, u, a, c, hh in zip(nx_, nu, rx, rz, ht):
-            s_ = stamp(x, u, a, c)
-            if s_ is None:
+    if kind == "gravel":
+        # calcrete: a lumpy, nodular crust (rounded lumps of all sizes), not a smooth slab
+        nn = int((x_hi - x_lo) * (d1 - d0) * 2.2)
+        lx = rng.uniform(x_lo, x_hi, nn); lu = rng.uniform(0.05, 0.95, nn)
+        lr = rng.uniform(0.1, 0.38, nn); lz = lr * rng.uniform(0.5, 0.9, nn); lh = rng.uniform(0.025, 0.07, nn)
+        for x, u, a, c, hh in zip(lx, lu, lr, lz, lh):
+            s2 = stamp(x, u, a, c)
+            if s2 is None:
                 continue
-            j0, j1, q = s_
-            relief[:, j0:j1] += hh * q ** 0.5
+            j0, j1, q = s2
+            relief[:, j0:j1] += hh * q ** 0.6 * wi[:, j0:j1]
+            nod[:, j0:j1] = np.maximum(nod[:, j0:j1], q ** 0.5)
+    if kind == "lime":
+        # nodular horizons: rounded nodules cluster along a few bed-parallel levels
+        horizons = rng.uniform(0.06, 0.94, 10)
+        nn = int((x_hi - x_lo) * (d1 - d0) * 1.3)
+        nx_ = rng.uniform(x_lo, x_hi, nn)
+        nu = np.clip(rng.choice(horizons, nn) + rng.normal(0, 0.012, nn), 0.04, 0.96)
+        rx = rng.uniform(0.12, 0.5, nn); rz = rx * rng.uniform(0.4, 0.65, nn); ht = rng.uniform(0.03, 0.08, nn)
+        for x, u, a, c, hh in zip(nx_, nu, rx, rz, ht):
+            s2 = stamp(x, u, a, c)
+            if s2 is None:
+                continue
+            j0, j1, q = s2
+            relief[:, j0:j1] += hh * q ** 0.6
             nod[:, j0:j1] = np.maximum(nod[:, j0:j1], q ** 0.35)
     relief *= detw[None, :]
     pebbles = []
     if kind in ("gravel", "sand"):
         # real pebble instances half-embedded in the face (crisp at any distance); densest around the dive point
-        dens = 60.0 if kind == "gravel" else 3.0
+        dens = 26.0 if kind == "gravel" else 3.0
         for (a, b, f) in ((x_lo + 12, x_hi - 12, 0.3), (NEAR[0], NEAR[1], 0.7)):
             npb = int((b - a) * (d1 - d0) * dens * f)
             px = rng.uniform(a, b, npb); pu = rng.uniform(0.06, 0.94, npb)
@@ -219,38 +255,66 @@ def _layer_fields(k, X, Z, U, T, detw, rng):
                 _sp=sp, _pebbles=pebbles)
 
 
+def _trace(rng, x0, z0, ang, length):
+    """A wandering fracture trace: short steps whose direction drifts around `ang` (radians from vertical)."""
+    pts = [(x0, z0)]; a = ang; tot = 0.0
+    while tot < length:
+        st = rng.uniform(0.2, 0.6)
+        a = float(np.clip(a + rng.normal(0, 0.14), ang - 0.4, ang + 0.4))
+        pts.append((pts[-1][0] + st * np.sin(a), pts[-1][1] - st * np.cos(a))); tot += st
+    return pts
+
+
 def _fractures(V, A, rng):
-    """Near-vertical fractures (some cut several beds), regular joints in the limestone and short cracks: carved as
-    grooves (pushed back, +Y) and recorded in the 'crack' attribute. They use x and z only, so they cross contacts."""
+    """Natural fractures, carved as grooves (pushed back, +Y) and recorded in 'crack': main fractures that wander,
+    splay and open towards their middle (mostly near-vertical, some oblique), plus short cracks. They are carved in the
+    brittle beds only, so they stop at the soft mudstone and shale. They use x and z only, so they cross contacts."""
     x, z = V[:, 0], V[:, 2]
+    brittle = np.isin(A["_layer"], [k for k, L in enumerate(LAYERS) if L[7] in BRITTLE]).astype(np.float64)
+    soft_f = 0.15 + 0.85 * brittle  # a faint continuation only, in the soft beds
     lines = []
-    lo, hi = DET[0] + 4, DET[1] - 4
-    for _ in range(int((hi - lo) / 7)):  # long fractures through sandstone, mudstone and limestone
-        x0 = rng.uniform(lo, hi); z0 = rng.uniform(-14, -4); z1 = z0 - rng.uniform(6, 20)
-        lines.append((x0, z0, x0 + rng.uniform(-1.5, 1.5), z1, rng.uniform(0.04, 0.08), rng.uniform(0.025, 0.045)))
-    for _ in range(int((hi - lo) * 1.2)):  # hairline cracks anywhere below the gravel crust
-        x0 = rng.uniform(lo, hi); z0 = rng.uniform(-38, -2.6); L = rng.uniform(0.3, 1.6)
-        lines.append((x0, z0, x0 + rng.uniform(-0.5, 0.5), z0 - L, rng.uniform(0.012, 0.03), rng.uniform(0.008, 0.016)))
+    lo, hi = DET[0] + 6, DET[1] - 6
+    for _ in range(int((hi - lo) / 6.0)):
+        x0 = rng.uniform(lo, hi); z0 = rng.uniform(-24.0, -2.6)
+        ang = rng.normal(0, 0.08) if rng.random() < 0.7 else float(rng.choice([-1, 1])) * rng.uniform(0.3, 0.55)
+        L = rng.uniform(2.0, 9.0); w = rng.uniform(0.025, 0.05); d = rng.uniform(0.05, 0.1)
+        pts = _trace(rng, x0, z0, ang, L)
+        lines.append((pts, w, d))
+        for _ in range(int(rng.integers(0, 3))):  # splays
+            i = int(rng.integers(1, len(pts) - 1)) if len(pts) > 2 else 0
+            lines.append((_trace(rng, pts[i][0], pts[i][1], ang + float(rng.choice([-1, 1])) * rng.uniform(0.3, 0.6),
+                                 L * rng.uniform(0.2, 0.5)), w * 0.6, d * 0.7))
+    for _ in range(int((hi - lo) * 0.45)):  # short cracks
+        x0 = rng.uniform(lo, hi); z0 = rng.uniform(-30.0, -2.6)
+        lines.append((_trace(rng, x0, z0, rng.normal(0, 0.35), rng.uniform(0.4, 1.4)), rng.uniform(0.012, 0.02), rng.uniform(0.012, 0.025)))
     order = np.argsort(x)
     xs_sorted = x[order]
-    for (x0, z0, x1, z1, depth, width) in lines:
-        pad = max(width, 0.2) * 4 + 0.08
-        i0, i1 = np.searchsorted(xs_sorted, min(x0, x1) - pad), np.searchsorted(xs_sorted, max(x0, x1) + pad)
-        cand = order[i0:i1]
-        cand = cand[(z[cand] < max(z0, z1) + pad) & (z[cand] > min(z0, z1) - pad)]
-        if not len(cand):
-            continue
-        px, pz = x[cand], z[cand]
-        dx, dz = x1 - x0, z1 - z0; L2 = dx * dx + dz * dz
-        t = np.clip(((px - x0) * dx + (pz - z0) * dz) / L2, 0, 1)
-        wig = 0.035 * np.sin(pz * 7.0 + x0 * 3) + 0.015 * np.sin(pz * 23.0 + z0)  # irregular trace
-        d = np.hypot(px - (x0 + t * dx) - wig, pz - (z0 + t * dz))
-        taper = np.clip(np.minimum(t, 1 - t) * 5, 0, 1) ** 0.5
-        spc = A["_sp"][cand]
-        w = np.maximum(width, 0.8 * spc)  # never thinner than the local mesh can show (it is seen from farther away)
-        g = np.exp(-(d / w) ** 2) * taper * A["_detw"][cand] * (width >= 0.3 * spc)  # drop hairlines the mesh cannot carry
-        V[cand, 1] += g * depth
-        A["crack"][cand] = np.maximum(A["crack"][cand], g)
+    G = np.zeros(len(V)); GD = np.zeros(len(V))
+    for pts, w0, d0 in lines:
+        P = np.array(pts)
+        seg_len = np.hypot(np.diff(P[:, 0]), np.diff(P[:, 1]))
+        cum = np.concatenate([[0], np.cumsum(seg_len)]); tot = cum[-1]
+        for s in range(len(P) - 1):
+            (xa, za), (xb, zb_) = P[s], P[s + 1]
+            pad = 0.25
+            i0, i1 = np.searchsorted(xs_sorted, min(xa, xb) - pad), np.searchsorted(xs_sorted, max(xa, xb) + pad)
+            cand = order[i0:i1]
+            cand = cand[(z[cand] < max(za, zb_) + pad) & (z[cand] > min(za, zb_) - pad)]
+            if not len(cand):
+                continue
+            px, pz = x[cand], z[cand]
+            dx, dz = xb - xa, zb_ - za; L2 = dx * dx + dz * dz
+            t = np.clip(((px - xa) * dx + (pz - za) * dz) / L2, 0, 1)
+            d = np.hypot(px - (xa + t * dx), pz - (za + t * dz))
+            tt = (cum[s] + t * seg_len[s]) / tot              # position along the whole trace
+            open_ = 0.3 + 0.7 * np.sin(np.pi * tt) ** 0.6     # opens towards the middle, tapers at both tips
+            spc = A["_sp"][cand]
+            w = np.maximum(w0 * open_, 0.8 * spc)
+            g = np.exp(-(d / w) ** 2) * A["_detw"][cand] * (w0 >= 0.3 * spc) * soft_f[cand]
+            G[cand] = np.maximum(G[cand], g)
+            GD[cand] = np.maximum(GD[cand], g * d0 * open_)
+    V[:, 1] += GD
+    A["crack"] = np.maximum(A["crack"], G)
 
 
 # ------------------------------------------------------------------------------------------------ build
@@ -258,6 +322,7 @@ def build(C_GEO, YW, top_fn, mats, rng):
     """Build the sculpted face on the plane y = YW. top_fn(x) gives the ground height along the section.
     mats: one material per layer, in LAYERS order."""
     cols = level_columns()
+    scoops = _scoops(np.random.default_rng(1303))
     rows_V, rows_A, blocks = [], [], []
     keys = ("relief", "crack", "nodule", "pebble", "pebble_id", "parting", "bed_p", "layer_u")
     prev = None  # (vertex indices, columns) of the last row built
@@ -274,13 +339,14 @@ def build(C_GEO, YW, top_fn, mats, rng):
         Z = zb[None, :] + (zt - zb)[None, :] * U
         T = np.repeat((zt - zb)[None, :], len(us), 0)
         detw = np.clip(np.minimum(wx - DET[0], DET[1] - wx) / 12.0, 0, 1)
-        Fd = _layer_fields(k, X, Z, U, T, detw, rng)
+        Fd = _layer_fields(k, X, Z, U, T, detw, rng, top, scoops)
         r0 = 0 if k == 0 else 1  # the contact row was already built by the layer above (shared vertices)
         nr, nc = len(us) - r0, len(wx)
         rows_V.append(np.stack([X[r0:], YW - Fd["relief"][r0:], Z[r0:]], -1).reshape(-1, 3))
         Ak = {kk: Fd[kk][r0:].ravel() for kk in keys}
         Ak["_detw"] = np.repeat(detw[None, :], nr, 0).ravel()
         Ak["_sp"] = Fd["_sp"][r0:].ravel()
+        Ak["_layer"] = np.full(nr * nc, k)
         rows_A.append(Ak)
         idx = (np.arange(nr * nc) + voff).reshape(nr, nc)
         voff += nr * nc
@@ -298,7 +364,7 @@ def build(C_GEO, YW, top_fn, mats, rng):
         prev = (idx[-1], wx)
         peb_all.extend(Fd["_pebbles"])
     V = np.concatenate(rows_V)
-    A = {kk: np.concatenate([a[kk] for a in rows_A]) for kk in keys + ("_detw", "_sp")}
+    A = {kk: np.concatenate([a[kk] for a in rows_A]) for kk in keys + ("_detw", "_sp", "_layer")}
     _fractures(V, A, rng)
     A["relief"] = YW - V[:, 1]
     sizes, loops, fmat = [], [], []
@@ -405,15 +471,15 @@ def mat_pebble(E):
     """Clasts: chert, jasper, quartz, limestone, sandstone; per-clast colour from the instancer attribute 'pid'."""
     m, N, L = E.new_mat("Rock_Clasts")
     a = N.new("ShaderNodeAttribute"); a.attribute_type = "INSTANCER"; a.attribute_name = "pid"
-    pc = E.ramp(N, L, a.outputs["Fac"], [(0.0, (0.17, 0.16, 0.15)), (0.16, (0.17, 0.16, 0.15)), (0.17, (0.50, 0.24, 0.14)),
-                                         (0.33, (0.58, 0.30, 0.18)), (0.34, (0.84, 0.81, 0.75)), (0.52, (0.88, 0.85, 0.80)),
-                                         (0.53, (0.52, 0.50, 0.47)), (0.7, (0.60, 0.58, 0.54)), (0.71, (0.74, 0.60, 0.44)), (1.0, (0.66, 0.50, 0.36))])
+    pc = E.ramp(N, L, a.outputs["Fac"], [(0.0, (0.30, 0.24, 0.26)), (0.16, (0.30, 0.24, 0.26)), (0.17, (0.66, 0.26, 0.13)),
+                                         (0.33, (0.74, 0.34, 0.17)), (0.34, (0.86, 0.74, 0.58)), (0.52, (0.90, 0.80, 0.64)),
+                                         (0.53, (0.62, 0.62, 0.64)), (0.7, (0.70, 0.70, 0.70)), (0.71, (0.86, 0.66, 0.44)), (1.0, (0.78, 0.56, 0.36))])
     pc.color_ramp.interpolation = "CONSTANT"
     co = E.coord(N, L, "Object")
-    nz = E.noise(N, L, co, 3.0, 4, 0.6)
+    nz = E.noise(N, L, co, 2.0, 2, 0.5)
     vm = N.new("ShaderNodeMix"); vm.data_type = "RGBA"; vm.blend_type = "MULTIPLY"; vm.inputs["Factor"].default_value = 1.0
     L.new(pc.outputs[0], vm.inputs["A"])
-    mr = N.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.78; mr.inputs["To Max"].default_value = 1.12
+    mr = N.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.9; mr.inputs["To Max"].default_value = 1.06
     L.new(nz.outputs["Fac"], mr.inputs["Value"])
     cc = N.new("ShaderNodeCombineColor")
     for i in range(3):
@@ -429,7 +495,8 @@ def mat_pebble(E):
     L.new(dm.outputs["Result"], b.inputs["Base Color"])
     rr = N.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.38; rr.inputs["To Max"].default_value = 0.75
     L.new(a.outputs["Fac"], rr.inputs["Value"]); L.new(rr.outputs[0], b.inputs["Roughness"])
-    L.new(E.bump(N, L, nz.outputs["Fac"], 0.25, 0.004), b.inputs["Normal"])
+    b.inputs["Coat Weight"].default_value = 0.2
+    L.new(E.bump(N, L, nz.outputs["Fac"], 0.08, 0.004), b.inputs["Normal"])
     # the travelling band also passes over the clasts
     sep = N.new("ShaderNodeSeparateXYZ"); L.new(gn.outputs["Position"], sep.inputs[0])
     sz = N.new("ShaderNodeAttribute"); sz.attribute_type = "VIEW_LAYER"; sz.attribute_name = "sweep_z"
@@ -505,108 +572,81 @@ def mat_rock(E, name, kind, c_hi, c_lo):
         return c.outputs[0]
 
     u = attr("layer_u"); bp = attr("bed_p")
-    mott = E.noise(N, L, co, 0.7, 5, 0.6)
-    g = mr(op("MULTIPLY_ADD", u, 0.5, mott.outputs["Fac"]), 0.35, 1.3)
+    mott = E.noise(N, L, co, 0.25, 2, 0.45)
+    g = mr(op("MULTIPLY_ADD", u, 0.55, mott.outputs["Fac"]), 0.35, 1.3)
     col = mix(g, tuple(c_lo), tuple(c_hi))
     # per-bed tint (sets / thin beds differ slightly in colour)
     wn = N.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "1D"; L.new(op("FLOOR", bp), wn.inputs["W"])
-    col = mix(1.0, col, scalar_col(mr(wn.outputs["Value"], 0, 1, 0.86, 1.1)), "MULTIPLY")
+    col = mix(1.0, col, scalar_col(mr(wn.outputs["Value"], 0, 1, 0.9, 1.06)), "MULTIPLY")
     bump_h = None
     if kind == "sandstone":
         # cross-bedding: in each set the foresets curve down to meet the set base tangentially and are cut off at the
-        # top by the next set; dip direction and foreset length change from set to set
+        # top by the next set; dip direction and foreset length change from set to set. Soft, painterly laminae.
         sid = op("FLOOR", bp); sfr = op("FRACT", bp)
         w2 = N.new("ShaderNodeTexWhiteNoise"); w2.noise_dimensions = "1D"; L.new(op("ADD", sid, 3.7), w2.inputs["W"])
         dirn = op("SIGN", op("SUBTRACT", wn.outputs["Value"], 0.5))  # foreset dip direction
         W = mr(w2.outputs["Value"], 0, 1, 1.8, 4.2)
-        wrp = E.noise(N, L, co, 0.8, 2, 0.5)
+        wrp = E.noise(N, L, co, 0.6, 2, 0.5)
         lam = op("SUBTRACT", op("MULTIPLY", sep.outputs["X"], dirn), op("MULTIPLY", W, op("SQRT", sfr)))
         lam = op("MULTIPLY_ADD", wrp.outputs["Fac"], 0.15, lam)
-        lw = N.new("ShaderNodeTexNoise"); lw.noise_dimensions = "1D"; lw.inputs["Scale"].default_value = 9.0
-        lw.inputs["Detail"].default_value = 4.0; lw.inputs["Roughness"].default_value = 0.62
+        lw = N.new("ShaderNodeTexNoise"); lw.noise_dimensions = "1D"; lw.inputs["Scale"].default_value = 6.0
+        lw.inputs["Detail"].default_value = 2.0; lw.inputs["Roughness"].default_value = 0.5
         L.new(op("ADD", lam, op("MULTIPLY", sid, 17.3)), lw.inputs["W"])
-        bundle = E.noise(N, L, co, 0.9, 2, 0.5)  # laminae fade in and out in bundles
-        lam_c = mr(lw.outputs["Fac"], 0.3, 0.7, 0.8, 1.08)
-        fe = E.noise(N, L, co, 0.35, 4, 0.6)  # iron staining
-        col = mix(mr(fe.outputs["Fac"], 0.56, 0.7, 0, 0.55), col, (0.55, 0.25, 0.12))
-        col = mix(mr(bundle.outputs["Fac"], 0.3, 0.6, 0.45, 1.0), col, scalar_col(lam_c), "MULTIPLY")
-        col = mix(1.0, col, scalar_col(mr(sfr, 0.0, 1.0, 0.86, 1.06)), "MULTIPLY")  # each set fines upward
-        bump_h = lw.outputs["Fac"]
+        bundle = E.noise(N, L, co, 0.6, 2, 0.5)  # laminae fade in and out in bundles
+        lam_c = mr(lw.outputs["Fac"], 0.3, 0.7, 0.86, 1.06)
+        fe = E.noise(N, L, co, 0.22, 2, 0.5)  # broad iron staining
+        col = mix(mr(fe.outputs["Fac"], 0.55, 0.72, 0, 0.4), col, (0.72, 0.30, 0.13))
+        col = mix(mr(bundle.outputs["Fac"], 0.3, 0.6, 0.4, 1.0), col, scalar_col(lam_c), "MULTIPLY")
+        col = mix(1.0, col, scalar_col(mr(sfr, 0.0, 1.0, 0.9, 1.05)), "MULTIPLY")  # each set fines upward
+        bump_h = op("MULTIPLY", lw.outputs["Fac"], 0.5)
     elif kind == "lime":
         nod = attr("nodule")
-        col = mix(mr(nod, 0.25, 0.7, 0, 0.8), col, (0.91, 0.88, 0.80))
-        rim = op("MULTIPLY", mr(nod, 0.02, 0.2), mr(nod, 0.2, 0.42, 1, 0))  # dark seam around each nodule
-        col = mix(op("MULTIPLY", rim, 0.55), col, (0.32, 0.29, 0.25))
-        sty = N.new("ShaderNodeTexWave"); sty.wave_type = "BANDS"; sty.bands_direction = "Z"; sty.inputs["Scale"].default_value = 0.9
-        sty.inputs["Distortion"].default_value = 10.0; sty.inputs["Detail"].default_value = 5; sty.inputs["Detail Scale"].default_value = 3.5
+        col = mix(mr(nod, 0.25, 0.7, 0, 0.85), col, (0.96, 0.93, 0.85))
+        rim = op("MULTIPLY", mr(nod, 0.02, 0.2), mr(nod, 0.2, 0.42, 1, 0))  # soft seam around each nodule
+        col = mix(op("MULTIPLY", rim, 0.4), col, (0.46, 0.40, 0.42))
+        sty = N.new("ShaderNodeTexWave"); sty.wave_type = "BANDS"; sty.bands_direction = "Z"; sty.inputs["Scale"].default_value = 0.6
+        sty.inputs["Distortion"].default_value = 6.0; sty.inputs["Detail"].default_value = 2; sty.inputs["Detail Scale"].default_value = 2.0
         L.new(co, sty.inputs["Vector"])
-        col = mix(1.0, col, scalar_col(mr(sty.outputs["Fac"], 0.0, 0.03, 0.78, 1.0)), "MULTIPLY")  # faint wavy stylolites
-        an = N.new("ShaderNodeMapping"); an.inputs["Scale"].default_value = (0.55, 1.0, 1.7); L.new(co, an.inputs[0])
-        wv = E.noise(N, L, co, 1.4, 3, 0.55)
-        wvv = N.new("ShaderNodeVectorMath"); wvv.operation = "MULTIPLY_ADD"; wvv.inputs[1].default_value = (0.3, 0.3, 0.3)
-        L.new(wv.outputs["Color"], wvv.inputs[0]); L.new(an.outputs[0], wvv.inputs[2])
-        sv = N.new("ShaderNodeTexVoronoi"); sv.feature = "DISTANCE_TO_EDGE"; sv.inputs["Scale"].default_value = 2.6
-        L.new(wvv.outputs[0], sv.inputs["Vector"])
-        sfade = E.noise(N, L, co, 0.5, 2, 0.5)
-        seam = op("MULTIPLY", mr(sv.outputs["Distance"], 0.0, 0.07, 1.0, 0.0), mr(sfade.outputs["Fac"], 0.35, 0.6, 0.2, 1.0))  # clay seams
-        col = mix(op("MULTIPLY", seam, 0.6), col, (0.42, 0.39, 0.34))
-        fos = N.new("ShaderNodeTexVoronoi"); fos.inputs["Scale"].default_value = 14.0; L.new(co, fos.inputs["Vector"])
-        col = mix(1.0, col, scalar_col(mr(fos.outputs["Distance"], 0.0, 0.08, 0.82, 1.0)), "MULTIPLY")  # shell-fragment speckle
-        bump_h = op("ADD", nod, op("MULTIPLY", sv.outputs["Distance"], 1.6))
+        col = mix(1.0, col, scalar_col(mr(sty.outputs["Fac"], 0.0, 0.05, 0.86, 1.0)), "MULTIPLY")  # faint wavy stylolites
+        cool = E.noise(N, L, co, 0.3, 2, 0.5)  # blue-grey and cream patches
+        col = mix(mr(cool.outputs["Fac"], 0.5, 0.7, 0, 0.35), col, (0.60, 0.64, 0.70))
+        bump_h = nod
     elif kind in ("mud", "shale", "deep"):
-        lw = N.new("ShaderNodeTexWave"); lw.wave_type = "BANDS"; lw.bands_direction = "Z"; lw.inputs["Scale"].default_value = 5.0
-        lw.inputs["Distortion"].default_value = 1.4; lw.inputs["Detail"].default_value = 3; L.new(co, lw.inputs["Vector"])
-        col = mix(1.0, col, scalar_col(mr(lw.outputs["Fac"], 0.2, 0.9, 0.9, 1.04)), "MULTIPLY")
-        an = N.new("ShaderNodeMapping"); an.inputs["Scale"].default_value = (1.0, 1.0, 1.4); L.new(co, an.inputs[0])
-        pv = N.new("ShaderNodeTexVoronoi"); pv.feature = "DISTANCE_TO_EDGE"; pv.inputs["Scale"].default_value = 3.2 if kind == "mud" else 4.5
-        L.new(an.outputs[0], pv.inputs["Vector"])
-        ped = mr(pv.outputs["Distance"], 0.0, 0.03, 1.0, 0.0)  # blocky weathering cracks
-        col = mix(op("MULTIPLY", ped, 0.55), col, (0.16, 0.12, 0.11))
-        if kind == "mud":  # pale mottles (bioturbation / soil-like)
-            mo = E.noise(N, L, co, 1.1, 4, 0.6)
-            col = mix(mr(mo.outputs["Fac"], 0.52, 0.72, 0, 0.45), col, (0.42, 0.43, 0.37))  # green-grey mottles
-        bump_h = op("ADD", op("MULTIPLY", lw.outputs["Fac"], 0.4), op("MULTIPLY", pv.outputs["Distance"], 2.0))
+        lw = N.new("ShaderNodeTexWave"); lw.wave_type = "BANDS"; lw.bands_direction = "Z"; lw.inputs["Scale"].default_value = 3.0
+        lw.inputs["Distortion"].default_value = 1.2; lw.inputs["Detail"].default_value = 2; L.new(co, lw.inputs["Vector"])
+        col = mix(1.0, col, scalar_col(mr(lw.outputs["Fac"], 0.2, 0.9, 0.9, 1.05)), "MULTIPLY")  # soft lamination bands
+        if kind == "mud":  # pale green-grey mottles (soil-like)
+            mo = E.noise(N, L, co, 0.6, 2, 0.5)
+            col = mix(mr(mo.outputs["Fac"], 0.55, 0.72, 0, 0.4), col, (0.50, 0.50, 0.42))
+        bump_h = op("MULTIPLY", lw.outputs["Fac"], 0.3)
     elif kind == "gravel":
         pb, pid = attr("pebble"), attr("pebble_id")
-        pc = E.ramp(N, L, pid, [(0.0, (0.20, 0.18, 0.17)), (0.17, (0.20, 0.18, 0.17)), (0.18, (0.55, 0.29, 0.17)),
-                                (0.36, (0.55, 0.29, 0.17)), (0.37, (0.86, 0.83, 0.77)), (0.55, (0.86, 0.83, 0.77)),
-                                (0.56, (0.47, 0.45, 0.43)), (0.74, (0.47, 0.45, 0.43)), (0.75, (0.72, 0.58, 0.42)), (1.0, (0.66, 0.52, 0.38))])
-        pc.color_ramp.interpolation = "CONSTANT"
-        pv = E.noise(N, L, co, 18.0, 3, 0.5)
-        pcol = mix(1.0, pc.outputs[0], scalar_col(mr(pv.outputs["Fac"], 0.3, 0.7, 0.85, 1.1)), "MULTIPLY")
-        col = mix(mr(pb, 0.08, 0.3), col, pcol)
-        vo = N.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 45; L.new(co, vo.inputs["Vector"])
-        col = mix(1.0, col, scalar_col(mr(vo.outputs["Distance"], 0.0, 0.3, 0.72, 1.0)), "MULTIPLY")  # grit
-        g2 = N.new("ShaderNodeTexVoronoi"); g2.inputs["Scale"].default_value = 70; g2.inputs["Randomness"].default_value = 0.9
+        g2 = N.new("ShaderNodeTexVoronoi"); g2.inputs["Scale"].default_value = 26; g2.inputs["Randomness"].default_value = 0.9
         L.new(co, g2.inputs["Vector"])
         gsep = N.new("ShaderNodeSeparateColor"); L.new(g2.outputs["Color"], gsep.inputs[0])
-        gsz = mr(gsep.outputs["Green"], 0.0, 1.0, 0.12, 0.34)  # grain size varies cell to cell
-        gm = op("MULTIPLY", op("LESS_THAN", g2.outputs["Distance"], gsz), mr(gsep.outputs["Blue"], 0.45, 0.5))  # ~half the cells hold a grain
-        gc = E.ramp(N, L, gsep.outputs["Red"], [(0.0, (0.2, 0.18, 0.17)), (0.3, (0.55, 0.3, 0.18)), (0.31, (0.86, 0.82, 0.76)),
-                                                (0.65, (0.82, 0.79, 0.72)), (0.66, (0.5, 0.48, 0.45)), (1.0, (0.6, 0.5, 0.38))])
-        col = mix(op("MULTIPLY", gm, 0.85), col, gc.outputs[0])  # fine gravel grains
-        bump_h = op("ADD", op("MULTIPLY", gm, 0.6), op("MULTIPLY", vo.outputs["Distance"], 0.3))
-    else:  # loose sand: faint wind lamination, a few grains
+        gsz = mr(gsep.outputs["Green"], 0.0, 1.0, 0.1, 0.26)  # grain size varies cell to cell
+        gm = op("MULTIPLY", op("LESS_THAN", g2.outputs["Distance"], gsz), mr(gsep.outputs["Blue"], 0.5, 0.55))  # some cells hold a grain
+        gc = E.ramp(N, L, gsep.outputs["Red"], [(0.0, (0.58, 0.36, 0.26)), (0.3, (0.76, 0.42, 0.22)), (0.31, (0.90, 0.78, 0.60)),
+                                                (0.65, (0.86, 0.72, 0.54)), (0.66, (0.70, 0.58, 0.48)), (1.0, (0.84, 0.62, 0.40))])
+        col = mix(op("MULTIPLY", gm, 0.4), col, gc.outputs[0])  # small gravel grains in the crust
+        col = mix(mr(attr("nodule"), 0.3, 0.8, 0, 0.4), col, (0.94, 0.80, 0.60))  # calcrete lumps, paler
+        bump_h = op("MULTIPLY", gm, 0.5)
+    else:  # loose sand: faint wind lamination
         lw = N.new("ShaderNodeTexWave"); lw.wave_type = "BANDS"; lw.bands_direction = "Z"; lw.inputs["Scale"].default_value = 2.2
-        lw.inputs["Distortion"].default_value = 5.0; lw.inputs["Detail"].default_value = 3; lw.inputs["Detail Scale"].default_value = 0.8
+        lw.inputs["Distortion"].default_value = 5.0; lw.inputs["Detail"].default_value = 2; lw.inputs["Detail Scale"].default_value = 0.8
         L.new(co, lw.inputs["Vector"])
-        col = mix(1.0, col, scalar_col(mr(lw.outputs["Fac"], 0.1, 0.9, 0.93, 1.04)), "MULTIPLY")
-        hm = E.noise(N, L, co, 1.5, 2, 0.5)  # occasional darker heavy-mineral laminae
-        col = mix(op("MULTIPLY", mr(lw.outputs["Fac"], 0.0, 0.06, 1, 0), mr(hm.outputs["Fac"], 0.55, 0.65)), col, (0.42, 0.30, 0.22))
-        pb, pid = attr("pebble"), attr("pebble_id")
-        col = mix(mr(pb, 0.08, 0.3, 0, 0.9), col, (0.45, 0.38, 0.32))
-        bump_h = pb
-    # fractures, partings, contact lines, dust on proud surfaces
-    col = mix(1.0, col, scalar_col(mr(attr("crack"), 0.05, 0.75, 1.0, 0.22)), "MULTIPLY")
+        col = mix(1.0, col, scalar_col(mr(lw.outputs["Fac"], 0.1, 0.9, 0.94, 1.04)), "MULTIPLY")
+    # fractures (plum-dark interiors), partings, soft contact lines, dust on ledges, soft tinted cavities
+    col = mix(mr(attr("crack"), 0.05, 0.75, 0.0, 0.8), col, (0.20, 0.12, 0.16))
     pfade = E.noise(N, L, co, 0.12, 2, 0.5)  # partings come and go along the face
-    col = mix(mr(pfade.outputs["Fac"], 0.35, 0.6, 0.25, 1.0), col, scalar_col(mr(attr("parting"), 0.15, 0.95, 1.0, 0.74)), "MULTIPLY")
-    col = mix(1.0, col, scalar_col(mr(u, 0.0, 0.015, 0.5, 1.0)), "MULTIPLY")
+    col = mix(mr(pfade.outputs["Fac"], 0.35, 0.6, 0.25, 1.0), col, scalar_col(mr(attr("parting"), 0.15, 0.95, 1.0, 0.8)), "MULTIPLY")
+    col = mix(1.0, col, scalar_col(mr(u, 0.0, 0.012, 0.82, 1.0)), "MULTIPLY")
     gn = N.new("ShaderNodeNewGeometry"); ns = N.new("ShaderNodeSeparateXYZ"); L.new(gn.outputs["Normal"], ns.inputs[0])
-    dn = E.noise(N, L, co, 1.0, 2, 0.5)
-    dust = op("MULTIPLY", mr(ns.outputs["Z"], 0.35, 0.75, smooth=True), mr(dn.outputs["Fac"], 0.35, 0.6, 0.3, 0.75))
-    col = mix(dust, col, (0.82, 0.62, 0.42))  # wind-blown sand settled on ledges
-    ao = N.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.only_local = True; ao.inputs["Distance"].default_value = 0.3
-    col = mix(1.0, col, scalar_col(mr(ao.outputs["AO"], 0.2, 1.0, 0.4, 1.0)), "MULTIPLY")
+    dn = E.noise(N, L, co, 0.6, 2, 0.5)
+    dust = op("MULTIPLY", mr(ns.outputs["Z"], 0.35, 0.75, smooth=True), mr(dn.outputs["Fac"], 0.35, 0.6, 0.35, 0.8))
+    col = mix(dust, col, (0.94, 0.72, 0.48))  # wind-blown sand settled on ledges
+    ao = N.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.only_local = True; ao.inputs["Distance"].default_value = 0.4
+    col = mix(mr(ao.outputs["AO"], 0.25, 1.0, 0.55, 0.0), col, (0.30, 0.18, 0.26))
     # sweep state
     sz, sa = attr("sweep_z", "VIEW_LAYER"), attr("sweep_amt", "VIEW_LAYER")
     dz = op("SUBTRACT", sep.outputs["Z"], sz)
@@ -618,16 +658,11 @@ def mat_rock(E, name, kind, c_hi, c_lo):
     dk = op("MULTIPLY", dk, op("MULTIPLY_ADD", rev, -0.5, 1.0))
     dk = op("MULTIPLY_ADD", op("SUBTRACT", 1.0, passed), 0.32, dk, clamp=True)
     col = mix(dk, col, (0.012, 0.018, 0.04))
-    b = E.principled(N, None, 0.88, 0.0, 0.35)
+    b = E.principled(N, None, 0.8, 0.0, 0.35)
+    b.inputs["Sheen Weight"].default_value = 0.3; b.inputs["Sheen Roughness"].default_value = 0.45
     L.new(col, b.inputs["Base Color"])
-    if kind == "gravel":
-        L.new(mr(attr("pebble"), 0.1, 0.4, 0.86, 0.5), b.inputs["Roughness"])
-    gr = N.new("ShaderNodeTexVoronoi"); gr.inputs["Scale"].default_value = 90.0; L.new(co, gr.inputs["Vector"])
-    nrm = E.bump(N, L, gr.outputs["Distance"], 0.2, 0.003)
-    nrm = E.bump(N, L, mott.outputs["Fac"], 0.3, 0.04, normal=nrm)
     if bump_h is not None:
-        nrm = E.bump(N, L, bump_h, 0.35, 0.01, normal=nrm)
-    L.new(nrm, b.inputs["Normal"])
+        L.new(E.bump(N, L, bump_h, 0.2, 0.01), b.inputs["Normal"])
     # emission: the travelling band, the afterglow on passed beds, contact flares as the band crosses
     bn = E.noise(N, L, co, 6.0, 2, 0.5)
     dzb = op("ADD", dz, op("MULTIPLY", op("SUBTRACT", bn.outputs["Fac"], 0.5), 0.12))
@@ -637,6 +672,10 @@ def mat_rock(E, name, kind, c_hi, c_lo):
     flare = op("MULTIPLY", contact, op("EXPONENT", op("MULTIPLY", op("POWER", op("DIVIDE", dz, 1.6), 2.0), -1.0)))
     e_amt = op("ADD", op("MULTIPLY", band, 2.4), op("ADD", op("MULTIPLY", rev, 0.08), op("MULTIPLY", flare, 1.3)))
     e_amt = op("ADD", e_amt, op("MULTIPLY", op("MULTIPLY", contact, rev), 0.12))
+    # revision 3b ending: once the band has passed, every bed contact holds a soft warm line of light (seam_glow 0..1)
+    sg = attr("seam_glow", "VIEW_LAYER")
+    e_amt = op("ADD", e_amt, op("MULTIPLY", op("MULTIPLY", op("MULTIPLY", contact, rev), sg), 0.75))
+    e_amt = op("ADD", e_amt, op("MULTIPLY", op("MULTIPLY", rev, sg), 0.05))
     e_amt = op("MULTIPLY", e_amt, sa)
     em = N.new("ShaderNodeEmission")
     L.new(mix(0.55, col, (1.0, 0.72, 0.42)), em.inputs["Color"]); L.new(e_amt, em.inputs["Strength"])

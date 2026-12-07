@@ -99,8 +99,10 @@ k1d = [
     # eased pull-back opens out the layers and stops (Frame C) as the light band crosses the mudstone / limestone contact
     (245, (-186.6, SY - 2.4, -0.72), (EX + 0.8, SY + 1.5, -0.12)),   # just below the lip, looking up at it
     (266, (-209.75, SY - 30.1, 6.25), (EX + 1.0, SY + 0.5, -10.0)),
-    (281, (-230.5, SY - 42.5, 10.6), (-170.0, SY + 18.0, 1.0)),
-    (288, (-232.0, SY - 44.0, 11.0), (-170.0, SY + 18.0, 1.0)),
+    # revision 3b: from Frame C the camera swings west and round to look along the glowing line towards the sunrise
+    # (the final composed frame, Frame D), where Scene 02 is proposed to continue: the line becomes its timeline rail
+    (281, (-225.0, SY - 24.6, 7.85), (-168.5, SY + 7.6, -4.2)),
+    (288, (-226.0, SY - 24.0, 8.0), (-168.0, SY + 8.0, -4.0)),
 ]
 c1d = camera("CAM_1D_SectionDive", 35, k1d, ease="EASE", dof=None)
 c1d.data.dof.use_dof = True; c1d.data.dof.aperture_fstop = 11.0; c1d.data.dof.focus_object = bpy.data.objects["CAM_1D_SectionDive_Target"]
@@ -148,7 +150,19 @@ sc["sweep_amt"] = 0.0; sc.keyframe_insert('["sweep_amt"]', frame=1); sc.keyframe
 sc["sweep_amt"] = 1.6; sc.keyframe_insert('["sweep_amt"]', frame=SW0 + 5)
 for f, z in SWEEP:
     sc["sweep_z"] = z; sc.keyframe_insert('["sweep_z"]', frame=f)
+# revision 3b ending: the contacts glow once the layers are awake, and a pulse runs along the line (Scene 02 hand-off)
+SEAM = [(266, 0.0), (284, 1.0)]
+PULSE = [(274, -246.0), (288, -172.0)]   # head position along the lip (x, m)
+for f, v in SEAM:
+    sc["seam_glow"] = v; sc.keyframe_insert('["seam_glow"]', frame=f)
+sc["seam_glow"] = 0.0; sc.keyframe_insert('["seam_glow"]', frame=1)
+sc["pulse_amt"] = 0.0; sc.keyframe_insert('["pulse_amt"]', frame=1); sc.keyframe_insert('["pulse_amt"]', frame=PULSE[0][0] - 1)
+sc["pulse_amt"] = 1.0; sc.keyframe_insert('["pulse_amt"]', frame=PULSE[0][0] + 1)
+sc["pulse_x"] = -600.0; sc.keyframe_insert('["pulse_x"]', frame=1); sc.keyframe_insert('["pulse_x"]', frame=PULSE[0][0] - 1)
+for f, x in PULSE:
+    sc["pulse_x"] = x; sc.keyframe_insert('["pulse_x"]', frame=f)
 set_interp(sc, "CONSTANT", '["cut_on"]'); set_interp(sc, "EASE", '["sweep'); set_interp(sc, "LINEAR", '["sweep_z"]')
+set_interp(sc, "EASE", '["seam_glow"]'); set_interp(sc, "LINEAR", '["pulse'); set_interp(sc, "CONSTANT", '["pulse_amt"]')
 
 # glowing section line (the cutaway's signature edge; it becomes the top outline of the section after the cut)
 lm = bpy.data.materials.new("FX_SectionLine_Glow"); nt = lm.node_tree
@@ -157,6 +171,41 @@ for n in list(nt.nodes):
         nt.nodes.remove(n)
 em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.80, 0.45, 1); em.inputs["Strength"].default_value = 30
 nt.links.new(em.outputs[0], nt.nodes["Material Output"].inputs[0])
+
+
+def _n(t, **kw):
+    n = nt.nodes.new(t)
+    for k_, v_ in kw.items():
+        setattr(n, k_, v_)
+    return n
+
+
+def _op(o, a, b_=None):
+    n = _n("ShaderNodeMath", operation=o)
+    for i, v in enumerate((a, b_)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+# Revision 3b ending: a bright pulse runs along the line, away from the camera towards the sunrise (scene properties
+# pulse_x = head position, pulse_amt = 0..1). Scene 02 is proposed to continue from it: the markers rise where it passed.
+gp_ = _n("ShaderNodeNewGeometry"); sx_ = _n("ShaderNodeSeparateXYZ"); nt.links.new(gp_.outputs["Position"], sx_.inputs[0])
+px_ = _n("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name="pulse_x")
+pa_ = _n("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name="pulse_amt")
+d_ = _op("SUBTRACT", sx_.outputs["X"], px_.outputs["Fac"])
+head = _op("EXPONENT", _op("MULTIPLY", _op("POWER", _op("DIVIDE", d_, 1.4), 2.0), -1.0))
+tail = _op("MULTIPLY", _op("LESS_THAN", d_, 0.0), _op("EXPONENT", _op("DIVIDE", d_, 18.0)))  # fading trail behind the head
+pulse = _op("MULTIPLY", _op("ADD", head, _op("MULTIPLY", tail, 0.3)), pa_.outputs["Fac"])
+em.inputs["Strength"].default_value = 30
+nt.links.new(_op("ADD", 30.0, _op("MULTIPLY", pulse, 2500.0)), em.inputs["Strength"])
+pc_ = _n("ShaderNodeMix", data_type="RGBA"); nt.links.new(_op("MINIMUM", head, 1.0), pc_.inputs["Factor"])
+pc_.inputs["A"].default_value = (1.0, 0.80, 0.45, 1); pc_.inputs["B"].default_value = (1.0, 0.95, 0.85, 1)
+nt.links.new(pc_.outputs["Result"], em.inputs["Color"])
 me = bpy.data.meshes.new("FX_SectionLine")
 L0, L1, H0, H1, D = -600.0, 600.0, 0.0, 0.035, 0.03
 vs = [(x, SY + 0.025 + dy, z) for z in (H0, H1) for x, dy in ((L0, 0), (L1, 0), (L1, D), (L0, D))]
@@ -176,6 +225,13 @@ lit.children.link(bpy.data.collections["GEO_SectionTeaser"])
 T_CUT = CUT / FPS
 sc01_fx.sand_trickle(lit, SY, T_CUT, x_core=(EX - 2.5, EX + 4.0))  # the dense streams pour where the camera settles
 sc01_fx.dust(lit, SY, T_CUT)
+# falling sand that reads in the wide shots (Frame C and the final frame): pours along the near half of the final view
+sc["fx_time"] = 1.0 / FPS; sc.keyframe_insert('["fx_time"]', frame=1)
+sc["fx_time"] = 288.0 / FPS; sc.keyframe_insert('["fx_time"]', frame=288)
+set_interp(sc, "LINEAR", '["fx_time"]')  # scene time in seconds, for shaders
+POURS = [(-214.5, 0.6, 0.25, 0.75), (-209.0, 0.42, 0.6, 0.6), (-205.2, 0.8, 0.1, 0.9), (-200.6, 0.5, 0.9, 0.7),
+         (-196.8, 0.7, 0.4, 0.8), (-191.5, 0.4, 1.2, 0.65), (-186.2, 0.55, 0.5, 0.7), (-180.4, 0.38, 0.8, 0.6)]
+sc01_fx.sand_ribbons(lit, SY, T_CUT, POURS)
 
 
 def section_light(name, shape_xy, color, loc, aim, keys=()):
@@ -195,7 +251,8 @@ def section_light(name, shape_xy, color, loc, aim, keys=()):
 
 
 # warm key raking along the face from the west
-section_light("FX_SectionKey", (60, 30), (1.0, 0.78, 0.55), (-300.0, SY - 18.0, 4.0), (EX, SY, -8.0), keys=((1, 0.0), (CUT, 1.4e5)))
+key = section_light("FX_SectionKey", (60, 30), (1.0, 0.78, 0.55), (-300.0, SY - 18.0, 4.0), (EX, SY, -8.0),
+                    keys=((1, 0.0), (CUT, 1.4e5), (270, 1.4e5), (286, 0.5e5)))
 # cool skylight spilling into the opening from above: lights the ledges, shadows under them
 section_light("FX_SectionTop", (90, 14), (0.85, 0.9, 1.0), (EX, SY - 9.0, 16.0), (EX, SY, -6.0), keys=((1, 0.0), (CUT, 3500.0)))
 # the travelling light: a long thin warm strip just in front of the face, riding the band down (rakes every ledge)
@@ -209,6 +266,26 @@ set_interp(sw, "LINEAR")
 for fc in anim_utils.action_get_channelbag_for_slot(swd.animation_data.action, swd.animation_data.action_slot).fcurves:
     for kp in fc.keyframe_points:
         kp.interpolation = "LINEAR"
+
+# revision 3b ending light: the broad key dims (above) while a warm spill from the glowing lip lights the upper beds,
+# so the face falls from warm light at the top to navy in the depths and the glowing contacts read
+for fc in anim_utils.action_get_channelbag_for_slot(key.data.animation_data.action, key.data.animation_data.action_slot).fcurves:
+    for kp in fc.keyframe_points:
+        if kp.co.x >= 270:  # the dimming from f270 is a ramp, not a step
+            kp.interpolation = "LINEAR"
+spill = section_light("FX_LipSpill", (240, 0.3), (1.0, 0.74, 0.46), (EX, SY - 1.1, 0.7), (EX, SY, -3.0),
+                      keys=((1, 0.0), (266, 0.0), (284, 9000.0)))
+for fc in anim_utils.action_get_channelbag_for_slot(spill.data.animation_data.action, spill.data.animation_data.action_slot).fcurves:
+    for kp in fc.keyframe_points:
+        kp.interpolation = "LINEAR"
+# a warm light travels with the pulse head: a moving pool of light on the lip, the sand and the rock (not light-linked)
+pl = bpy.data.lights.new("FX_PulseLight", "POINT"); pl.color = (1.0, 0.76, 0.46); pl.shadow_soft_size = 0.25
+plo = bpy.data.objects.new("FX_PulseLight", pl); fx.objects.link(plo)
+pl.energy = 0.0; pl.keyframe_insert("energy", frame=PULSE[0][0] - 1)
+pl.energy = 6000.0; pl.keyframe_insert("energy", frame=PULSE[0][0] + 1)
+for f, x in PULSE:
+    plo.location = (x, SY - 0.45, 0.55); plo.keyframe_insert("location", frame=f)
+set_interp(plo, "LINEAR")
 
 # ---------------------------------------------------------------- PROPOSAL ONLY: Scene 01 -> Scene 02 bridge (Frame E)
 # Not part of Scene 01: the collection is excluded from every Scene 01 render (hide_render). It shows how Scene 02 is
@@ -236,7 +313,9 @@ m_post_on = emit_mat("PROP_MarkerGlow_Ignited", (1.0, 0.80, 0.50), 48.0)
 m_year_on = emit_mat("PROP_YearGlow_Ignited", (1.0, 0.94, 0.84), 16.0)
 # Frame E is seen from the final frame's camera (Scene 02 opens on the identical frame): labels turn towards it
 EYE = Vector(k1d[-1][1])
-YEARS = [(1997, -212.0), (2004, -200.0), (2014, -188.0), (2019, -176.0), (2024, -164.0)]  # 12 m apart along the lip
+# spaced along the lip so they spread evenly across the final frame (nearest = 1997, the first stop of the rail ride)
+YEARS = [(1997, -205.0), (2004, -194.0), (2014, -183.0), (2019, -170.0), (2024, -152.0)]
+D_1997 = (EYE - Vector((YEARS[0][1], SY, 1.2))).length
 for i, (yr, x) in enumerate(YEARS):
     on = i == 0  # 1997 ignites first: the camera rides the rail to it
     h = 2.2
@@ -261,7 +340,8 @@ for i, (yr, x) in enumerate(YEARS):
     ro = bpy.data.objects.new(f"PROP_MarkerRing_{yr}", rd); prop.objects.link(ro); ro.location = (x, SY + 0.04, 0.085)
     if font:
         cu = bpy.data.curves.new(f"PROP_Year_{yr}", "FONT"); cu.body = str(yr); cu.font = font
-        cu.size = 0.95; cu.align_x = "CENTER"; cu.extrude = 0.03
+        # text grows gently with distance, so the far years stay legible in the wide frame
+        cu.size = 0.95 * math.sqrt((EYE - Vector((x, SY, 1.2))).length / D_1997); cu.align_x = "CENTER"; cu.extrude = 0.03
         to = bpy.data.objects.new(f"PROP_Year_{yr}", cu); prop.objects.link(to)
         to.data.materials.append(m_year_on if on else m_year)
         to.location = (x, SY + 0.04, 0.075 + h + 0.25)
@@ -289,7 +369,7 @@ try:
     vs_.look = "AgX - Punchy"
 except TypeError:
     pass
-vs_.exposure = 0.0
+vs_.exposure = 0.15
 r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"; r.image_settings.color_depth = "8"
 
 # ---------------------------------------------------------------- compositor: bloom, gentle teal/amber grade, vignette
@@ -302,7 +382,7 @@ gl.inputs["Type"].default_value = "Bloom"; gl.inputs["Quality"].default_value = 
 gl.inputs["Threshold"].default_value = 1.0; gl.inputs["Strength"].default_value = 0.35; gl.inputs["Size"].default_value = 0.55
 Lk.new(rl.outputs["Image"], gl.inputs["Image"])
 hs = N.new("CompositorNodeHueSat")
-hs.inputs["Saturation"].default_value = 1.12; hs.inputs["Value"].default_value = 1.0
+hs.inputs["Saturation"].default_value = 1.2; hs.inputs["Value"].default_value = 1.0
 Lk.new(gl.outputs["Image"], hs.inputs["Image"])
 cb = N.new("CompositorNodeColorBalance")
 cb.inputs["Type"].default_value = "Lift/Gamma/Gain"

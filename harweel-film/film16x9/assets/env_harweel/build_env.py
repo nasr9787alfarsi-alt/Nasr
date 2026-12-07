@@ -44,26 +44,32 @@ c_proc, c_racks, c_bld, c_tank, c_flare, c_roads, c_man = (coll(n, C_FAC) for n 
 
 # ================================================================================================ materials
 M = {}
-M["steel"] = E.mat_paint("Steel_PaintedWhite", (0.74, 0.75, 0.76), 0.5)
-M["galv"] = E.mat_paint("Steel_Galvanised", (0.55, 0.57, 0.58), 0.42, metal=0.85, grime=0.15)
-M["yellow"] = E.mat_paint("Steel_SafetyYellow", (0.82, 0.55, 0.04), 0.5)
-M["alu"] = E.mat_paint("Pipe_AluminiumCladding", (0.80, 0.81, 0.83), 0.28, metal=1.0, grime=0.12, bump_s=0.02)
-M["pipeg"] = E.mat_paint("Pipe_PaintGrey", (0.70, 0.69, 0.66), 0.42, var=0.14, nscale=2.5, bump_s=0.12, coat=0.15, ao=True, wear=0.8, dirt_h=1.2, grime=0.42, streak=0.4)
-M["pipew"] = E.mat_paint("Pipe_PaintWhite", (0.80, 0.80, 0.79), 0.4)
-M["pipey"] = E.mat_paint("Pipe_PaintYellowGas", (0.80, 0.62, 0.12), 0.45)
-M["vessel"] = E.mat_paint("Vessel_White", (0.83, 0.83, 0.82), 0.35)
-M["roof"] = E.mat_paint("Roof_MetalGrey", (0.58, 0.60, 0.62), 0.4, metal=0.6)
-M["beige"] = E.mat_paint("Wall_Beige", (0.80, 0.66, 0.45), 0.85, grime=0.2)
-M["beige2"] = E.mat_paint("Wall_BeigeTrim", (0.86, 0.72, 0.28), 0.8)
-M["concrete"] = E.mat_paint("Concrete", (0.62, 0.60, 0.56), 0.9, grime=0.4)
-M["dark"] = E.mat_paint("Steel_DarkGrey", (0.22, 0.23, 0.24), 0.45, metal=0.3, grime=0.3)
-M["valve"] = E.mat_paint("Valve_Body_BlueGrey", (0.13, 0.21, 0.32), 0.36, metal=0.1, grime=0.3, coat=0.35, ao=True, wear=1.0, dirt_h=1.2)
-M["wheel"] = E.mat_paint("Valve_Handwheel_Red", (0.62, 0.05, 0.03), 0.38, grime=0.15, coat=0.45, ao=True, wear=0.8, dirt_h=1.2)
-M["bolt"] = E.mat_paint("Bolts_Zinc", (0.42, 0.43, 0.44), 0.32, metal=1.0, grime=0.2, bump_s=0, ao=True, dirt=0.15, streak=0.0)
-M["cont_b"] = E.mat_paint("Container_Blue", (0.18, 0.30, 0.45), 0.6)
-M["cont_w"] = E.mat_paint("Container_White", (0.78, 0.78, 0.76), 0.6)
-M["shrub"] = E.mat_paint("Shrub_DesertGreen", (0.26, 0.27, 0.16), 0.9, var=0.2, grime=0.0, nscale=3.0, bump_s=0.3)
-M["rock"] = E.mat_paint("Rock_Desert", (0.42, 0.31, 0.22), 0.85, var=0.25, grime=0.5, nscale=2.0, bump_s=0.4)
+# Revision 3b palette: the hue families of the source photos (white steel, silver racks, pale blue-grey cladding, beige
+# buildings, orange-beige gravel), cleaned and warmed for the film's stylised look, with saturated accents that sit with
+# the approved characters (royal-blue coverall, red bow tie): blue valve bodies, red handwheels, warm safety yellow.
+M["steel"] = E.mat_paint("Steel_PaintedWhite", (0.80, 0.78, 0.74), 0.42, coat=0.2, bevel=0.03)
+M["galv"] = E.mat_paint("Steel_Galvanised", (0.62, 0.64, 0.66), 0.45, metal=0.55, grime=0.15, bevel=0.01)
+M["yellow"] = E.mat_paint("Steel_SafetyYellow", (0.95, 0.60, 0.05), 0.4, coat=0.25, bevel=0.012)
+M["alu"] = E.mat_paint("Pipe_AluminiumCladding", (0.80, 0.82, 0.85), 0.32, metal=0.8, grime=0.12, bevel=0.01)
+M["pipeg"] = E.mat_paint("Pipe_PaintGrey", (0.76, 0.74, 0.70), 0.36, var=0.06, coat=0.35, ao=True, wear=0.8, dirt_h=1.2,
+                         grime=0.3, dirt=0.25, bevel=0.012)
+M["pipew"] = E.mat_paint("Pipe_PaintWhite", (0.86, 0.85, 0.82), 0.38, coat=0.2, bevel=0.01)
+M["pipey"] = E.mat_paint("Pipe_PaintYellowGas", (0.93, 0.64, 0.10), 0.4, coat=0.2, bevel=0.01)
+M["vessel"] = E.mat_paint("Vessel_White", (0.88, 0.87, 0.84), 0.34, coat=0.25, bevel=0.03)
+M["roof"] = E.mat_paint("Roof_MetalGrey", (0.55, 0.61, 0.68), 0.42, metal=0.4, bevel=0.03)
+M["beige"] = E.mat_paint("Wall_Beige", (0.88, 0.69, 0.46), 0.75, grime=0.2, bevel=0.04)
+M["beige2"] = E.mat_paint("Wall_BeigeTrim", (0.92, 0.74, 0.30), 0.7, bevel=0.03)
+M["concrete"] = E.mat_paint("Concrete", (0.72, 0.68, 0.62), 0.85, grime=0.3, bevel=0.03, sheen=0.2)
+M["dark"] = E.mat_paint("Steel_DarkGrey", (0.18, 0.20, 0.24), 0.45, metal=0.2, grime=0.25, bevel=0.01)
+M["valve"] = E.mat_paint("Valve_Body_Blue", (0.06, 0.17, 0.40), 0.34, metal=0.05, grime=0.25, coat=0.5, ao=True, wear=1.0,
+                         dirt_h=1.2, dirt=0.2, bevel=0.007)
+M["wheel"] = E.mat_paint("Valve_Handwheel_Red", (0.72, 0.035, 0.02), 0.34, grime=0.12, coat=0.55, ao=True, wear=0.9,
+                         dirt_h=1.2, dirt=0.15, bevel=0.005)
+M["bolt"] = E.mat_paint("Bolts_Zinc", (0.58, 0.59, 0.61), 0.3, metal=0.85, grime=0.15, ao=True, dirt=0.1, bevel=0.002)
+M["cont_b"] = E.mat_paint("Container_Blue", (0.10, 0.26, 0.55), 0.5, coat=0.15, bevel=0.03)
+M["cont_w"] = E.mat_paint("Container_White", (0.84, 0.83, 0.80), 0.5, bevel=0.03)
+M["shrub"] = E.mat_paint("Shrub_DesertGreen", (0.30, 0.38, 0.13), 0.8, var=0.15, grime=0.0, bevel=0.0, sheen=0.5)
+M["rock"] = E.mat_paint("Rock_Desert", (0.58, 0.38, 0.23), 0.8, var=0.15, grime=0.4, bevel=0.04, sheen=0.25)
 
 
 def mat_cladding(name, base, scale=4.0):
@@ -74,16 +80,16 @@ def mat_cladding(name, base, scale=4.0):
     w = N.new("ShaderNodeTexWave"); w.wave_type = "BANDS"; w.inputs["Scale"].default_value = scale
     comb = N.new("ShaderNodeCombineXYZ"); L.new(add.outputs[0], comb.inputs["X"]); L.new(comb.outputs[0], w.inputs["Vector"])
     n = E.noise(N, L, tc.outputs["Object"], 0.5, 5)
-    r = E.ramp(N, L, n.outputs["Fac"], [(0.3, Vector(base) * 0.85), (0.7, Vector(base))])
-    b = E.principled(N, None, 0.45, 0.5)
+    r = E.ramp(N, L, n.outputs["Fac"], [(0.3, Vector(base) * 0.93), (0.7, Vector(base))])
+    b = E.principled(N, None, 0.42, 0.3, 0.5, 0.2)
     L.new(r.outputs[0], b.inputs["Base Color"])
-    L.new(E.bump(N, L, w.outputs["Fac"], 0.25, 0.02), b.inputs["Normal"])
+    L.new(E.bump(N, L, w.outputs["Fac"], 0.2, 0.02), b.inputs["Normal"])
     return E.finish(m, b.outputs[0])
 
 
-M["clad"] = mat_cladding("Cladding_LightGrey", (0.70, 0.73, 0.76))
-M["clad_b"] = mat_cladding("Cladding_PaleBlue", (0.58, 0.68, 0.78))
-M["clad_c"] = mat_cladding("Container_Corrugated_Beige", (0.70, 0.62, 0.48), 6)
+M["clad"] = mat_cladding("Cladding_LightGrey", (0.76, 0.79, 0.83))
+M["clad_b"] = mat_cladding("Cladding_PaleBlue", (0.52, 0.68, 0.86))
+M["clad_c"] = mat_cladding("Container_Corrugated_Beige", (0.80, 0.66, 0.46), 6)
 
 
 def mat_glass(name):
@@ -102,10 +108,10 @@ def mat_glass(name):
 M["glass"] = mat_glass("Window_Glass")
 M["lamp"] = E.mat_emit("Lamp_SodiumWarm", (1.0, 0.70, 0.40), 30.0)
 M["avlight"] = E.mat_emit("Lamp_AviationRed", (1.0, 0.06, 0.03), 60.0)
-M["roofred"] = E.mat_paint("Roof_RedBrown", (0.42, 0.12, 0.07), 0.55)
-M["sock_o"] = E.mat_paint("Windsock_Orange", (0.95, 0.30, 0.04), 0.7, grime=0.05)
-M["sock_w"] = E.mat_paint("Windsock_White", (0.85, 0.84, 0.80), 0.7, grime=0.05)
-M["wrap"] = E.mat_paint("Pipe_SoilWrap_Black", (0.035, 0.035, 0.04), 0.55, grime=0.4, bump_s=0.15)
+M["roofred"] = E.mat_paint("Roof_RedBrown", (0.50, 0.13, 0.07), 0.5, bevel=0.03)
+M["sock_o"] = E.mat_paint("Windsock_Orange", (1.0, 0.32, 0.04), 0.65, grime=0.05, bevel=0.0, sheen=0.4)
+M["sock_w"] = E.mat_paint("Windsock_White", (0.90, 0.89, 0.85), 0.65, grime=0.05, bevel=0.0, sheen=0.4)
+M["wrap"] = E.mat_paint("Pipe_SoilWrap_Black", (0.05, 0.05, 0.06), 0.5, grime=0.3, bevel=0.01)
 
 
 def mat_fans(name):
@@ -146,11 +152,11 @@ def mat_grating(name):
     fd.inputs["To Min"].default_value = 1.0; fd.inputs["To Max"].default_value = 0.0; L.new(cam.outputs["View Distance"], fd.inputs["Value"])
     pat = N.new("ShaderNodeMix"); pat.data_type = "FLOAT"; L.new(fd.outputs[0], pat.inputs["Factor"])
     pat.inputs["A"].default_value = 0.3; L.new(mx.outputs[0], pat.inputs["B"])
-    col = E.ramp(N, L, pat.outputs["Result"], [(0.0, (0.05, 0.05, 0.05)), (1.0, (0.56, 0.58, 0.59))])
+    col = E.ramp(N, L, pat.outputs["Result"], [(0.0, (0.07, 0.07, 0.08)), (1.0, (0.64, 0.66, 0.68))])
     n = E.noise(N, L, gp.outputs["Position"], 2.0, 3)
-    dust = N.new("ShaderNodeMix"); dust.data_type = "RGBA"; dust.blend_type = "MULTIPLY"; dust.inputs["Factor"].default_value = 0.35
+    dust = N.new("ShaderNodeMix"); dust.data_type = "RGBA"; dust.blend_type = "MULTIPLY"; dust.inputs["Factor"].default_value = 0.15
     L.new(col.outputs[0], dust.inputs["A"]); L.new(n.outputs["Color"], dust.inputs["B"])
-    b = E.principled(N, None, 0.45, 0.8)
+    b = E.principled(N, None, 0.45, 0.5)
     L.new(dust.outputs["Result"], b.inputs["Base Color"])
     L.new(E.bump(N, L, mx.outputs[0], 0.4, 0.004), b.inputs["Normal"])
     return E.finish(m, b.outputs[0])
@@ -188,12 +194,12 @@ def mat_track(name):
 
 
 M["grating"] = mat_grating("Grating_Galvanised")
-M["cable"] = E.mat_paint("Cable_BlackRubber", (0.03, 0.03, 0.032), 0.55, grime=0.5, dirt=0.4, streak=0.0, bump_s=0.0)
-M["jbox"] = E.mat_paint("JunctionBox_Stainless", (0.62, 0.63, 0.64), 0.3, metal=0.9, grime=0.2, bump_s=0.0)
-M["jbox_door"] = E.mat_paint("JunctionBox_Door", (0.70, 0.71, 0.72), 0.22, metal=0.9, grime=0.15, bump_s=0.0)
-M["fireproof"] = E.mat_paint("Fireproofing_Concrete", (0.66, 0.64, 0.60), 0.9, var=0.12, grime=0.35, nscale=1.5, bump_s=0.15)
+M["cable"] = E.mat_paint("Cable_BlackRubber", (0.045, 0.045, 0.05), 0.5, grime=0.3, dirt=0.3, bevel=0.0)
+M["jbox"] = E.mat_paint("JunctionBox_Stainless", (0.70, 0.72, 0.74), 0.32, metal=0.8, grime=0.15, bevel=0.006)
+M["jbox_door"] = E.mat_paint("JunctionBox_Door", (0.76, 0.77, 0.79), 0.26, metal=0.8, grime=0.1, bevel=0.006)
+M["fireproof"] = E.mat_paint("Fireproofing_Concrete", (0.74, 0.70, 0.64), 0.85, var=0.08, grime=0.3, bevel=0.025, sheen=0.2)
 M["track"] = mat_track("Ground_TyreTrack")
-M["marker"] = E.mat_paint("Marker_Post_Yellow", (0.85, 0.62, 0.05), 0.5, grime=0.3)
+M["marker"] = E.mat_paint("Marker_Post_Yellow", (0.95, 0.64, 0.05), 0.4, grime=0.2, coat=0.3, bevel=0.01)
 
 
 def mat_sand(name):
@@ -202,7 +208,7 @@ def mat_sand(name):
     co = tc.outputs["Object"]
     macro = E.noise(N, L, co, 0.0016, 4, 0.6)
     mid = E.noise(N, L, co, 0.035, 6, 0.6)
-    gr = N.new("ShaderNodeTexVoronoi"); gr.inputs["Scale"].default_value = 22.0; L.new(co, gr.inputs["Vector"])
+    gr = N.new("ShaderNodeTexVoronoi"); gr.inputs["Scale"].default_value = 9.0; L.new(co, gr.inputs["Vector"])
     # ripples
     wv = N.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 0.9; wv.inputs["Distortion"].default_value = 6
     wv.inputs["Detail"].default_value = 3; L.new(co, wv.inputs["Vector"])
@@ -217,29 +223,31 @@ def mat_sand(name):
         return mr.outputs[0]
     mx = N.new("ShaderNodeMath"); mx.operation = "MULTIPLY"
     L.new(edge("X", 285, 25), mx.inputs[0]); L.new(edge("Y", 185, 25), mx.inputs[1])
-    c1 = E.ramp(N, L, macro.outputs["Fac"], [(0.3, (0.40, 0.25, 0.15)), (0.48, (0.60, 0.40, 0.24)), (0.7, (0.74, 0.54, 0.34))])
-    c2 = E.ramp(N, L, mid.outputs["Fac"], [(0.35, (0.72, 0.72, 0.72)), (0.65, (1.08, 1.05, 1.0))])
+    c1 = E.ramp(N, L, macro.outputs["Fac"], [(0.3, (0.56, 0.31, 0.15)), (0.5, (0.76, 0.47, 0.25)), (0.72, (0.88, 0.62, 0.36))])
+    c2 = E.ramp(N, L, mid.outputs["Fac"], [(0.35, (0.86, 0.85, 0.85)), (0.65, (1.04, 1.03, 1.0))])
     mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 1
     L.new(c1.outputs[0], mul.inputs["A"]); L.new(c2.outputs[0], mul.inputs["B"])
     # gravel specks: random pebble colours where voronoi distance small
-    pm = E.ramp(N, L, gr.outputs["Distance"], [(0.0, (1, 1, 1)), (0.18, (1, 1, 1)), (0.26, (0, 0, 0))])
-    pc = E.ramp(N, L, gr.outputs["Color"], [(0.0, (0.30, 0.20, 0.13)), (0.5, (0.55, 0.40, 0.28)), (1.0, (0.70, 0.62, 0.52))])
-    sp = N.new("ShaderNodeMath"); sp.operation = "MULTIPLY"; sp.inputs[1].default_value = 0.55
+    pm = E.ramp(N, L, gr.outputs["Distance"], [(0.0, (1, 1, 1)), (0.07, (1, 1, 1)), (0.12, (0, 0, 0))])
+    pc = E.ramp(N, L, gr.outputs["Color"], [(0.0, (0.52, 0.30, 0.17)), (0.5, (0.70, 0.46, 0.28)), (1.0, (0.86, 0.72, 0.56))])
+    sp = N.new("ShaderNodeMath"); sp.operation = "MULTIPLY"; sp.inputs[1].default_value = 0.4
     s1 = N.new("ShaderNodeSeparateColor"); L.new(pm.outputs[0], s1.inputs[0]); L.new(s1.outputs[0], sp.inputs[0])
     mg = N.new("ShaderNodeMix"); mg.data_type = "RGBA"; L.new(sp.outputs[0], mg.inputs["Factor"])
     L.new(mul.outputs["Result"], mg.inputs["A"]); L.new(pc.outputs[0], mg.inputs["B"])
     pad = N.new("ShaderNodeMix"); pad.data_type = "RGBA"; L.new(mx.outputs[0], pad.inputs["Factor"])
-    L.new(mg.outputs["Result"], pad.inputs["A"]); pad.inputs["B"].default_value = (0.70, 0.56, 0.40, 1)
+    L.new(mg.outputs["Result"], pad.inputs["A"]); pad.inputs["B"].default_value = (0.82, 0.63, 0.43, 1)
     pad2 = N.new("ShaderNodeMix"); pad2.data_type = "RGBA"; pad2.blend_type = "MULTIPLY"
     L.new(mx.outputs[0], pad2.inputs["Factor"]); L.new(pad.outputs["Result"], pad2.inputs["A"]); L.new(c2.outputs[0], pad2.inputs["B"])
-    b = E.principled(N, None, 0.93, 0.0, 0.35)
+    b = E.principled(N, None, 0.9, 0.0, 0.35)
+    b.inputs["Sheen Weight"].default_value = 0.35; b.inputs["Sheen Roughness"].default_value = 0.5
+    b.inputs["Sheen Tint"].default_value = (1.0, 0.8, 0.6, 1)
     L.new(pad2.outputs["Result"], b.inputs["Base Color"])
     # bump: ripples (fade on pad) + gravel
     rip = N.new("ShaderNodeMath"); rip.operation = "MULTIPLY"; L.new(wv.outputs["Fac"], rip.inputs[0])
     inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L.new(mx.outputs[0], inv.inputs[1])
     L.new(inv.outputs[0], rip.inputs[1])
-    nb = E.bump(N, L, rip.outputs[0], 0.25, 0.03)
-    gb = E.bump(N, L, gr.outputs["Distance"], 0.12, 0.01, normal=nb)
+    nb = E.bump(N, L, rip.outputs[0], 0.18, 0.03)
+    gb = E.bump(N, L, gr.outputs["Distance"], 0.05, 0.01, normal=nb)
     L.new(gb, b.inputs["Normal"])
     return E.finish(m, b.outputs[0])
 
@@ -251,8 +259,8 @@ def mat_asphalt(name):
     m, N, L = E.new_mat(name)
     tc = N.new("ShaderNodeTexCoord")
     sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["UV"], sep.inputs[0])
-    n = E.noise(N, L, tc.outputs["Object"], 0.9, 8)
-    base = E.ramp(N, L, n.outputs["Fac"], [(0.3, (0.12, 0.12, 0.125)), (0.7, (0.20, 0.20, 0.20))])
+    n = E.noise(N, L, tc.outputs["Object"], 0.25, 3)
+    base = E.ramp(N, L, n.outputs["Fac"], [(0.3, (0.13, 0.14, 0.16)), (0.7, (0.17, 0.18, 0.20))])
     # V (across) masks
     def band(lo, hi):
         a = N.new("ShaderNodeMath"); a.operation = "GREATER_THAN"; a.inputs[1].default_value = lo; L.new(sep.outputs["Y"], a.inputs[0])
@@ -276,10 +284,9 @@ def mat_asphalt(name):
     dn = N.new("ShaderNodeMath"); dn.operation = "MULTIPLY"; L.new(dr.outputs[0], dn.inputs[0]); L.new(n.outputs["Fac"], dn.inputs[1])
     dn2 = N.new("ShaderNodeMath"); dn2.operation = "MULTIPLY"; dn2.inputs[1].default_value = 1.8; dn2.use_clamp = True; L.new(dn.outputs[0], dn2.inputs[0])
     mix2 = N.new("ShaderNodeMix"); mix2.data_type = "RGBA"; L.new(dn2.outputs[0], mix2.inputs["Factor"])
-    L.new(mix.outputs["Result"], mix2.inputs["A"]); mix2.inputs["B"].default_value = (0.62, 0.45, 0.30, 1)
+    L.new(mix.outputs["Result"], mix2.inputs["A"]); mix2.inputs["B"].default_value = (0.74, 0.50, 0.30, 1)
     b = E.principled(N, None, 0.8, 0.0, 0.4)
     L.new(mix2.outputs["Result"], b.inputs["Base Color"])
-    L.new(E.bump(N, L, n.outputs["Fac"], 0.2, 0.01), b.inputs["Normal"])
     return E.finish(m, b.outputs[0])
 
 
@@ -1174,8 +1181,18 @@ nt.links.new(sepd.outputs["Z"], vd.inputs["Value"])
 vdm = wn("ShaderNodeMath", operation="MULTIPLY"); nt.links.new(vd.outputs[0], vdm.inputs[0]); nt.links.new(cut_w.outputs["Fac"], vdm.inputs[1])
 vmix = wn("ShaderNodeMix", data_type="RGBA"); vmix.name = "CutVoidMix"; nt.links.new(vdm.outputs[0], vmix.inputs["Factor"])
 nt.links.new(hmix.outputs["Result"], vmix.inputs["A"]); vmix.inputs["B"].default_value = (0.05, 0.075, 0.17, 1)
-nt.links.new(vmix.outputs["Result"], bg.inputs[0]); nt.links.new(bg.outputs[0], nt.nodes["World Output"].inputs[0])
-sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 8.5; sd.color = (1.0, 0.64, 0.38); sd.angle = math.radians(0.7)
+nt.links.new(vmix.outputs["Result"], bg.inputs[0])
+# Stylised sky fill (revision 3b): the sky the camera sees is unchanged, but the light the sky casts into the scene is
+# brighter and cooler, so shadows read soft blue against the warm low sun, as in an animated feature film.
+lpw = wn("ShaderNodeLightPath")
+ftint = wn("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); ftint.inputs["Factor"].default_value = 1.0
+nt.links.new(vmix.outputs["Result"], ftint.inputs["A"]); ftint.inputs["B"].default_value = (0.90, 0.95, 1.05, 1)
+bgf = nt.nodes.new("ShaderNodeBackground"); bgf.name = "SkyFill"; bgf.inputs["Strength"].default_value = 0.14
+nt.links.new(ftint.outputs["Result"], bgf.inputs[0])
+wms = wn("ShaderNodeMixShader"); nt.links.new(lpw.outputs["Is Camera Ray"], wms.inputs[0])
+nt.links.new(bgf.outputs[0], wms.inputs[1]); nt.links.new(bg.outputs[0], wms.inputs[2])
+nt.links.new(wms.outputs[0], nt.nodes["World Output"].inputs[0])
+sd = bpy.data.lights.new("Sun", "SUN"); sd.energy = 8.5; sd.color = (1.0, 0.64, 0.38); sd.angle = math.radians(2.0)  # softer shadow edges
 so = bpy.data.objects.new("Sun", sd); C_LIGHT.objects.link(so)
 to_sun = Vector((math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL)))
 so.rotation_euler = to_sun.to_track_quat("Z", "Y").to_euler()

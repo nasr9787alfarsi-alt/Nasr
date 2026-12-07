@@ -332,82 +332,67 @@ def bump(N, L, height, strength, dist=0.1, normal=None):
 
 
 def mat_paint(name, base, rough=0.45, metal=0.0, var=0.08, grime=0.25, nscale=0.6, bump_s=0.05, coat=0.0, ao=False,
-              dirt=0.3, streak=0.25, wear=0.0, dirt_h=1.6):
-    """Painted / coated industrial surface: subtle colour variation, dust settling on upward faces, grime low down.
-    dirt: sand-coloured dust band rising from the ground (world z 0..dirt_h); streak: faint vertical run-down streaks on
-    side faces; wear: chipped paint on sharp convex edges showing bare steel (inside ambient occlusion finds the edges)."""
+              dirt=0.3, streak=0.25, wear=0.0, dirt_h=1.6, bevel=0.02, sheen=0.0):
+    """Painted / coated surface in the film's stylised look (revision 3b), matching the approved characters' shading:
+    clean colour, soft forms, no photographic grime.
+      var    : a very broad, gentle tonal drift across the object (no fine noise);
+      grime  : a soft, light sand tint on upward-facing surfaces (dust settled by the wind);
+      dirt   : a soft warm gradient rising from the ground (world z 0..dirt_h);
+      wear   : painted edge highlights: convex edges are lightened, as an illustrator would paint them (hero assets);
+      ao     : soft warm cavity shading in crevices (hero assets);
+      bevel  : rounded-edge shading radius in metres (Bevel shader normal): the light rolls over every edge;
+      coat / sheen : the same clear-coat and sheen language as the characters' helmet and fabrics.
+    streak, nscale and bump_s are accepted for compatibility; streaks and micro-bump are not used in this look."""
     m, N, L = new_mat(name)
     co = coord(N, L)
-    n1 = noise(N, L, co, nscale, 6, 0.6)
-    n2 = noise(N, L, co, 7.0, 3, 0.5)
     base = Vector(base)
-    dark = base * (1 - var * 2.5)
-    r = ramp(N, L, n1.outputs["Fac"], [(0.3, dark), (0.7, base)])
-    # dust: upward-facing + noise mask, sand coloured
+    n1 = noise(N, L, co, 0.18, 2, 0.35)
+    r = ramp(N, L, n1.outputs["Fac"], [(0.25, base * (1 - var * 1.1)), (0.75, base * (1 + var * 0.35))])
+    col = r.outputs[0]
     geo = N.new("ShaderNodeNewGeometry")
     sep = N.new("ShaderNodeSeparateXYZ"); L.new(geo.outputs["Normal"], sep.inputs[0])
-    up = N.new("ShaderNodeMapRange"); up.inputs["From Min"].default_value = 0.4; up.inputs["From Max"].default_value = 1.0
-    L.new(sep.outputs["Z"], up.inputs["Value"])
-    dm = N.new("ShaderNodeMath"); dm.operation = "MULTIPLY"; L.new(up.outputs[0], dm.inputs[0]); L.new(n2.outputs["Fac"], dm.inputs[1])
-    dm2 = N.new("ShaderNodeMath"); dm2.operation = "MULTIPLY"; dm2.inputs[1].default_value = grime * 1.6; dm2.use_clamp = True
-    L.new(dm.outputs[0], dm2.inputs[0])
-    mix = N.new("ShaderNodeMix"); mix.data_type = "RGBA"
-    L.new(dm2.outputs[0], mix.inputs["Factor"]); L.new(r.outputs[0], mix.inputs["A"]); mix.inputs["B"].default_value = (0.66, 0.5, 0.35, 1)
-    col = mix.outputs["Result"]
-    # ground dust band + vertical streaks (weathering in the desert wind)
-    if dirt or streak:
+    soft = noise(N, L, co, 0.45, 2, 0.4)  # one broad, soft mask shared by the dust layers
+    if grime:
+        up = N.new("ShaderNodeMapRange"); up.inputs["From Min"].default_value = 0.55; up.inputs["From Max"].default_value = 1.0
+        up.interpolation_type = "SMOOTHSTEP"; L.new(sep.outputs["Z"], up.inputs["Value"])
+        sm = N.new("ShaderNodeMapRange"); sm.inputs["From Min"].default_value = 0.3; sm.inputs["From Max"].default_value = 0.7
+        sm.inputs["To Min"].default_value = 0.45; L.new(soft.outputs["Fac"], sm.inputs["Value"])
+        dm = N.new("ShaderNodeMath"); dm.operation = "MULTIPLY"; L.new(up.outputs[0], dm.inputs[0]); L.new(sm.outputs[0], dm.inputs[1])
+        dm2 = N.new("ShaderNodeMath"); dm2.operation = "MULTIPLY"; dm2.inputs[1].default_value = min(0.55, grime * 0.8); L.new(dm.outputs[0], dm2.inputs[0])
+        mix = N.new("ShaderNodeMix"); mix.data_type = "RGBA"; L.new(dm2.outputs[0], mix.inputs["Factor"])
+        L.new(col, mix.inputs["A"]); mix.inputs["B"].default_value = (0.86, 0.66, 0.46, 1); col = mix.outputs["Result"]
+    if dirt:
         gp = N.new("ShaderNodeNewGeometry")
         sp = N.new("ShaderNodeSeparateXYZ"); L.new(gp.outputs["Position"], sp.inputs[0])
-        if dirt:
-            dz = N.new("ShaderNodeMapRange"); dz.inputs["From Min"].default_value = 0.0; dz.inputs["From Max"].default_value = dirt_h
-            dz.inputs["To Min"].default_value = 1.0; dz.inputs["To Max"].default_value = 0.0; dz.interpolation_type = "SMOOTHSTEP"
-            L.new(sp.outputs["Z"], dz.inputs["Value"])
-            dn = noise(N, L, co, 3.0, 4, 0.6)
-            dnm = N.new("ShaderNodeMapRange"); dnm.inputs["From Min"].default_value = 0.3; dnm.inputs["From Max"].default_value = 0.7
-            dnm.inputs["To Min"].default_value = 0.45; dnm.inputs["To Max"].default_value = 1.0; L.new(dn.outputs["Fac"], dnm.inputs["Value"])
-            df = N.new("ShaderNodeMath"); df.operation = "MULTIPLY"; L.new(dz.outputs[0], df.inputs[0]); L.new(dnm.outputs[0], df.inputs[1])
-            df2 = N.new("ShaderNodeMath"); df2.operation = "MULTIPLY"; df2.inputs[1].default_value = dirt; L.new(df.outputs[0], df2.inputs[0])
-            dmx = N.new("ShaderNodeMix"); dmx.data_type = "RGBA"; L.new(df2.outputs[0], dmx.inputs["Factor"])
-            L.new(col, dmx.inputs["A"]); dmx.inputs["B"].default_value = (0.56, 0.42, 0.29, 1); col = dmx.outputs["Result"]
-        if streak:
-            mpz = N.new("ShaderNodeMapping"); mpz.inputs["Scale"].default_value = (5.0, 5.0, 0.35); L.new(co, mpz.inputs[0])
-            sn = noise(N, L, mpz.outputs[0], 1.0, 3, 0.5)
-            sr = N.new("ShaderNodeMapRange"); sr.inputs["From Min"].default_value = 0.55; sr.inputs["From Max"].default_value = 0.75
-            L.new(sn.outputs["Fac"], sr.inputs["Value"])
-            sd = N.new("ShaderNodeMath"); sd.operation = "ABSOLUTE"; L.new(sep.outputs["Z"], sd.inputs[0])
-            side = N.new("ShaderNodeMath"); side.operation = "SUBTRACT"; side.inputs[0].default_value = 1.0; L.new(sd.outputs[0], side.inputs[1])
-            sf = N.new("ShaderNodeMath"); sf.operation = "MULTIPLY"; L.new(sr.outputs[0], sf.inputs[0]); L.new(side.outputs[0], sf.inputs[1])
-            sf2 = N.new("ShaderNodeMath"); sf2.operation = "MULTIPLY"; sf2.inputs[1].default_value = streak * 0.6; L.new(sf.outputs[0], sf2.inputs[0])
-            smx = N.new("ShaderNodeMix"); smx.data_type = "RGBA"; smx.blend_type = "MULTIPLY"; L.new(sf2.outputs[0], smx.inputs["Factor"])
-            L.new(col, smx.inputs["A"]); smx.inputs["B"].default_value = (0.55, 0.47, 0.40, 1); col = smx.outputs["Result"]
+        dz = N.new("ShaderNodeMapRange"); dz.inputs["From Min"].default_value = 0.0; dz.inputs["From Max"].default_value = dirt_h
+        dz.inputs["To Min"].default_value = 1.0; dz.inputs["To Max"].default_value = 0.0; dz.interpolation_type = "SMOOTHSTEP"
+        L.new(sp.outputs["Z"], dz.inputs["Value"])
+        df = N.new("ShaderNodeMath"); df.operation = "MULTIPLY"; df.inputs[1].default_value = dirt * 0.7; L.new(dz.outputs[0], df.inputs[0])
+        dmx = N.new("ShaderNodeMix"); dmx.data_type = "RGBA"; L.new(df.outputs[0], dmx.inputs["Factor"])
+        L.new(col, dmx.inputs["A"]); dmx.inputs["B"].default_value = (0.74, 0.54, 0.36, 1); col = dmx.outputs["Result"]
+    if wear:  # painted edge highlight: inside AO finds convex edges (rays into the solid exit early near an edge)
+        aoi = N.new("ShaderNodeAmbientOcclusion"); aoi.inside = True; aoi.only_local = True; aoi.samples = 6
+        aoi.inputs["Distance"].default_value = 0.015
+        em_ = N.new("ShaderNodeMapRange"); em_.inputs["From Min"].default_value = 0.92; em_.inputs["From Max"].default_value = 0.45
+        em_.interpolation_type = "SMOOTHSTEP"; L.new(aoi.outputs["AO"], em_.inputs["Value"])
+        ew = N.new("ShaderNodeMath"); ew.operation = "MULTIPLY"; ew.inputs[1].default_value = 0.55 * wear; L.new(em_.outputs[0], ew.inputs[0])
+        lite = N.new("ShaderNodeMix"); lite.data_type = "RGBA"; lite.blend_type = "SCREEN"; lite.inputs["Factor"].default_value = 0.45
+        L.new(col, lite.inputs["A"]); lite.inputs["B"].default_value = (1.0, 0.93, 0.82, 1)
+        wmx = N.new("ShaderNodeMix"); wmx.data_type = "RGBA"; L.new(ew.outputs[0], wmx.inputs["Factor"])
+        L.new(col, wmx.inputs["A"]); L.new(lite.outputs["Result"], wmx.inputs["B"]); col = wmx.outputs["Result"]
     b = principled(N, None, rough, metal, 0.5, coat)
-    if wear:  # chipped paint on convex edges (inside-AO: rays into the solid exit early near an edge): bare steel shows through
-        aoi = N.new("ShaderNodeAmbientOcclusion"); aoi.inside = True; aoi.only_local = True; aoi.samples = 8
-        aoi.inputs["Distance"].default_value = 0.012
-        em_ = N.new("ShaderNodeMapRange"); em_.inputs["From Min"].default_value = 0.95; em_.inputs["From Max"].default_value = 0.55
-        L.new(aoi.outputs["AO"], em_.inputs["Value"])
-        wn_ = noise(N, L, co, 38.0, 4, 0.7)
-        wm = N.new("ShaderNodeMath"); wm.operation = "MULTIPLY"; L.new(em_.outputs[0], wm.inputs[0]); L.new(wn_.outputs["Fac"], wm.inputs[1])
-        wr = N.new("ShaderNodeMapRange"); wr.inputs["From Min"].default_value = 0.38 - 0.1 * wear; wr.inputs["From Max"].default_value = 0.46 - 0.1 * wear
-        L.new(wm.outputs[0], wr.inputs["Value"])
-        wmx = N.new("ShaderNodeMix"); wmx.data_type = "RGBA"; L.new(wr.outputs[0], wmx.inputs["Factor"])
-        L.new(col, wmx.inputs["A"]); wmx.inputs["B"].default_value = (0.36, 0.33, 0.30, 1); col = wmx.outputs["Result"]
-        wmet = N.new("ShaderNodeMapRange"); wmet.inputs["To Min"].default_value = metal; wmet.inputs["To Max"].default_value = 0.85
-        L.new(wr.outputs[0], wmet.inputs["Value"]); L.new(wmet.outputs[0], b.inputs["Metallic"])
-    if ao:  # crevice grime (costly: only for close-up hero materials)
-        aon = N.new("ShaderNodeAmbientOcclusion"); aon.samples = 6; aon.inputs["Distance"].default_value = 0.5
-        aor = ramp(N, L, aon.outputs["AO"], [(0.0, (0.35, 0.3, 0.26)), (0.85, (1, 1, 1))])
-        mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = grime * 2.4
-        L.new(col, mul.inputs["A"]); L.new(aor.outputs[0], mul.inputs["B"])
-        L.new(mul.outputs["Result"], b.inputs["Base Color"])
-    else:
-        L.new(col, b.inputs["Base Color"])
-    rr = N.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = rough; rr.inputs["To Max"].default_value = min(1, rough + 0.35)
-    L.new(dm2.outputs[0], rr.inputs["Value"]); L.new(rr.outputs[0], b.inputs["Roughness"])
-    if bump_s:
-        n3 = noise(N, L, co, 60.0, 2, 0.5)
-        nb = bump(N, L, n2.outputs["Fac"], bump_s, 0.02)
-        L.new(bump(N, L, n3.outputs["Fac"], 0.06, 0.002, normal=nb), b.inputs["Normal"])
+    b.inputs["Coat Roughness"].default_value = 0.12
+    if sheen:
+        b.inputs["Sheen Weight"].default_value = sheen; b.inputs["Sheen Roughness"].default_value = 0.4
+    if ao:  # soft warm cavity shading (hero close-up materials only)
+        aon = N.new("ShaderNodeAmbientOcclusion"); aon.samples = 6; aon.inputs["Distance"].default_value = 0.35
+        aor = ramp(N, L, aon.outputs["AO"], [(0.0, (0.55, 0.42, 0.40)), (0.9, (1, 1, 1))])
+        mul = N.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 0.8
+        L.new(col, mul.inputs["A"]); L.new(aor.outputs[0], mul.inputs["B"]); col = mul.outputs["Result"]
+    L.new(col, b.inputs["Base Color"])
+    if bevel:
+        bv = N.new("ShaderNodeBevel"); bv.samples = 4; bv.inputs["Radius"].default_value = bevel
+        L.new(bv.outputs["Normal"], b.inputs["Normal"]); L.new(bv.outputs["Normal"], b.inputs["Coat Normal"])
     return finish(m, b.outputs[0])
 
 

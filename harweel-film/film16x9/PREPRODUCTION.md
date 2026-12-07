@@ -81,7 +81,7 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
 
 **Voices:** NARRATOR (mature, cinematic) · TEACHER (warm, experienced) · ENGINEER (practical field engineer).
 
-### SCENE 01: THE DESERT REVEAL (0:00–0:12), revision 3 (stills awaiting approval)
+### SCENE 01: THE DESERT REVEAL (0:00–0:12), revision 3b (stills awaiting approval)
 - EXT. SOUTHERN OMAN DESERT. SUNRISE.
 - The sun is low in the east-north-east, behind the plant. A low glide over sand drifts on the flat gravel plain. The plant, its columns and the flare stand against the sunrise glow, and its night lights are still on.
 - The camera descends and tracks along the access road, over the fence, and settles above the south row of process modules: caged ladders, stairs, grating, cable trays, instrument lines, vessels, a column. Caption: *Illustrative visualisation · not the actual Rabab Harweel facility layout.*
@@ -90,12 +90,12 @@ The cutaway carries a small tag, **"Illustrative – not to scale"**, and the ma
   - A spark on the sand draws out into a thin line of warm light. The camera dives into it.
   - The earth is sliced open along the line. The camera settles just below the glowing lip; sand pours over the edge and dust drifts out.
   - The camera pulls back and stops on the layers as a warm line of light travels down through them; each bed wakes as the line passes.
-  - It rises to the final composed frame: the plant above, the glowing lip, the layered earth below fading into deep navy. Caption: *Illustrative cross-section · not to scale.*
+  - It rises to the final composed frame, looking across the face at an angle: the plant above, the glowing lip running diagonally, sand pouring over it, dust in the light, the layered earth below fading into deep navy. The layer contacts glow softly, and a pulse of light sets off along the glowing line, away from the camera. Caption: *Illustrative cross-section · not to scale.*
 
 **NARRATOR:** Deep beneath the deserts of southern Oman… lies a remarkable engineering story.
 
 ### SCENE 02: THE DISCOVERY, 1997 (0:12–0:26)
-- *(Proposed, following the Scene 01 transition:)* The glowing section line along the top of the cutaway becomes the 3D timeline rail. Illuminated markers rise along it for **1997, 2004, 2014, 2019 and 2024**.
+- *(Proposed, following the Scene 01 transition:)* Scene 02 opens on the last frame of Scene 01 (same camera; no visible cut). The pulse keeps travelling along the glowing section line, which becomes the 3D timeline rail. Where the pulse has passed, illuminated markers rise from it for **1997, 2004, 2014, 2019 and 2024** (spacing not to scale).
 - The camera rides the light line to **1997**. The marker ignites, and the world around it shifts to an emptier, warmer, untouched desert: no plant, only the horizon. The camera pushes through the marker.
 
 **NARRATOR:** In 1997, PDO discovered oil hidden beneath the Harweel area. *(beat)* In 2004, the first oil flowed from the nearby Zalzala field.
