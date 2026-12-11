@@ -1163,23 +1163,23 @@ def funnel_grains(scene, coll, z0):
     th = g.op("ADD", th, g.op("DIVIDE", spread, g.op("MAXIMUM", r_w, 0.3)))
     rad = g.op("MULTIPLY", g.op("MINIMUM", g.op("DIVIDE", Rr, 2.0), 1.0), g.rnd(0.004, 0.010, g.idx, 33))
     rad = g.op("MULTIPLY", rad, g.op("MINIMUM", g.op("DIVIDE", slope_ph, 0.15), 1.0))   # grains gather below the brink
-    rad = g.op("MULTIPLY", rad, g.op("SUBTRACT", 1.0, g.op("MULTIPLY", g.op("MINIMUM", g.op("DIVIDE", tf, 2.4), 1.0), 0.4)))
-    gm = sc01_fx.mat_grain("TL_FunnelGrain", (0.72, 0.45, 0.24), 0.7, 0.0)     # warm and matt: in the crater's
-    #                                                         shade, a sheen picks up the blue sky and the streams read as smoke
+    rad = g.op("MULTIPLY", rad, g.op("SUBTRACT", 1.0, g.op("MULTIPLY", g.op("MINIMUM", g.op("DIVIDE", tf, 1.2), 1.0), 0.6)))
+    gm = sc01_fx.mat_grain("TL_FunnelGrain", (0.50, 0.28, 0.13), 0.85, 0.0)    # warm, dark and matt: in the throat's
+    #  shade only the blue sky lights the falling streams, and a pale grain read there as grey smoke, not sand
     pts = g.points(n, g.xyz(g.op("ADD", X97, g.op("MULTIPLY", r_w, g.op("COSINE", th))),
                             g.op("ADD", SY, g.op("MULTIPLY", r_w, g.op("SINE", th))), z_w), rad, gm)
-    # the camera dives through the throat: no grain within 3 m of the lens (they would be huge out-of-focus discs or
-    # streaks), and they shrink away between 8 m and 3 m.
+    # the camera dives through the throat: no grain within 4 m of the lens (they would be huge out-of-focus discs or
+    # pale streaks), and they shrink away between 14 m and 4 m.
     # CAMREF is pointed at the journey camera by the build script.
     cr = g.N.new("GeometryNodeObjectInfo"); cr.name = "CAMREF"; cr.transform_space = "ORIGINAL"
     dv = g.N.new("ShaderNodeVectorMath"); dv.operation = "DISTANCE"
     g.L.new(g.N.new("GeometryNodeInputPosition").outputs[0], dv.inputs[0]); g.L.new(cr.outputs["Location"], dv.inputs[1])
     srd = g.N.new("GeometryNodeSetPointRadius"); g.L.new(pts, srd.inputs["Points"])
     g.L.new(g.op("MULTIPLY", g.N.new("GeometryNodeInputRadius").outputs[0],
-                 g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", dv.outputs["Value"], 3.0), 5.0), 0.0), 1.0)),
+                 g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", dv.outputs["Value"], 4.0), 10.0), 0.0), 1.0)),
             srd.inputs["Radius"])
     dl = g.N.new("GeometryNodeDeleteGeometry"); dl.domain = "POINT"
-    g.L.new(srd.outputs[0], dl.inputs["Geometry"]); g.L.new(g.op("LESS_THAN", dv.outputs["Value"], 3.0), dl.inputs["Selection"])
+    g.L.new(srd.outputs[0], dl.inputs["Geometry"]); g.L.new(g.op("LESS_THAN", dv.outputs["Value"], 4.0), dl.inputs["Selection"])
     ng = g.out([dl.outputs[0]])
     ob = gn_object("TL_FunnelGrains", ng, coll, drivers=((ident, "funnel_r", "v"),), scene=scene, shadow=True)
     ob.cycles.use_motion_blur = False

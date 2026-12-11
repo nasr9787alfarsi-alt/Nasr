@@ -1,10 +1,15 @@
 # Scene 02 — The History of Harweel (motion development)
 
-**Status: MOTION ANIMATIC FOR REVIEW.** The director approved the structure, the 20 s runtime in principle, the time
-ring, the cluster (with conditions) and the hourglass, and authorised the motion stage. **The full-resolution render
-has not been started and Scene 03 has not been started**; both wait for the review of the animatic.
+**Status: REVISED MOTION ANIMATIC (REVISION 2) FOR REVIEW.** The director reviewed the motion animatic and asked
+for revisions before full production approval. They are made and listed in
+**[SC02_REV2_CORRECTIONS.md](SC02_REV2_CORRECTIONS.md)** (review package: `../../previews/sc02_motion_rev2/`).
+**The 13–15 hour full-resolution render has not been started and Scene 03 has not been started**; both wait for the
+director's review and explicit approval.
 
-- **[SC02_MOTION.md](SC02_MOTION.md)**: this stage: the decisions as applied, the spacing calculation, the visual
+- **[SC02_REV2_CORRECTIONS.md](SC02_REV2_CORRECTIONS.md)**: revision 2: the final descent (angled, into a layered
+  rock chamber), timeline readability, the 2004 first-oil event, the 1997 transformation, narration timing and the
+  technical clean-up. Where it differs from SC02_MOTION.md, it is current.
+- **[SC02_MOTION.md](SC02_MOTION.md)**: the motion stage: the decisions as applied, the spacing calculation, the visual
   refinements, the camera motion pass, timing, narration and accuracy, temp sound, the animatic and what it shows.
 - **[SC02_PREPRODUCTION.md](SC02_PREPRODUCTION.md)**: the pre-production plan (fact sheet, blueprint, storyboard,
   assets, sound plan, feasibility).
@@ -21,13 +26,14 @@ has not been started and Scene 03 has not been started**; both wait for the revi
 | `make_animatic_sc02.py` | Assembles the animatic: Scene 01 lead-in + Scene 02 frames, burn-ins (shot, frame, film time, temp subtitles, accuracy captions), the approved Scene 01 mix under the lead-in and the Scene 02 temp mix. |
 | `sc02_spacing_diagram.py` | Draws the time-spacing plan diagram from the scene's own constants. |
 | `package_sc02_motion.sh` | Packages the motion-stage review: animatic, updated frames, spacing diagram, SHA-256 list and a stored ZIP. |
+| `package_sc02_rev2.sh` | Packages the revision 2 review: the revised animatic, the final 1.5 s descent preview (real speed, then half speed) and its frame strip, the wide frame and 2004 first-oil frames (plain and captioned), contact sheet, spacing diagram, corrections report, SHA-256 list and a stored ZIP. |
 | `sc02.blend` | The built scene. It links the environment library (`../../assets/env_harweel/`) with relative paths, so keep the repository layout. |
 
 ## Rebuild and render
 
 ```bash
 cd harweel-film/film16x9/scenes/sc02_history
-python3 sc02_build.py                                     # -> sc02.blend (about 5 s)
+python3 sc02_build.py                                     # -> sc02.blend (under a minute)
 python3 render_sc02.py sc02.blend OUT 322,420,636,712,750 0 1 100   # the five development frames
 python3 render_sc02.py sc02.blend LIFT 380,392,404,416,428,440,456,480 0 1 50  # the 1997 lift, 8 positions
 NO_MBLUR=1 python3 render_sc02.py sc02.blend BLK 300 760 20 25 8     # camera blocking, 24 positions
@@ -45,6 +51,14 @@ python3 make_animatic_sc02.py LEAD ANIM AUD/sc02_temp.wav ../sc01_desert_reveal/
 python3 sc02_spacing_diagram.py spacing.png
 python3 render_sc02.py sc02.blend FULL 330,420,636,724,750,768 0 1 100 16   # the six updated frames, 1920x1080
 ./package_sc02_motion.sh FULL animatic.mp4 ANIM spacing.png ../../previews/sc02_motion
+```
+
+Revision 2 (the same animatic commands, then the descent at 960×540 and three 1920×1080 frames):
+
+```bash
+RES=960x540 python3 render_sc02.py sc02.blend DESC 733 768 1 100 16      # the final 1.5 s
+python3 render_sc02.py sc02.blend STILLS 636,664,708 0 1 100 16          # first oil x2, the wide frame
+./package_sc02_rev2.sh STILLS animatic.mp4 ANIM DESC AUD/sc02_temp.wav spacing.png SC02_REV2_CORRECTIONS.md ../../previews/sc02_motion_rev2
 ```
 
 Two renders of Scene 02 at once need about 8 GB of memory; with the Scene 01 lead-in as a third, the machine's 14 GB

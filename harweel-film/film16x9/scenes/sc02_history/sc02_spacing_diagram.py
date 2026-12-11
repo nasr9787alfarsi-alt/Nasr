@@ -112,7 +112,7 @@ line((L + 1250, ly - 12), (L + 1250, ly + 12), INK2, 1.5)
 text((L + 1262, ly), "a small light mark every year (every 8 m)", F_B, INK, "lm")
 
 # ---------------------------------------------------------------- 3. what is and is not to scale
-y3 = 800
+y3 = 760
 text((L, y3), "3  What is to scale, and what is not", F_H)
 rows = [
     ("To scale (time)", "Only distance ALONG the seam, between 1997 and 2024: 8 m = 1 year. The gaps read 7 : 10 : 5 : 5."),
@@ -121,9 +121,11 @@ rows = [
     ("", "with no real field boundaries or geography; on screen they carry the caption “Illustrative · field shapes and positions not to scale”."),
     ("No dates outside", "West of 1997 and east of 2024 the seam carries no dates and no scale: it is the line running on "
                          "to the horizon."),
-    ("Why 8 m", "At the 35 mm lens, the held wide view (frame 724) holds all 216 m with the five numerals (3.2 m tall) "
-                "clearly apart;"),
-    ("", "the 40 m gaps (2014–2019–2024) are foreshortened there but stay three separate numerals (checked in the frame-724 test render)."),
+    ("Numeral size", "The numerals are 2.4 m tall; the three dormant years (2014, 2019, 2024) are drawn 1.6× larger (3.8 m) and "
+                     "turned towards the held wide view,"),
+    ("", "because they are only ever seen from far off. Their positions along the seam are unchanged: only their size and facing differ."),
+    ("Why 8 m", "At the 35 mm lens, the held wide view (frames 698–718) holds all 216 m with the five numerals clearly apart;"),
+    ("", "the 40 m gaps (2014–2019–2024) are foreshortened there but stay three separate numerals (checked in the frame-708 render)."),
 ]
 yy = y3 + 50
 for a, b in rows:

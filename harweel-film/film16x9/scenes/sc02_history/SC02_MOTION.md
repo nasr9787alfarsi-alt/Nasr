@@ -1,8 +1,13 @@
 # Scene 02 — Motion development stage
 
+> **Superseded in part by revision 2.** The director reviewed this animatic and asked for revisions. They are listed in
+> **[SC02_REV2_CORRECTIONS.md](SC02_REV2_CORRECTIONS.md)**, which is current where the two differ. In particular, the
+> final descent, the wide view (now f698–718), the 2004 first-oil event, the dormant years and the narration timing
+> changed. This document is kept as the record of the first motion pass.
+
 **Status: MOTION ANIMATIC FOR REVIEW.** This stage follows the director's conditional approval to proceed to motion
-development. The **10–12 hour full-resolution render has NOT been started**, and **Scene 03 has NOT been started**.
-Both wait for the director's review of the animatic and the updated frames.
+development. The **full-resolution render (now estimated at 13–15 hours) has NOT been started**, and **Scene 03 has
+NOT been started**. Both wait for the director's review and explicit approval.
 
 The pre-production plan stays in [SC02_PREPRODUCTION.md](SC02_PREPRODUCTION.md). This document records the decisions,
 what changed in this stage, and what the animatic does and does not prove.

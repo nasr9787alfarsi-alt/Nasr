@@ -22,7 +22,7 @@ F_SUB = ImageFont.truetype(FD + "Inter-Medium.otf", 24)
 F_CAP = ImageFont.truetype(FD + "Inter-Medium.otf", 17)
 SHOTS = [(289, 360, "2A  The pulse stops on 1997"), (361, 504, "2B  1997: found, hidden"),
          (505, 552, "2C  Seven years along the seam"), (553, 660, "2D  2004: first oil, from Zalzala"),
-         (661, 724, "2E  The road ahead"), (725, 768, "2F  The hourglass")]
+         (661, 718, "2E  The road ahead"), (719, 768, "2F  The hourglass: down into the rock")]
 # on-screen accuracy captions (frames): the cluster caption runs from the moment the outlines begin to draw (f553)
 # until the last outline has left the frame (~f740), fading out by f748
 CAPS = [(300, 404, "Illustrative · not to scale"),

@@ -468,7 +468,9 @@ def shifted_min(img, offs, axis):
     return m_
 
 
-nearSky = op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1))
+# Only on present-day surface pixels: where the present day shows nothing at all (the sky, or the open cut of the
+# section) the two layers differ only in the cut, and there the sharp mask would stipple (motion-blurred Position).
+nearSky = op("MULTIPLY", hasP, op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1)))
 kf = op("ADD", op("MULTIPLY", k.outputs[0], nearSky), op("MULTIPLY", kb.outputs["Image"], op("SUBTRACT", 1.0, nearSky)))
 mix = node("ShaderNodeMix", data_type="RGBA"); Lk.new(kf, mix.inputs["Factor"])
 Lk.new(rY.outputs["Image"], mix.inputs["A"]); Lk.new(pres.outputs["Result"], mix.inputs["B"])
