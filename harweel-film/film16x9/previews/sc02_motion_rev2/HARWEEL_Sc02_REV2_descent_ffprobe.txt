@@ -1,0 +1,3 @@
+stream|codec_name=h264|profile=High|width=1280|height=720|sample_aspect_ratio=1:1|display_aspect_ratio=16:9|r_frame_rate=24/1|nb_frames=108
+stream|codec_name=aac|profile=LC|sample_rate=48000|channels=2|r_frame_rate=0/0|nb_frames=214
+format|duration=4.521333|size=3194904

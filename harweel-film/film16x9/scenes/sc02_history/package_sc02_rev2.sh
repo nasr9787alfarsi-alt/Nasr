@@ -27,14 +27,14 @@ cp "$REP" "$O/SC02_REV2_CORRECTIONS.md"
 LAB="fontfile=$FONTB:fontsize=22:fontcolor=white@0.9:x=28:y=24:shadowcolor=black@0.5:shadowx=1:shadowy=1"
 FR="fontfile=$FONT:fontsize=20:fontcolor=white@0.85:x=w-tw-28:y=24:shadowcolor=black@0.5:shadowx=1:shadowy=1"
 TMP=$(mktemp -d)
-ffmpeg -y -loglevel error -framerate 24 -start_number 733 -i "$DD/f_%04d.png" -frames:v 36 \
+ffmpeg -y -loglevel error -framerate 24 -start_number 733 -i "$DD/f_%04d.png" \
   -ss 18.5 -t 1.5 -i "$WAV" \
-  -vf "scale=1280:720:flags=lanczos,drawtext=$LAB:text='Scene 02 · final descent · REAL SPEED',drawtext=$FR:text='f%{eif\:n+733\:d}'" \
+  -vf "scale=1280:720:flags=lanczos,drawtext=$LAB:text='Scene 02 · final descent · REAL SPEED',drawtext=$FR:text='f%{eif\:n+733\:d}'" -frames:v 36 \
   -c:v libx264 -pix_fmt yuv420p -profile:v high -crf 14 -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
   -c:a aac -b:a 256k -ar 48000 -shortest "$TMP/a.mp4"
-ffmpeg -y -loglevel error -framerate 12 -start_number 733 -i "$DD/f_%04d.png" -frames:v 36 \
+ffmpeg -y -loglevel error -framerate 12 -start_number 733 -i "$DD/f_%04d.png" \
   -f lavfi -t 3.0 -i anullsrc=r=48000:cl=stereo \
-  -vf "scale=1280:720:flags=lanczos,fps=24,drawtext=$LAB:text='Scene 02 · final descent · HALF SPEED (no sound)',drawtext=$FR:text='f%{eif\:trunc(n/2)+733\:d}'" \
+  -vf "scale=1280:720:flags=lanczos,fps=24,drawtext=$LAB:text='Scene 02 · final descent · HALF SPEED (no sound)',drawtext=$FR:text='f%{eif\:trunc(n/2)+733\:d}'" -frames:v 72 \
   -c:v libx264 -pix_fmt yuv420p -profile:v high -crf 14 -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
   -c:a aac -b:a 256k -ar 48000 -shortest "$TMP/b.mp4"
 printf "file '%s'\nfile '%s'\n" "$TMP/a.mp4" "$TMP/b.mp4" > "$TMP/l.txt"
