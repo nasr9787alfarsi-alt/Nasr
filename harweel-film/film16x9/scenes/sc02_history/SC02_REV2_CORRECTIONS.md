@@ -67,13 +67,15 @@ comparison).
   parts last, and are blown off with the wind or slump into the sand.
 - **Fewer particles.** Grain density is weighted by visible area and distance. The thin pipe racks and stacks shed far
   fewer grains, so no particle columns stand in the air.
-- **Ghost outlines removed.** Dissolved structures had left faint outlines against the sky. This was a rendering
-  artefact: the Position pass is averaged with the sky's at silhouette edges. It is corrected in the compositor,
-  where silhouette pixels are put back on their surface and the ring mask is used unblurred there.
-- **New artefact fixed.** A first version of that fix stippled the open cut of the section (a dotted rectangle at
-  f331). It is now limited to real surface pixels.
-- **Honest limit.** For a few frames (about f338–346), the farthest structures on the horizon are still visibly
-  dissolving. That is the ring still travelling, not a remnant. By f360 the desert is clean.
+- **Ghost outlines much reduced.** Dissolved structures had left faint outlines against the sky (the stacks, the
+  tanks). This was a rendering artefact: at a silhouette edge the Position pass is averaged with the sky's, so those
+  pixels switched late. It is corrected in the compositor. On silhouettes that have sky behind them in both worlds,
+  edge pixels are put back on their surface and the ring mask is used unblurred.
+- **New artefact found and fixed.** A first version of that fix also caught the open cut of the section, which has
+  ground behind it in 1997. That stippled it into a dotted rectangle at f331. The correction is now limited to
+  silhouettes against the sky.
+- **Honest limit.** For about half a second (f338–346), very faint traces of the farthest tanks and pipe racks are
+  still visible as the ring passes them, lighter than in the previous animatic. By f360 the desert is clean.
 - **1997 stays the hero.** The reveal timing and look are unchanged. 1997 is the largest and nearest numeral in the
   wide frame, and the descent opens beside it.
 
