@@ -70,9 +70,9 @@ frames = [718, 724, 730, 736, 742, 746, 750, 756, 762, 768]
 tw, th = 360, 203
 cv = Image.new("RGB", (W, H), (20, 22, 28)); d = ImageDraw.Draw(cv)
 d.text((30, 26), "Scene 02 · the descent (f718–768)", font=F1, fill=(255, 255, 255))
-d.text((30, 74), "From the wide hold, an angled dive steepening to about 60° through the hourglass neck, then the camera lifts and "
-       "turns to the chamber's cliff, ending 18° below the horizon. Animatic frames (640×360); motion is judged in the MP4.",
-       font=F2, fill=(200, 200, 205))
+d.multiline_text((30, 74), "From the wide hold, an angled dive steepening to about 60° through the hourglass neck, then the camera lifts "
+       "and turns to the chamber's cliff,\nending 18° below the horizon. Animatic frames (640×360); motion is judged in the MP4.",
+       font=F2, fill=(200, 200, 205), spacing=8)
 x0, y0, gx, gy = 30, 150, 18, 70
 for i, f in enumerate(frames):
     r, c = divmod(i, 5)

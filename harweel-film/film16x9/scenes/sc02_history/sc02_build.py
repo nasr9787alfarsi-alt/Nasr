@@ -296,8 +296,8 @@ CAM = [
     (660, (-31.0, -2.4, 1.1), (-24.0, 6.0, 1.45), 0.06),     #     square on: 2004 in oil, backlit by the low sun (held)
     (704, T.WIDE_CAM, T.WIDE_TGT, 0.35),                     # 2E: crane up and back: the whole road of time, five years
     (718, T.along(0.03), (2.7, 26.2, -19.2), 1.0),           #     held (drifting): the dormant years' notes; sand drains
-    # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~30
-    # to ~55 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
+    # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~20
+    # to ~60 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
     # walls 1.5 m clear of the lens), then, slowing, it lifts its eyes and turns to look along the chamber's cliff,
     # ~35 m away at the left of frame and receding to the right into the dust and haze. Still moving (slowly,
     # descending) at f768.

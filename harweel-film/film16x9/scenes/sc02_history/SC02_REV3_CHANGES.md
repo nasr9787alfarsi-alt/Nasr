@@ -98,7 +98,7 @@ The tunnel look is gone. The camera now makes an angled dive into a large chambe
 layers.
 
 - **The path.** From the held wide view the camera swoops down towards the hourglass. Its path steepens from about
-  30° to about 60° through the funnel's neck (about 4.7 m across, with the walls at least 1.5 m from the lens). It
+  20° to about 60° through the funnel's neck (about 4.7 m across, with the walls at least 1.5 m from the lens). It
   then slows, lifts its eyes and turns. It ends 18° below the horizon, looking along the cliff, still moving slowly
   (about 0.25 m per frame) for the hand-off.
 - **The funnel.** A smooth hourglass of sliding sand. The slump terraces and the colour bands in the throat were
@@ -123,9 +123,11 @@ layers.
 **Deliverables:** `…_descent_preview.mp4` (f718–768 at real speed, then at half speed), the final Scene 02 frame
 (f768) at 1920×1080, and a **proposed** Scene 03 opening frame at 1920×1080.
 
-The Scene 03 frame is a **proposal only**: a test render from the same chamber, with the camera continued along its
-f768 move for about two more seconds, closer to the beds. It suggests how Scene 03 ("Oil trapped between layers")
-could open, with the layers under a sweeping light. It is not Scene 03 production, and nothing of Scene 03 was built.
+The Scene 03 frame is a **proposal only**: a test render from the same chamber and the same light. The camera has
+come down from the f768 position to about 8 m above the chamber's sand floor (24 mm lens). It faces the cliff more
+squarely and looks slightly up, so the beds run across the frame above the floor and recede to the right into the
+haze. It suggests how Scene 03 ("Oil trapped between layers") could open. It is not Scene 03 production, and nothing
+of Scene 03 was built.
 
 ## Visual identity (priority 5)
 
@@ -168,4 +170,23 @@ verified against it.**
 
 ## Package
 
-SEE_PACKAGE_LIST
+All files are in `previews/sc02_motion_rev3/` (prefix `HARWEEL_Sc02_REV3_`). Every MP4 has an ffprobe report;
+`SHA256SUMS.txt` lists every file, and `HARWEEL_Sc02_REV3_review.zip` holds them all (stored, uncompressed).
+
+| File | What it is |
+|---|---|
+| `…_animatic_lowres.mp4` | 1. The revised 22 s animatic (f241–768: Scene 01's last 2 s, then Scene 02), 1280×720 24 fps, temp sound and TEMP voice, burn-ins |
+| `…_2004firstoil_preview.mp4` | 2. First oil: f530–676 at real speed with sound, then f584–662 at half speed |
+| `…_2004firstoil_closeup_f0620.png` | 2. Close-up: the oil reaches the inlet and runs along the base's floor (1920×1080) |
+| `…_2004firstoil_filling_f0644.png` | 2. The base full, the oil rising into the figures (1920×1080) |
+| `…_2004firstoil_hero_f0660.png` | 2. The hero: 2004 in amber, square on, against the sky (1920×1080) |
+| `…_wide_timeline_preview.mp4` | 3. The crane up to the wide view and its hold: f656–728 at real speed, then f690–720 at half speed |
+| `…_wide_allyears_f0710.png` | 3. The wide view with all five years (1920×1080) |
+| `…_descent_preview.mp4` | 4. The descent: f718–768 at real speed, then at half speed |
+| `…_descent_strip.png` | 4. Ten frames of the descent |
+| `…_final_sc02_frame_f0768.png` | 5. The final frame of Scene 02 (1920×1080) |
+| `…_PROPOSED_sc03_opening.png` | 5. **Proposal only**: a possible Scene 03 opening frame (1920×1080 test render; the `_labelled` copy says so on the image) |
+| `…_animatic_contact_sheet.png` | Every 20th animatic frame, with shot and time |
+| `SC02_REV3_CHANGES.md` | 6. This report |
+
+Each still also has a `_captioned` copy carrying the on-screen accuracy caption ("Illustrative · …").
