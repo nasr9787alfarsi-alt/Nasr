@@ -343,10 +343,6 @@ print("CAM speed m/frame: max %.2f at f%d; f288 %.3f; f723-725 %.3f; f767 %.3f" 
 
 # ---------------------------------------------------------------- view layers
 vlP = sc.view_layers[0]; vlP.name = "Present"; vlP.use_pass_position = True; vlP.use_pass_normal = True
-# Scene 01's floating dust motes write small specks into the Present Position pass; tagged (object index 7, set on
-# the copy in sc02.blend only), the ring mask ignores them and follows the surface behind them instead
-vlP.use_pass_object_index = True
-bpy.data.objects["FX_Dust"].pass_index = 7
 vlY = sc.view_layers.new("Y1997"); vlY.use_pass_position = True; vlY.use_pass_z = True
 for vl_ in (vlP, vlY):
     vl_.pass_alpha_threshold = 0.5    # the dust curtain (alpha <= 0.42) is never written into the Position pass
@@ -417,10 +413,6 @@ def ring_dist(rl, pos=None):
 
 
 dP, useP, hasP = ring_dist(rP)
-_ix = [o_ for o_ in rP.outputs if o_.name in ("IndexOB", "Object Index", "Index OB") and o_.enabled]
-assert _ix, [o_.name for o_ in rP.outputs if o_.enabled]
-notMote = op("MINIMUM", op("ABSOLUTE", op("SUBTRACT", _ix[0], 7.0)), 1.0)    # 0 on a dust mote, 1 elsewhere
-useP = op("MULTIPLY", useP, notMote); hasP = op("MULTIPLY", hasP, notMote)
 dY, _, hasY = ring_dist(rY)
 # A pixel whose present-day surface stands on or above the ground (plant, roads, sand) switches when the ring reaches
 # that surface. A pixel that looks into the open section (strata wall, void below the cut) switches when the ring
@@ -439,7 +431,7 @@ for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1,
     tn.inputs["Extension X"].default_value = "Extend"; tn.inputs["Extension Y"].default_value = "Extend"
     hasMin = op("MINIMUM", hasMin, tn.outputs["Image"])
     hasNb = op("ADD", hasNb, tn.outputs["Image"])
-skyEdge = op("MULTIPLY", hasP, op("SUBTRACT", 1.0, hasMin))
+skyEdge = op("MULTIPLY", op("MULTIPLY", hasP, op("SUBTRACT", 1.0, hasMin)), op("SUBTRACT", 1.0, hasY))   # (sky in 1997 too)
 nS = node("ShaderNodeSeparateXYZ"); Lk.new(rP.outputs["Normal"], nS.inputs[0])
 nl = op("SQRT", op("ADD", op("ADD", op("MULTIPLY", nS.outputs["X"], nS.outputs["X"]), op("MULTIPLY", nS.outputs["Y"], nS.outputs["Y"])),
                   op("MULTIPLY", nS.outputs["Z"], nS.outputs["Z"])))
@@ -483,7 +475,9 @@ def shifted_min(img, offs, axis):
 # Isolated specks (Scene 01's floating dust motes write single pixels into the Position pass) are not silhouettes: a
 # structure's edge pixel, even on a thin pipe rack, has at least two surface neighbours. Specks keep the blurred mask,
 # or over the open cut they would show as a dotted panel.
-solid = op("GREATER_THAN", hasNb, 1.5)
+# And only where the 1997 world also shows sky behind the pixel (a silhouette against the sky in both worlds): where
+# it shows ground (the open cut, the plain) the blurred mask is right, and a sharp one would stipple.
+solid = op("MULTIPLY", op("GREATER_THAN", hasNb, 1.5), op("SUBTRACT", 1.0, hasY))
 nearSky = op("MULTIPLY", op("MULTIPLY", hasP, solid),
              op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1)))
 kf = op("ADD", op("MULTIPLY", k.outputs[0], nearSky), op("MULTIPLY", kb.outputs["Image"], op("SUBTRACT", 1.0, nearSky)))
