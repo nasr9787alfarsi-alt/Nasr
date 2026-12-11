@@ -21,12 +21,12 @@ F_TAG = ImageFont.truetype(FD + "Inter-Medium.otf", 15)
 F_SUB = ImageFont.truetype(FD + "Inter-Medium.otf", 24)
 F_CAP = ImageFont.truetype(FD + "Inter-Medium.otf", 17)
 SHOTS = [(289, 360, "2A  The pulse stops on 1997"), (361, 504, "2B  1997: found, hidden"),
-         (505, 552, "2C  Seven years along the seam"), (553, 660, "2D  2004: first oil, from Zalzala"),
+         (505, 537, "2C  Seven years along the seam"), (538, 660, "2D  2004: first oil, from Zalzala"),
          (661, 718, "2E  The road ahead"), (719, 768, "2F  The hourglass: down into the rock")]
-# on-screen accuracy captions (frames): the cluster caption runs from the moment the outlines begin to draw (f553)
+# on-screen accuracy captions (frames): the cluster caption runs from the moment the outlines begin to draw (f540)
 # until the last outline has left the frame (~f740), fading out by f748
 CAPS = [(300, 404, "Illustrative · not to scale"),
-        (553, 748, "Illustrative · field shapes and positions not to scale")]
+        (540, 748, "Illustrative · field shapes and positions not to scale")]
 SUBS = {"L1": "In 1997, under these sands, Petroleum Development Oman found oil,\nhidden in an unusual way.",
         "L2": "In 2004, first oil came from the Zalzala field,\npart of the Harweel cluster."}
 cues = json.load(open(cues_json))
@@ -55,7 +55,7 @@ try:
             left = "HARWEEL · SCENE 01 (approved) · lead-in, last 2 s · low resolution"
             shot = "Sc01  1D"
         else:
-            left = "HARWEEL · SCENE 02 · MOTION ANIMATIC · rendered 640×360, 8 samples · NOT FINAL"
+            left = "HARWEEL · SCENE 02 · REVISION 3 ANIMATIC · rendered 640×360, 8 samples · NOT FINAL"
             shot = next(s for a, b, s in SHOTS if a <= f <= b)
         tfilm = (f - 1) / 24.0
         d.text((12, 8), left, font=F_TAG, fill=(255, 255, 255, 230))

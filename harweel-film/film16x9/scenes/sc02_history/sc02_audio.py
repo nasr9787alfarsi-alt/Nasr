@@ -195,10 +195,10 @@ for f_, m, p in ((585, 69, 0.3), (591, 76, 0.5), (597, 72, 0.4), (603, 67, 0.65)
     L_ = int(1.6 * SR); tt_ = np.arange(L_) / SR
     s = sum(np.sin(2 * np.pi * note(m) * h * tt_) / h ** 1.6 for h in (1, 2, 3)) * np.exp(-tt_ * 3.2) * (1 - np.exp(-tt_ * 400)) * 0.03
     add_at(mus[:, 0], T(f_), s * np.cos(p * np.pi / 2) * 1.414); add_at(mus[:, 1], T(f_), s * np.sin(p * np.pi / 2) * 1.414)
-# the glass forming: detuned sine partials rising with the shell (f556-580)
-gp = np.clip((t - T(556)) / (T(580) - T(556)), 0, 1)
+# the glass forming: detuned sine partials rising with the shell (f538-562, revision 3)
+gp = np.clip((t - T(538)) / (T(562) - T(538)), 0, 1)
 glass = sum(np.sin(2 * np.pi * np.cumsum(f * (0.94 + 0.06 * gp) * (1 + d)) / SR) for f in (1567.98, 2349.3, 3135.96) for d in (-0.002, 0.002))
-fx += st(glass * env(T(554), T(590), 0.5, 0.5) * 0.004)
+fx += st(glass * env(T(536), T(572), 0.5, 0.5) * 0.004)
 # the oil swell: a slow low-passed liquid texture under the first-oil stream and the filling vessel
 liq = filt(rng.normal(0, 1, N), "low", 220, 2) * (0.6 + 0.4 * smooth_rand(N, 3, 31))
 bub = (rng.random(N) < 6 / SR).astype(float)
