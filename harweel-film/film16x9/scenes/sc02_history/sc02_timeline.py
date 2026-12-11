@@ -1302,8 +1302,8 @@ def funnel_grains(scene, coll, z0):
 # Revision 3: a large open chamber under the hourglass, entered through the funnel's neck. The camera comes through
 # looking steeply down the hourglass, then lifts its eyes: a broad, natural cliff of Scene 01's beds stands ~40 m away
 # across the chamber and recedes to the right into dusty haze. No pillar, no roof in view, no rings.
-CH_HEAD = 37.0           # deg (from +x, anticlockwise): where the camera looks at the end, along the receding cliff
-CH_PITCH = 17.0          # deg below the horizon, at the end
+CH_HEAD = 44.0           # deg (from +x, anticlockwise): where the camera looks at the end, along the receding cliff
+CH_PITCH = 18.0          # deg below the horizon, at the end
 CH_SINK = 10.0           # the wall's beds sit 10 m deeper than on the section line (illustrative)
 CH_FLOOR = -50.0         # m below the brink: the sand floor; the sand cone under the throat peaks at CH_CONE
 CH_CONE = -36.0
@@ -1322,9 +1322,12 @@ def _wall_plan():
     tb = math.tan(math.radians(CH_WALL_BEARING))
 
     def yl(x):
-        return (CH_WALL_C[1] + tb * (x - CH_WALL_C[0]) + 1.4 * math.sin(0.09 * x + 0.5) + 0.8 * math.sin(0.27 * x + 1.3)
-                + 0.3 * math.sin(0.71 * x))
-    xw, xe = -130.0, 190.0
+        # (the wander calms east of x = -10: seen down its length from the end of the descent, a wandering line turns
+        # edge-on and hides the rest of the cliff behind it)
+        k = 1.0 - 0.8 * min(max((x + 40.0) / 50.0, 0.0), 1.0)
+        return (CH_WALL_C[1] + tb * (x - CH_WALL_C[0])
+                + k * (1.4 * math.sin(0.09 * x + 0.5) + 0.8 * math.sin(0.27 * x + 1.3) + 0.3 * math.sin(0.71 * x)))
+    xw, xe = -130.0, 420.0
     pts = []
     cxw, cyw, rw = xw, yl(xw) - 26.0, 26.0
     for i in range(0, 46):                                   # west curve: from due west of its centre round to north
@@ -1344,7 +1347,7 @@ def _wall_plan():
 
 CH_BED_RELIEF = (-0.4, 0.5, 0.2, -0.9, 0.7, 0.0, -1.1, -0.9)   # m, beds L01..L08: + stands out, - weathered back
 CH_PLAN = _wall_plan()
-CH_XB = 120.0            # the section window used for the wall ends here (CH_XB - plan length .. CH_XB, ~500 m):
+CH_XB = 351.0            # the section window used for the wall ends here (CH_XB - plan length .. CH_XB, ~730 m):
                          # the cliff seen at the end of the descent (left of frame to the far right, plan arc length
                          # ~105-250 m) comes from the finely sculpted part of Scene 01's section (x -360 .. -40), its
                          # most detailed stretch (-240 .. -160) in the middle of the view; only the two end curves,
@@ -1441,6 +1444,8 @@ def chamber_wall(name, coll, mats, plan, xa, xb, zlo, zhi, z0, sink=CH_SINK):
     # wall reads as rock carved by time, not as a laid strip
     bay = g.op("ADD", g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", px, 0.071), 0.7)), 1.6),
                g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", px, 0.19), 2.1)), 0.7))
+    bayk = g.op("SUBTRACT", 1.0, g.op("MULTIPLY", g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", px, xa + 120.0), 60.0), 0.0), 1.0), 0.7))
+    bay = g.op("MULTIPLY", bay, bayk)
     relief = g.op("ADD", relief, g.op("MULTIPLY", bay, g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", zhi, pz), 6.0), 0.0), 1.0)))
     # the right-hand normal of the travel direction (towards the throat)
     nx, ny = g.op("DIVIDE", tsep.outputs[1], tl), g.op("DIVIDE", g.op("MULTIPLY", tsep.outputs[0], -1.0), tl)
@@ -1471,7 +1476,7 @@ def mat_cave_sand():
 
 def chamber_dust(scene, coll, z0):
     """Dust hanging in the chamber air: a few thousand fine motes drifting slowly in the space the camera looks
-    through, lit only by the chamber's lights (no glow of their own); none within 6 m of the lens (a near mote reads as a blob)."""
+    through, lit by the chamber's lights, with a faint warm glow (the haze's own light); none within 6 m of the lens (a near mote reads as a blob)."""
     g = sc01_fx.G("TL_ChDust")
     n = 7000
     t = g.time
@@ -1480,6 +1485,8 @@ def chamber_dust(scene, coll, z0):
     z = g.op("ADD", g.rnd(z0 - 46.0, z0 - 7.0, g.idx, 65), g.op("MULTIPLY", t, -0.05))
     rad = g.rnd(0.006, 0.015, g.idx, 66)
     gm = sc01_fx.mat_grain("TL_ChDust", (0.92, 0.80, 0.62), 0.9, 0.3)
+    b_ = gm.node_tree.nodes["Principled BSDF"]          # (a mote far from the lights must not read as a dark speck)
+    b_.inputs["Emission Color"].default_value = (1.0, 0.80, 0.58, 1); b_.inputs["Emission Strength"].default_value = 0.35
     pts = g.points(n, g.xyz(x, y, z), rad, gm)
     cr = g.N.new("GeometryNodeObjectInfo"); cr.name = "CAMREF"; cr.transform_space = "ORIGINAL"
     dv = g.N.new("ShaderNodeVectorMath"); dv.operation = "DISTANCE"
@@ -1513,7 +1520,7 @@ def chamber(scene, coll, z0):
 
     def grid(name, fz, mat, hole=0.0, flip=False):
         me = bpy.data.meshes.new(name); bm = bmesh.new()
-        xs = [-250.0 + 1.5 * i for i in range(347)]; ys = [-55.0 + 1.5 * j for j in range(87)]
+        xs = [-250.0 + 1.5 * i for i in range(500)]; ys = [-55.0 + 1.5 * j for j in range(101)]
         vs = {}
         for i, x in enumerate(xs):
             for j, y in enumerate(ys):
@@ -1544,7 +1551,7 @@ def chamber(scene, coll, z0):
     # closed in: dark rock all round and below (no light but through the throat)
     me = bpy.data.meshes.new("TL_Ch_Shell"); bm = bmesh.new()
     lo, hi = z0 - 110.0, z0 + THROAT_Z - 0.3
-    c = [bm.verts.new((X97 + sx, SY + sy, zz)) for zz in (lo, hi) for sx, sy in ((-175, -60), (360, -60), (360, 85), (-175, 85))]
+    c = [bm.verts.new((X97 + sx, SY + sy, zz)) for zz in (lo, hi) for sx, sy in ((-175, -60), (600, -60), (600, 110), (-175, 110))]
     for f_ in ((0, 1, 2, 3), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
         bm.faces.new([c[k] for k in f_])
     bm.normal_update(); bm.to_mesh(me); bm.free()
@@ -1578,6 +1585,8 @@ def chamber(scene, coll, z0):
     # which it would otherwise streak)
     area("TL_Ch_RakeLight", 8.0, 30000.0, (1.0, 0.84, 0.66), -115.0, 32.0, -24.0, -20.0, 47.0, -32.0)
     area("TL_Ch_FarLight", 10.0, 14000.0, (1.0, 0.88, 0.74), 8.0, 20.0, -32.0, -30.0, 49.0, -40.0)
+    # the distant reach of the cliff, lit softly, so its beds still read as they recede into the haze
+    area("TL_Ch_DistantLight", 30.0, 60000.0, (1.0, 0.86, 0.70), 110.0, 30.0, -30.0, 120.0, 62.0, -36.0)
     area("TL_Ch_FillLight", 10.0, 2600.0, (0.80, 0.88, 1.0), -88.0, -12.0, -10.0, -62.0, 44.0, -38.0)
     for o_ in obs + lights:
         o_.hide_render = True; o_.keyframe_insert("hide_render", frame=1)

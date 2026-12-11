@@ -306,7 +306,7 @@ CAM = [
     (745, (-82.4, -5.8, 5.4), (-79.5, 1.2, -10.0), 1.0),
     (749, (-80.0, 0.0, -3.6), T.look((-80.0, 0.0, -3.6), 66.0, 60.0), 1.0),     # through the neck
     (755, (-78.6, 3.6, -9.5), T.look((-78.6, 3.6, -9.5), 58.0, 45.0), 1.0),     # lifting its eyes, turning ...
-    (761, (-77.5, 6.0, -12.8), T.look((-77.5, 6.0, -12.8), 46.0, 29.0), 1.0),
+    (761, (-77.5, 6.0, -12.8), T.look((-77.5, 6.0, -12.8), 50.0, 29.0), 1.0),
     (768, T.CH_END_CAM, T.look(T.CH_END_CAM, T.CH_HEAD, T.CH_PITCH), 0.35),    # ... to the cliff receding into the haze
 ]
 
@@ -504,7 +504,11 @@ Lk.new(rY.outputs["Image"], hz.inputs["Image"])
 sandhz = node("ShaderNodeMix", data_type="RGBA"); Lk.new(farK.outputs[0], sandhz.inputs["Factor"])
 Lk.new(sandc.outputs["Result"], sandhz.inputs["A"]); Lk.new(hz.outputs["Image"], sandhz.inputs["B"])
 pres = node("ShaderNodeMix", data_type="RGBA")
-Lk.new(op("MULTIPLY", op("MULTIPLY", sf.outputs[0], useP), op("ADD", 0.85, op("MULTIPLY", farK.outputs[0], 0.15))), pres.inputs["Factor"])
+pf = op("MULTIPLY", op("MULTIPLY", sf.outputs[0], useP), op("ADD", 0.85, op("MULTIPLY", farK.outputs[0], 0.15)))
+# far out, the factor itself is softened (8 px): per-pixel distances on pixel-sized structures speckled the melt
+pfb = node("CompositorNodeBlur"); pfb.inputs["Size"].default_value = (8, 8); Lk.new(pf, pfb.inputs["Image"])
+pf = op("ADD", op("MULTIPLY", pf, op("SUBTRACT", 1.0, farK.outputs[0])), op("MULTIPLY", pfb.outputs["Image"], farK.outputs[0]))
+Lk.new(pf, pres.inputs["Factor"])
 Lk.new(rP.outputs["Image"], pres.inputs["A"]); Lk.new(sandhz.outputs["Result"], pres.inputs["B"])
 # ... but not within 3 px of the sky: there the blur would leak a dissolved structure's present-day edge back in
 # (a faint outline against the sky); the mask is used sharp there (separable minimum of the sky test)
