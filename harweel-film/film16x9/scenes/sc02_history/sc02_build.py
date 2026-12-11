@@ -343,6 +343,10 @@ print("CAM speed m/frame: max %.2f at f%d; f288 %.3f; f723-725 %.3f; f767 %.3f" 
 
 # ---------------------------------------------------------------- view layers
 vlP = sc.view_layers[0]; vlP.name = "Present"; vlP.use_pass_position = True; vlP.use_pass_normal = True
+# Scene 01's floating dust motes write small specks into the Present Position pass; tagged (object index 7, set on
+# the copy in sc02.blend only), the ring mask ignores them and follows the surface behind them instead
+vlP.use_pass_object_index = True
+bpy.data.objects["FX_Dust"].pass_index = 7
 vlY = sc.view_layers.new("Y1997"); vlY.use_pass_position = True; vlY.use_pass_z = True
 for vl_ in (vlP, vlY):
     vl_.pass_alpha_threshold = 0.5    # the dust curtain (alpha <= 0.42) is never written into the Position pass
@@ -413,6 +417,10 @@ def ring_dist(rl, pos=None):
 
 
 dP, useP, hasP = ring_dist(rP)
+_ix = [o_ for o_ in rP.outputs if o_.name in ("IndexOB", "Object Index", "Index OB") and o_.enabled]
+assert _ix, [o_.name for o_ in rP.outputs if o_.enabled]
+notMote = op("MINIMUM", op("ABSOLUTE", op("SUBTRACT", _ix[0], 7.0)), 1.0)    # 0 on a dust mote, 1 elsewhere
+useP = op("MULTIPLY", useP, notMote); hasP = op("MULTIPLY", hasP, notMote)
 dY, _, hasY = ring_dist(rY)
 # A pixel whose present-day surface stands on or above the ground (plant, roads, sand) switches when the ring reaches
 # that surface. A pixel that looks into the open section (strata wall, void below the cut) switches when the ring
