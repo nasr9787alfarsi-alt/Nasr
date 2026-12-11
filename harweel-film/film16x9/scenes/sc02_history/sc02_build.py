@@ -146,22 +146,24 @@ bake("y97_rise", [1, Y97_A, Y97_B, F1], lambda f: min(1.0, max(0.0, (f - Y97_A) 
 T.keys(sc, "y97_glow", [(1, 0), (356, 0), (368, 1.0), (456, 0.8), (500, 0.6), (560, 0.35)])
 T.keys(sc, "y97_pool", [(1, 0), (352, 0), (364, 1.0), (470, 0.75), (500, 1.0), (552, 0.3)])
 # 2004
-T.keys(sc, "draw_H", [(1, 0), (553, 0), (585, 1)])
-T.keys(sc, "draw_Z", [(1, 0), (559, 0), (591, 1)])
-T.keys(sc, "draw_S", [(1, 0), (565, 0), (597, 1)])
-T.keys(sc, "draw_D", [(1, 0), (571, 0), (603, 1)])
-T.keys(sc, "labels_on", [(1, 0), (584, 0), (604, 1)])
-T.keys(sc, "y04_shell", [(1, 0), (556, 0), (580, 1)])
-T.keys(sc, "oil_fill", [(1, 0), (584, 0), (624, 1)])     # Zalzala soaks dark with oil
-T.keys(sc, "oil_rise", [(1, 0), (588, 0), (610, 1)])     # first oil wells up inside Zalzala
-T.keys(sc, "oil_flow", [(1, 0), (604, 0), (628, 1)])     # ... and runs across the sand to the 2004 vessel
-T.keys(sc, "oil_pool", [(1, 0), (626, 0), (642, 1)])     # ... gathers in a pool round the foot of 2004
-T.keys(sc, "y04_fill", [(1, 0), (630, 0), (668, 0.65)])  # and rises inside the glass to about two thirds: the clear glass
-                                                          # above the oil keeps the year reading as glass
-T.keys(sc, "amber_amt", [(1, 0), (650, 0), (684, 1)])    # the seam ahead turns amber
+T.keys(sc, "draw_H", [(1, 0), (540, 0), (572, 1)])
+T.keys(sc, "draw_Z", [(1, 0), (546, 0), (578, 1)])
+T.keys(sc, "draw_S", [(1, 0), (552, 0), (584, 1)])
+T.keys(sc, "draw_D", [(1, 0), (558, 0), (590, 1)])
+T.keys(sc, "labels_on", [(1, 0), (572, 0), (592, 1)])
+T.keys(sc, "y04_shell", [(1, 0), (538, 0), (562, 1)])   # the glass vessel forms from the sand up
+T.keys(sc, "oil_fill", [(1, 0), (576, 0), (606, 1)])     # the Zalzala outline warms to amber
+T.keys(sc, "pipe_draw", [(1, 0), (552, 0), (578, 1)])   # the glass pipe draws itself from the well to the inlet
+T.keys(sc, "oil_flow", [(1, 0), (584, 0), (616, 1)])    # first oil comes up out of the ground and runs along the pipe
+T.keys(sc, "base_fill", [(1, 0), (614, 0), (630, 1)])   # ... into the base: the front runs along its floor
+# ... it fills the base and rises into the figures, to about nine tenths of their height (metres above the base
+# bottom; a thin layer while the front runs along the floor, then an eased rise)
+bake("y04_level", [1, 613] + list(range(614, 663)) + [F1],
+     lambda f: 0.0 if f < 614 else 0.06 + 0.01 * ss(614, 630, f) + 2.35 * ss(630, 662, f))
+T.keys(sc, "amber_amt", [(1, 0), (640, 0), (676, 1)])    # the seam ahead turns amber
 # the hourglass
-T.keys(sc, "funnel_r", [(1, 0), (700, 0), (748, 4.5)])
-T.keys(sc, "cave_fog", [(1, 0), (752, 0), (757, 1.0)])   # the chamber's air (compositor depth fog)
+T.keys(sc, "funnel_r", [(1, 0), (692, 0), (744, T.FUNNEL_R)])
+T.keys(sc, "cave_fog", [(1, 0), (744, 0), (749, 1.0)])   # the chamber's air (compositor depth fog)
 # shader clock: extend the Scene 01 linear key to the end of Scene 02
 sc["fx_time"] = F1 / 24.0; sc.keyframe_insert('["fx_time"]', frame=F1)
 cb = anim_utils.action_get_channelbag_for_slot(sc.animation_data.action, sc.animation_data.action_slot)
@@ -198,7 +200,7 @@ tpl.energy = 0.0; tpl.keyframe_insert("energy", frame=F_STOP + 7)
 tpl.energy = 0.0; tpl.keyframe_insert("energy", frame=1)
 
 # years
-m_sand, m_glass, m_oil, m_dorm = T.mat_sandcast(), T.mat_glass2004(), T.mat_oil2004(), T.mat_dormant()
+m_sand, m_dorm = T.mat_sandcast(), T.mat_dormant()
 y97 = T.year_object("1997", "TL_Year_1997", C_TL, m_sand, disp=0.015)
 T.place(y97, 1997)
 Z0 = -0.32                    # lying face-up just under the sand before it lifts
@@ -209,23 +211,26 @@ T.drive(y97, "rotation_euler", sc, "y97_rise", "1.570796*(v*v*(3-2*v))", index=0
 T.drive(y97, "location", sc, "y97_rise", f"{Z0:.3f}*(1-v*v*(3-2*v))", index=2)
 T.sand_collar(sc, C_TL, y97, ground97)
 T.uplight(sc, C_TL, 1997, "y97_glow", 450.0)
-y04 = T.year_object("2004", "TL_Year_2004", C_TL, m_glass, extrude=0.22, bevel=0.05, voxel=0.025)
-T.place(y04, 2004, z=0.0)
-y04o = T.year_object("2004", "TL_Year_2004_Oil", C_TL, m_oil, extrude=0.22, bevel=0.05, voxel=0.025, inset=0.04)
-T.place(y04o, 2004, z=0.0)
-# set into the sand only a little: sunk deeper, the base bar of each "2" disappears and the years read "3014", "3034"
-# the dormant years are 1.6x the size (they are seen only from far off, in the wide view) and turned to face it
-for yr, tilt, sink in ((2014, (2.5, -1.5), 0.035), (2019, (-1.5, 2.0), 0.03), (2024, (2.0, 1.0), 0.035)):
+y04, y04o = T.y2004_vessel(sc, C_TL)       # the glass vessel on its base, and the oil inside it
+# 2014 / 2019 / 2024, dormant: the same sand-cast family as 1997, unlit and dusted, set a little into the sand (sunk
+# deeper, the base bar of each "2" would disappear). They are seen only in the wide view, so each is turned to face that
+# camera (no foreshortening) and sized so that it reads at about the height of 2004 on screen, slightly smaller
+# (T.DORMANT: forced perspective, computed from the wide camera). Not yet real, they cast no shadow: at the 8 deg sun
+# their 25 m shadows would lie between the years and read as doubled type.
+for yr in (2014, 2019, 2024):
     ob = T.year_object(str(yr), f"TL_Year_{yr}", C_TL, m_dorm, disp=0.015)
-    T.place(ob, yr, z=-sink * T.H_YEAR * T.DORMANT_SCALE, tilt=tilt)
-    ob.scale = (T.DORMANT_SCALE,) * 3
-    # not rendered before the pull-back to the wide view (they are out of frame when they appear, f656): earlier, far
-    # off by the horizon, they would only be small, cut-off shapes competing with 1997 and 2004
+    sc_, yaw_ = T.DORMANT[yr]
+    T.place(ob, yr, z=-0.03 * T.H_YEAR * sc_)
+    ob.rotation_euler.z = math.radians(yaw_)
+    ob.scale = (sc_,) * 3
+    ob.visible_shadow = False
+    # not rendered before the crane up to the wide view (they are out of frame when they appear): earlier, far off by
+    # the horizon, they would only be small, cut-off shapes competing with 1997 and 2004
     ob.hide_render = True; ob.keyframe_insert("hide_render", frame=1)
-    ob.hide_render = False; ob.keyframe_insert("hide_render", frame=656)
+    ob.hide_render = False; ob.keyframe_insert("hide_render", frame=664)
 # the cluster, first oil, the hourglass funnel, the ring front
 T.cluster(sc, C_TL)
-T.first_oil(sc, C_TL, height)
+T.first_oil(sc, C_TL, height, y04)
 T.funnel(sc, C_TL, z0=height(X97, SY))
 T.chamber(sc, C_TL, height(X97, SY))
 T.ring_front(sc, C_RING)
@@ -268,19 +273,28 @@ CAM = [
     (430, (-85.2, -8.6, 0.85), (-80.3, 5.6, 1.7), 1.0),       #     arcing round the lifting year
     (466, (-78.8, -9.2, 1.2), (-80.3, 5.8, 1.9), 1.0),        #     square on: the low sun rakes across its face
     (500, (-79.6, -4.2, 2.6), (-80.2, 4.0, -0.2), 1.0),       #     tilt down: light from under the sand ('hidden')
-    (548, (-50.0, -9.0, 2.8), (-24.0, 12.0, 0.9), 1.0),       # 2C: along the seam, the year marks lighting up, to 2004
-    (600, (-39.5, -9.0, 7.0), (-21.0, 10.5, 0.2), 1.0),       # 2D: closer and higher as the cluster draws and the oil comes up
-    (656, (-47.0, -20.5, 9.5), (-20.0, 13.0, 0.5), 1.0),      #     the vessel filling with Zalzala's oil (the dormant
-    #                                                            years stay wholly out of frame until the pull-back)
-    (698, (-130.0, -37.0, 43.5), (-32.5, 10.0, 0.0), 0.35),   # 2E: back and up: the whole road of time, all five years
-    (718, (-129.40, -36.10, 42.59), (-33.0, 9.5, -0.5), 1.0), #     held (drifting): the dormant years' notes; sand drains
-    # 2F: the dive, along one straight line from the wide view through the hourglass throat (37 deg below the horizon,
-    # heading 36 deg), into the chamber below; it levels to 35 deg and slows, still moving at f768
-    (734, (-110.16, -22.04, 24.80), (-80.0, 0.0, -1.0), 1.0),
-    (746, (-89.88, -7.22, 6.04), (-81.93, -1.86, -1.18), 1.0),
-    (754, (-80.78, -0.57, -2.38), (-72.57, 4.37, -9.60), 1.0),     # through the throat
-    (761, (-77.30, 1.97, -5.59), (-68.81, 6.68, -12.65), 1.0),
-    (768, (-75.51, 3.28, -7.26), (-66.83, 7.90, -14.14), 0.35),   # heading 28 deg, 35 deg down: the gallery
+    (538, (-48.0, -8.0, 3.6), (-25.0, 10.0, 1.0), 1.0),     # 2C: along the seam, the year marks lighting up, to 2004
+    # 2D: the first oil, one continuous move: approach, follow the oil down the pipe, a low close-up as it enters the
+    # base and runs along its floor, then back to a square-on view of 2004 filled with oil, against the sky
+    (566, (-40.5, -5.0, 5.4), (-21.5, 9.5, 0.8), 1.0),       #     the glass vessel has formed; the cluster draws itself
+    (590, (-38.0, -2.5, 5.4), (-22.5, 11.0, 0.5), 1.0),      #     first oil comes up out of the ground at Zalzala
+    (606, (-34.5, 2.5, 3.0), (-25.5, 11.5, 0.3), 1.0),       #     down with it, towards the inlet, as it runs along the pipe
+    (618, (-32.0, 5.5, 1.2), (-26.5, 9.8, 0.3), 1.0),        #     low: the oil reaches the inlet and enters the base ...
+    (630, (-30.6, 4.0, 0.8), (-25.0, 7.6, 0.45), 1.0),       #     ... and runs along its floor (the camera trucks with it)
+    (644, (-31.0, 0.5, 0.95), (-24.2, 6.5, 0.9), 1.0),       #     drawing back as the base fills and the figures fill
+    (660, (-31.0, -2.4, 1.1), (-24.0, 6.0, 1.45), 0.06),     #     square on: 2004 in oil, backlit by the low sun (held)
+    (704, T.WIDE_CAM, T.WIDE_TGT, 0.35),                     # 2E: crane up and back: the whole road of time, five years
+    (718, T.along(0.03), (-10.6, 9.4, -10.6), 1.0),          #     held (drifting): the dormant years' notes; sand drains
+    # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~30
+    # to ~55 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
+    # walls 2.5 m clear of the lens), then, slowing, it lifts its eyes to ~35 deg below the horizon: the chamber's far
+    # wall, ~40 m away, receding to the right. Still moving (slowly, descending) at f768.
+    (730, (-98.2, -44.7, 40.9), (-80.0, 0.0, -1.0), 1.0),
+    (740, (-86.9, -16.9, 18.3), (-80.0, 0.0, -4.0), 1.0),
+    (745, (-82.4, -5.8, 5.4), (-79.5, 1.2, -10.0), 1.0),
+    (749, (-80.0, 0.0, -3.6), T.look((-80.0, 0.0, -3.6), 66.0, 60.0), 1.0),     # through the neck
+    (755, (-78.6, 3.4, -9.5), T.look((-78.6, 3.4, -9.5), 65.5, 47.0), 1.0),
+    (768, T.CH_END_CAM, T.look(T.CH_END_CAM, T.CH_HEAD, 35.0), 0.35),          # the far wall of the chamber
 ]
 
 
@@ -328,14 +342,15 @@ for ob in (cam, tgt):
             kp.interpolation = "LINEAR"
         fc.update()
 mk = sc.timeline_markers.new("CAM_2_J", frame=F0); mk.camera = cam
-bpy.data.objects["TL_FunnelGrains"].modifiers["GN"].node_group.nodes["CAMREF"].inputs["Object"].default_value = cam
+for n_ in ("TL_FunnelGrains", "TL_ChDust"):
+    bpy.data.objects[n_].modifiers["GN"].node_group.nodes["CAMREF"].inputs["Object"].default_value = cam
 # one focal length (35 mm) for the whole journey, every change of framing a real camera move, until the dive: there the
 # lens widens to 26 mm (while the camera is moving fast, so it is not read as a zoom) to open up the chamber below
-cd.lens = 35.0; cd.keyframe_insert("lens", frame=724)
-cd.lens = 26.0; cd.keyframe_insert("lens", frame=750)
+cd.lens = 35.0; cd.keyframe_insert("lens", frame=726)
+cd.lens = 28.0; cd.keyframe_insert("lens", frame=748)
 # the dive is fast: a shorter shutter there, so the sand and the rock do not smear into pale streaks
-sc.render.motion_blur_shutter = 0.5; sc.render.keyframe_insert("motion_blur_shutter", frame=722)
-sc.render.motion_blur_shutter = 0.15; sc.render.keyframe_insert("motion_blur_shutter", frame=734)
+sc.render.motion_blur_shutter = 0.5; sc.render.keyframe_insert("motion_blur_shutter", frame=714)
+sc.render.motion_blur_shutter = 0.15; sc.render.keyframe_insert("motion_blur_shutter", frame=726)
 # report the motion (speed per frame) so the pass can be checked numerically
 sp = [((cpath[f + 1] - cpath[f]).length, f) for f in range(288, 768)]
 print("CAM speed m/frame: max %.2f at f%d; f288 %.3f; f723-725 %.3f; f767 %.3f" %

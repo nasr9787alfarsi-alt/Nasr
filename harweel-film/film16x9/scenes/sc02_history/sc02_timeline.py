@@ -41,7 +41,13 @@ YAW = math.radians(-32.0)           # 1997 faces south-west, towards the camera'
 YAWS = {1997: 18.0, 2004: -40.0, 2014: -76.8, 2019: -79.1, 2024: -80.7}   # 1997 faces south: the low sun (azimuth
 #                                     15 deg, elevation 8 deg) rakes across its face and shows the cast sand; the later
 #                                     years turn west, to face the held wide view (f698-718) from which they are seen
-DORMANT_SCALE = 1.6                 # 2014 / 2019 / 2024 are 1.6x the size: seen only from far off, they stay readable
+# the wide view (2E) of the whole road of time, and the dive from it into the hourglass (2F); y is metres north of SY
+WIDE_CAM = (-115.0, -88.0, 66.0)
+WIDE_TGT = (-10.0, 10.0, -10.0)
+THROAT = (-80.0, 0.0, -0.65 * 5.5)   # the hourglass neck (FUNNEL_R 5.5), the brink is at z = 0
+# 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM and reads at about 0.95 x the height of 2004 there
+DORMANT = {2014: (1.37, -61.2), 2019: (1.50, -66.0), 2024: (1.61, -69.5)}
+DORMANT_SCALE = 1.6       # (revision 2 value, kept for reference in the spacing diagram)
 Y_OFF = 6.0                         # the years stand 6 m north of the seam
 H_YEAR = 3.2                        # nominal numeral height (m) used to size the type
 H_FIG, FIG_BASE = 2.38, -0.086      # the figures as built (measured, local y): 2.38 m from base (y = -0.086) to top
@@ -50,7 +56,19 @@ AMBER = (1.0, 0.50, 0.11)
 WARM = (1.0, 0.80, 0.50)
 # the hourglass rim is not a circle: slumped, scalloped sand (k lobes, amplitude, phase). Shared by the funnel mesh and
 # by the ground and seam materials that cut the hole, so the rim and the hole always match.
+FUNNEL_R = 5.5          # m: the hourglass brink radius at full size (its neck is ~4.7 m across)
 FUNNEL_WOB = ((3, 0.055, 0.4), (5, 0.035, 1.9), (8, 0.022, 4.1), (13, 0.012, 2.7))
+
+
+def along(t):
+    """A point on the dive line from WIDE_CAM (t = 0) through THROAT (t = 1) and on beyond it (SY-relative y)."""
+    return tuple(WIDE_CAM[i] + t * (THROAT[i] - WIDE_CAM[i]) for i in range(3))
+
+
+def look(p, heading, pitch, dist=14.0):
+    """Aim point dist metres from p, at a heading (deg from +x) and a pitch (deg below the horizon)."""
+    h, q = math.radians(heading), math.radians(pitch)
+    return (p[0] + dist * math.cos(h) * math.cos(q), p[1] + dist * math.sin(h) * math.cos(q), p[2] - dist * math.sin(q))
 
 
 def wob(theta):
@@ -397,66 +415,6 @@ def mat_sandcast():
     return out(m, s, b.outputs[0])
 
 
-def mat_glass2004():
-    """2004, the vessel: clear glass (true refraction, fresnel reflections, a faint cool tint at grazing angles, as thick
-    glass has). It forms from the sand upwards (y04_shell) with a soft bright edge at the forming level. Shadow rays pass
-    through almost untinted, so the empty vessel casts a light shadow and the oil inside casts its own."""
-    m, s = new_mat("TL_Year2004_Glass")
-    co, x, y, z = s.xyz("Object")
-    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.3
-    tint = s.mix(s.op("POWER", lw.outputs["Facing"], 2.0), (0.98, 0.99, 0.985), (0.80, 0.93, 0.90))
-    g = E.principled(s.N, None, 0.012, 0.0, 0.5)
-    s.L.new(tint, g.inputs["Base Color"])
-    g.inputs["Transmission Weight"].default_value = 1.0; g.inputs["IOR"].default_value = 1.47
-    sl = s.op("ADD", s.op("MULTIPLY", s.attr("y04_shell"), H_FIG + 0.12), FIG_BASE)
-    shown = s.mr(y, s.op("ADD", sl, 0.02), s.op("SUBTRACT", sl, 0.02))
-    forming = s.op("MULTIPLY", s.op("LESS_THAN", s.attr("y04_shell"), 0.999), s.op("GREATER_THAN", s.attr("y04_shell"), 0.002))
-    fedge = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", y, sl), 0.045), 2.0), -1.0)), forming)
-    fe = s.n("ShaderNodeEmission"); fe.inputs["Color"].default_value = (1.0, 0.93, 0.80, 1); s.L.new(s.op("MULTIPLY", fedge, 5.0), fe.inputs["Strength"])
-    add = s.n("ShaderNodeAddShader"); s.L.new(g.outputs[0], add.inputs[0]); s.L.new(fe.outputs[0], add.inputs[1])
-    vis = s.n("ShaderNodeMixShader"); s.L.new(s.op("MAXIMUM", shown, s.op("MINIMUM", fedge, 1.0)), vis.inputs[0])
-    tr = s.n("ShaderNodeBsdfTransparent"); s.L.new(tr.outputs[0], vis.inputs[1]); s.L.new(add.outputs[0], vis.inputs[2])
-    sh = s.n("ShaderNodeBsdfTransparent"); s.L.new(s.mix(shown, (1.0, 1.0, 1.0), (0.90, 0.92, 0.90)), sh.inputs["Color"])
-    lp = s.n("ShaderNodeLightPath")
-    fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
-    s.L.new(vis.outputs[0], fin.inputs[1]); s.L.new(sh.outputs[0], fin.inputs[2])
-    return out(m, s, fin.outputs[0])
-
-
-def mat_oil2004():
-    """2004, the oil inside the vessel (a body 4 cm inside the glass): dark, glossy crude that glows amber where the low
-    sun shines through its thin edges. It fills from the bottom (y04_fill), with a bright line at the oil surface."""
-    m, s = new_mat("TL_Year2004_Oil")
-    co, x, y, z = s.xyz("Object")
-    lvl = s.op("ADD", s.op("MULTIPLY", s.attr("y04_fill"), H_FIG), FIG_BASE)       # y04_fill = fraction of the figure height
-    below = s.mr(y, s.op("ADD", lvl, 0.012), s.op("SUBTRACT", lvl, 0.012))
-    # crude is near-black and glossy; its colour shows only where it is thin and the low sun comes through (amber-brown)
-    oil = E.principled(s.N, (0.011, 0.007, 0.004), 0.05, 0.0, 0.6, coat=0.8)
-    trl = s.n("ShaderNodeBsdfTranslucent"); trl.inputs["Color"].default_value = (0.50, 0.25, 0.06, 1)
-    body = s.n("ShaderNodeMixShader"); body.inputs[0].default_value = 0.10
-    s.L.new(oil.outputs[0], body.inputs[1]); s.L.new(trl.outputs[0], body.inputs[2])
-    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.45
-    rim = s.n("ShaderNodeEmission"); rim.inputs["Color"].default_value = (1.0, 0.60, 0.20, 1)
-    s.L.new(s.op("MULTIPLY", s.op("POWER", lw.outputs["Facing"], 3.0), 0.55), rim.inputs["Strength"])
-    a1 = s.n("ShaderNodeAddShader"); s.L.new(body.outputs[0], a1.inputs[0]); s.L.new(rim.outputs[0], a1.inputs[1])
-    # seen through the open top (above the level the body is cut away): the far inner walls read as the dark surface
-    geo = s.n("ShaderNodeNewGeometry")
-    back = E.principled(s.N, (0.014, 0.009, 0.005), 0.3, 0.0, 0.2)
-    side = s.n("ShaderNodeMixShader"); s.L.new(geo.outputs["Backfacing"], side.inputs[0])
-    s.L.new(a1.outputs[0], side.inputs[1]); s.L.new(back.outputs[0], side.inputs[2])
-    menis = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", y, lvl), 0.02), 2.0), -1.0)),
-                 s.op("MULTIPLY", s.op("GREATER_THAN", lvl, FIG_BASE + 0.05), s.op("LESS_THAN", lvl, FIG_BASE + H_FIG * 0.99)))
-    me_ = s.n("ShaderNodeEmission"); me_.inputs["Color"].default_value = (1.0, 0.76, 0.42, 1); s.L.new(s.op("MULTIPLY", menis, 6.0), me_.inputs["Strength"])
-    a2 = s.n("ShaderNodeAddShader"); s.L.new(side.outputs[0], a2.inputs[0]); s.L.new(me_.outputs[0], a2.inputs[1])
-    tr = s.n("ShaderNodeBsdfTransparent")
-    vis = s.n("ShaderNodeMixShader"); s.L.new(below, vis.inputs[0]); s.L.new(tr.outputs[0], vis.inputs[1]); s.L.new(a2.outputs[0], vis.inputs[2])
-    sh = s.n("ShaderNodeBsdfTransparent"); s.L.new(s.mix(below, (1.0, 1.0, 1.0), (0.16, 0.10, 0.05)), sh.inputs["Color"])
-    lp = s.n("ShaderNodeLightPath")
-    fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
-    s.L.new(vis.outputs[0], fin.inputs[1]); s.L.new(sh.outputs[0], fin.inputs[2])
-    return out(m, s, fin.outputs[0])
-
-
 def mat_dormant():
     """2014 / 2019 / 2024 before their time: the same sand-cast family as 1997, unlit, dusted, set into the sand."""
     m, s = new_mat("TL_Year_Dormant")
@@ -593,13 +551,12 @@ def cluster(scene, coll):
     rr = s.op("SQRT", s.op("ADD", s.op("MULTIPLY", dx, dx), s.op("MULTIPLY", dy, dy)))
     f = s.attr("oil_fill")
     grow = s.mr(rr, s.op("ADD", s.op("MULTIPLY", f, 1.3), 0.02), s.op("MULTIPLY", f, 1.3))
-    tex = E.noise(s.N, s.L, s.world()[0], 0.55, 6, 0.65)
-    fine = E.noise(s.N, s.L, s.world()[0], 4.0, 3, 0.6)
-    soak = s.op("MULTIPLY", s.mr(tex.outputs["Fac"], 0.32, 0.68, 0.15, 1.0), s.mr(fine.outputs["Fac"], 0.3, 0.7, 0.6, 1.0))
-    a = s.op("MULTIPLY", s.op("MULTIPLY", grow, s.mr(rr, 0.55, 1.0, 1.0, 0.0)), soak)
-    # oil-soaked sand: darker, browner and a little glossy where it is wet; no glow (it must not read as fire or resin)
-    wet = E.principled(s.N, (0.045, 0.028, 0.016), 0.22, 0.0, 0.5, coat=0.35)
-    tr = s.n("ShaderNodeBsdfTransparent"); mx = s.n("ShaderNodeMixShader"); s.L.new(s.op("MINIMUM", s.op("MULTIPLY", a, 0.85), 0.8), mx.inputs[0])
+    tex = E.noise(s.N, s.L, s.world()[0], 0.12, 2, 0.5)
+    soak = s.mr(tex.outputs["Fac"], 0.35, 0.65, 0.8, 1.0)                       # only a gentle, large-scale variation
+    a = s.op("MULTIPLY", s.op("MULTIPLY", grow, s.mr(rr, 0.35, 1.0, 1.0, 0.25)), soak)
+    # the oil-bearing field: the sand inside the outline warms and darkens a little, evenly (no blotches, no glow)
+    wet = E.principled(s.N, (0.30, 0.16, 0.07), 0.45, 0.0, 0.5)
+    tr = s.n("ShaderNodeBsdfTransparent"); mx = s.n("ShaderNodeMixShader"); s.L.new(s.op("MULTIPLY", a, 0.32), mx.inputs[0])
     s.L.new(tr.outputs[0], mx.inputs[1]); s.L.new(wet.outputs[0], mx.inputs[2])
     out(m, s, mx.outputs[0]); me.materials.append(m)
     fo = bpy.data.objects.new("TL_FieldFill_Zalzala", me); coll.objects.link(fo); fo.visible_shadow = False
@@ -608,97 +565,232 @@ def cluster(scene, coll):
 
 
 # ------------------------------------------------------------------------------------------------ first oil (2004)
-WELL = (FIELDS[1][1][0] - 2.0, FIELDS[1][1][1] - 1.5)          # where first oil wells up inside the Zalzala outline
+# Revision 3: the year is a clear glass vessel standing on a glass base. A glass pipe comes up out of the sand inside the
+# Zalzala outline and runs to an inlet on the base. The oil rises out of the ground into the pipe, runs along it into the
+# base, spreads along the floor of the base, fills it, and rises into the four figures. The oil is coloured only by what
+# it absorbs (a homogeneous absorbing volume, no emission): pale gold where it is thin, deep amber where it is thick, so
+# it reads as oil seen against the low sun, not as fire or orange plastic.
+BASE_L, BASE_D, BASE_H = 8.7, 0.80, 0.36    # the glass base: length, depth (front to back), height (m)
+GLASS_T = 0.035                              # glass wall round the oil (m)
+PIPE_R, CORE_R = 0.15, 0.066                 # the glass pipe and the oil inside it
+STUB_Y = 0.18                                # inlet axis height above the base bottom
+STUB_X = -BASE_L / 2 + 0.25                  # the inlet starts inside the base, near its left end ...
+STUB_DIR = (-0.7071, -0.7071)                # ... and points out of the left end, angled back (local x, z)
+STUB_LEN = 0.85
+Y04_BOTTOM = FIG_BASE - BASE_H               # the base bottom, in the year's own (text) coordinates
+Y04_LIFT = BASE_H - FIG_BASE - 0.03          # the year's origin height: the base sits 3 cm into the sand
+OIL_ABS = (1.05, 2.05, 4.3)                  # absorption per metre (R, G, B): 0.45 m of oil -> amber; 0.8 m -> dark brown
 
 
-def mat_crude(name, rim=0.6):
-    """Crude oil on the sand: dark and glossy, amber where light passes through its thin edges."""
-    m, s = new_mat(name)
-    oil = E.principled(s.N, (0.04, 0.016, 0.005), 0.06, 0.0, 0.65, coat=0.7)
-    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.4
-    e = s.n("ShaderNodeEmission"); e.inputs["Color"].default_value = (0.75, 0.42, 0.14, 1)
-    s.L.new(s.op("MULTIPLY", s.op("POWER", lw.outputs["Facing"], 2.0), rim), e.inputs["Strength"])
-    add = s.n("ShaderNodeAddShader"); s.L.new(oil.outputs[0], add.inputs[0]); s.L.new(e.outputs[0], add.inputs[1])
-    return out(m, s, add.outputs[0])
+def _text_mesh(text, name, size, extrude, bevel, offset=0.0):
+    cu = bpy.data.curves.new(name + "_txt", "FONT"); cu.body = text
+    cu.font = bpy.data.fonts.load(FONT_YEAR, check_existing=True)
+    cu.size = size; cu.extrude = extrude; cu.bevel_depth = bevel; cu.bevel_resolution = 3; cu.resolution_u = 24
+    cu.align_x = "CENTER"; cu.space_character = 1.02; cu.offset = offset
+    tmp = bpy.data.objects.new(name + "_txt", cu); bpy.context.scene.collection.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp); bpy.data.curves.remove(cu)
+    return me
 
 
-def first_oil(scene, coll, height):
-    """First oil (2004), from Zalzala: a glossy dome of oil swells up through the sand inside the Zalzala outline
-    (oil_rise), then a thread of oil runs from it across the sand to the foot of the 2004 vessel (oil_flow), which then
-    fills (y04_fill). The oil that fills the year is visibly the oil from Zalzala."""
-    m = mat_crude("TL_Crude", 0.12)
-    wx, wy = WELL
-    wz = height(wx, wy)
-    # the dome: a flattened sphere, half under the sand, swelling with oil_rise
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=1.0)
-    me = bpy.data.meshes.new("TL_OilWell"); bm.to_mesh(me); bm.free()
-    for p in me.polygons:
+def _vessel_mesh(name, inset, voxel):
+    """The year's figures plus the base and its inlet as one mesh, remeshed into one closed body (the figures fuse
+    into the base with small fillets, like cast glass). inset > 0 gives the oil cavity inside it."""
+    from mathutils import Matrix
+    bm = bmesh.new()
+    tm = _text_mesh("2004", name, H_YEAR / 0.727, 0.22 - inset, 0.05, -inset)
+    bm.from_mesh(tm); bpy.data.meshes.remove(tm)
+    # the base (the figures' glass bottom and the base's glass top stay separate chambers: 2 x GLASS_T of glass)
+    top = FIG_BASE + (0.02 if inset == 0 else -inset)
+    bx0, bx1, by0, by1 = -BASE_L / 2 + inset, BASE_L / 2 - inset, Y04_BOTTOM + inset, top
+    bz = BASE_D / 2 - inset
+    mt = Matrix.Translation(((bx0 + bx1) / 2, (by0 + by1) / 2, 0.0)) @ Matrix.Diagonal((bx1 - bx0, by1 - by0, 2 * bz, 1.0))
+    bmesh.ops.create_cube(bm, size=1.0, matrix=mt)
+    # the inlet: a short tube out of the left end, angled back, that the pipe meets
+    r = PIPE_R - inset
+    d = Vector((STUB_DIR[0], 0.0, STUB_DIR[1]))
+    c = Vector((STUB_X, Y04_BOTTOM + STUB_Y, 0.0)) + d * (STUB_LEN / 2)
+    rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=r, radius2=r, depth=STUB_LEN - (0.0 if inset == 0 else 0.0),
+                          matrix=Matrix.Translation(c) @ rot)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name + "_tmp", me); bpy.context.scene.collection.objects.link(ob)
+    rm = ob.modifiers.new("Remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = voxel; rm.adaptivity = 0.0
+    rm.use_smooth_shade = True
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); me2.name = name
+    bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
+    for p in me2.polygons:
         p.use_smooth = True
-    me.materials.append(m)
-    dome = bpy.data.objects.new("TL_OilWell", me); coll.objects.link(dome)
-    dome.location = (wx, wy, wz - 0.05)
-    drive(dome, "scale", scene, "oil_rise", "0.001+1.1*v", index=0)
-    drive(dome, "scale", scene, "oil_rise", "0.001+1.1*v", index=1)
-    drive(dome, "scale", scene, "oil_rise", "0.001+0.32*v", index=2)
-    # the thread: a gently curving rivulet down to the back of the 2004 base (the vessel fills from there)
-    yaw = math.radians(YAWS[2004])
-    # it runs south, past the right-hand end of the figures, and round in front of them, where it pools (in view)
-    ux, uy = math.cos(yaw), math.sin(yaw)                      # along the text
-    nx_, ny_ = math.sin(yaw), -math.cos(yaw)                   # out of its face
-    bx, by = XY[2004] + 3.4 * ux + 1.0 * nx_, SY + Y_OFF + 3.4 * uy + 1.0 * ny_
-    ctrl = [(wx, wy), (wx + 2.4, wy - 4.5), (wx + 3.8, wy - 9.5), (wx + 3.6, wy - 13.6), (bx + 0.9, by + 0.3), (bx, by)]
-    cu = bpy.data.curves.new("TL_OilThread", "CURVE"); cu.dimensions = "3D"
-    cu.bevel_depth = 0.24; cu.bevel_resolution = 4; cu.use_fill_caps = True
-    sp = cu.splines.new("NURBS"); sp.points.add(len(ctrl) - 1); sp.use_endpoint_u = True; sp.order_u = 4
-    for pt, (x, y) in zip(sp.points, ctrl):
-        pt.co = (x, y, height(x, y) - 0.15, 1.0)            # a tube sunk in the sand reads as a flat rivulet
-    cu.bevel_factor_mapping_end = "RESOLUTION"; cu.use_path = True
-    cu.materials.append(m)
-    th = bpy.data.objects.new("TL_OilThread", cu); coll.objects.link(th)
-    drive(cu, "bevel_factor_end", scene, "oil_flow", "max(0.001, v)")
-    th.scale = (1.0, 1.0, 0.5)                                # flattened: a glossy ribbon ~0.4 m wide on the sand
-    th.location.z = 0.0
-    # its head: a rounded bead of oil that leads the flow (it rides the same curve), so the movement reads
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=0.24)
-    me = bpy.data.meshes.new("TL_OilHead"); bm.to_mesh(me); bm.free()
+    return me2
+
+
+def stub_end_world(ob):
+    """World position and outward direction of the inlet's open end (where the pipe meets the base)."""
+    d = Vector((STUB_DIR[0], 0.0, STUB_DIR[1]))
+    p = Vector((STUB_X, Y04_BOTTOM + STUB_Y, 0.0)) + d * STUB_LEN
+    from mathutils import Matrix
+    mw = Matrix.LocRotScale(ob.location, ob.rotation_euler, ob.scale)    # (matrix_world is not evaluated yet here)
+    return mw @ p, (mw.to_3x3() @ d).normalized()
+
+
+def mat_glass(name, shell_prop=None, y0=0.0, y1=1.0):
+    """Clear glass (true refraction, fresnel reflections, a faint cool tint at grazing angles, as thick glass has).
+    With shell_prop it forms from the sand upwards (object y from y0 to y1), with a soft light edge at the forming
+    level. Shadow rays pass through almost untinted (the glass casts a light shadow; the oil inside casts its own)."""
+    m, s = new_mat(name)
+    co, x, y, z = s.xyz("Object")
+    lw = s.n("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.3
+    tint = s.mix(s.op("POWER", lw.outputs["Facing"], 2.0), (0.98, 0.99, 0.985), (0.82, 0.93, 0.90))
+    g = E.principled(s.N, None, 0.01, 0.0, 0.5)
+    s.L.new(tint, g.inputs["Base Color"])
+    g.inputs["Transmission Weight"].default_value = 1.0; g.inputs["IOR"].default_value = 1.47
+    if shell_prop:
+        sh_ = s.attr(shell_prop)
+        sl = s.op("ADD", s.op("MULTIPLY", sh_, y1 - y0 + 0.12), y0)
+        shown = s.mr(y, s.op("ADD", sl, 0.02), s.op("SUBTRACT", sl, 0.02))
+        forming = s.op("MULTIPLY", s.op("LESS_THAN", sh_, 0.999), s.op("GREATER_THAN", sh_, 0.002))
+        fedge = s.op("MULTIPLY", s.op("EXPONENT", s.op("MULTIPLY", s.op("POWER", s.op("DIVIDE", s.op("SUBTRACT", y, sl), 0.04), 2.0), -1.0)), forming)
+        fe = s.n("ShaderNodeEmission"); fe.inputs["Color"].default_value = (1.0, 0.95, 0.86, 1)
+        s.L.new(s.op("MULTIPLY", fedge, 2.0), fe.inputs["Strength"])
+        add = s.n("ShaderNodeAddShader"); s.L.new(g.outputs[0], add.inputs[0]); s.L.new(fe.outputs[0], add.inputs[1])
+        vis = s.n("ShaderNodeMixShader"); s.L.new(s.op("MAXIMUM", shown, s.op("MINIMUM", fedge, 1.0)), vis.inputs[0])
+        tr = s.n("ShaderNodeBsdfTransparent"); s.L.new(tr.outputs[0], vis.inputs[1]); s.L.new(add.outputs[0], vis.inputs[2])
+        cam_out = vis.outputs[0]
+        shc = s.mix(shown, (1.0, 1.0, 1.0), (0.90, 0.92, 0.90))
+    else:
+        cam_out = g.outputs[0]
+        shc = (0.90, 0.92, 0.90)
+    sh = s.n("ShaderNodeBsdfTransparent"); s._set(sh.inputs["Color"], shc if not isinstance(shc, tuple) else shc + (1,))
+    lp = s.n("ShaderNodeLightPath")
+    fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
+    s.L.new(cam_out, fin.inputs[1]); s.L.new(sh.outputs[0], fin.inputs[2])
+    return out(m, s, fin.outputs[0])
+
+
+def mat_oil(name):
+    """Crude oil inside glass: a homogeneous absorbing volume (colour by thickness: pale gold where thin, honey amber
+    through a figure, deep red-brown through the base lengthwise), behind a faint liquid surface (IOR close to the
+    glass, so it shows only as a soft sheen at grazing angles). Shadow rays pass the surface and are absorbed by the
+    volume, so the oil casts warm amber light onto the sand: no emission anywhere."""
+    m, s = new_mat(name)
+    g = E.principled(s.N, (1.0, 1.0, 1.0), 0.03, 0.0, 0.5)
+    g.inputs["Transmission Weight"].default_value = 1.0; g.inputs["IOR"].default_value = 1.08
+    tr = s.n("ShaderNodeBsdfTransparent")
+    lp = s.n("ShaderNodeLightPath")
+    fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
+    s.L.new(g.outputs[0], fin.inputs[1]); s.L.new(tr.outputs[0], fin.inputs[2])
+    out(m, s, fin.outputs[0], haze=False)
+    va = s.n("ShaderNodeVolumeAbsorption")
+    dens = max(OIL_ABS) * 1.02
+    va.inputs["Color"].default_value = tuple(1.0 - a / dens for a in OIL_ABS) + (1,)
+    va.inputs["Density"].default_value = dens
+    s.L.new(va.outputs[0], m.node_tree.nodes["Material Output"].inputs["Volume"])
+    return m
+
+
+def y2004_vessel(scene, coll):
+    """The 2004 glass vessel (figures + base + inlet, one fused glass body) and the oil inside it. The oil is the
+    cavity mesh clipped every frame (Geometry Nodes, manifold boolean) by two boxes: the inlet end, which fills as the
+    front passes it, and the rest of the base and the figures, filled up to the level, with a front that runs along
+    the floor of the base first (base_fill), leading at the bottom like a real liquid front. y04_level is the oil
+    level in metres above the base bottom."""
+    gm = mat_glass("TL_Year2004_Glass", "y04_shell", Y04_BOTTOM, FIG_BASE + H_FIG)
+    om = mat_oil("TL_Year2004_Oil")
+    glass = bpy.data.objects.new("TL_Year_2004", _vessel_mesh("TL_Year_2004", 0.0, 0.02)); coll.objects.link(glass)
+    glass.data.materials.append(gm)
+    oil = bpy.data.objects.new("TL_Year_2004_Oil", _vessel_mesh("TL_Year_2004_Oil", GLASS_T, 0.02)); coll.objects.link(oil)
+    oil.data.materials.append(om)
+    for ob in (glass, oil):
+        place(ob, 2004, z=Y04_LIFT)
+    # the clip
+    g = sc01_fx.G("TL_Oil2004_Clip")
+    front, fid = gn_input(g, "front")
+    level, lid = gn_input(g, "level")
+    xs = STUB_X + 0.05                                           # inlet part | the rest
+    x_in = STUB_X + STUB_DIR[0] * STUB_LEN - 0.2                 # the inlet's outer end (with margin)
+    x_end = BASE_L / 2 + 0.7
+    xf = g.op("ADD", x_in, g.op("MULTIPLY", front, x_end - x_in))  # the front, local x
+
+    def box(x0, x1, y0, y1, wedge=0.0):
+        cb = g.N.new("GeometryNodeMeshCube"); cb.inputs["Size"].default_value = (1.0, 1.0, 1.0)
+        pos = g.N.new("GeometryNodeInputPosition").outputs[0]
+        sp = g.N.new("ShaderNodeSeparateXYZ"); g.L.new(pos, sp.inputs[0])
+        sx, sy = g.op("ADD", sp.outputs["X"], 0.5), g.op("ADD", sp.outputs["Y"], 0.5)
+        x1w = g.op("SUBTRACT", x1, g.op("MULTIPLY", sy, wedge)) if wedge else x1
+        nx = g.op("ADD", x0, g.op("MULTIPLY", sx, g.op("SUBTRACT", x1w, x0)))
+        ny = g.op("ADD", y0, g.op("MULTIPLY", sy, g.op("SUBTRACT", y1, y0)))
+        st = g.N.new("GeometryNodeSetPosition"); g.L.new(cb.outputs[0], st.inputs["Geometry"])
+        g.L.new(g.xyz(nx, ny, g.op("MULTIPLY", sp.outputs["Z"], 4.0)), st.inputs["Position"])
+        return st.outputs[0]
+
+    def clip(region):
+        mb = g.N.new("GeometryNodeMeshBoolean"); mb.operation = "INTERSECT"; mb.solver = "MANIFOLD"
+        g.L.new(region, mb.inputs["Mesh 2"]); g.L.new(g.gi.outputs[0], mb.inputs["Mesh 2"])
+        return mb.outputs[0]
+    yb = Y04_BOTTOM - 0.3
+    a = clip(box(x_in - 1.0, g.op("MAXIMUM", g.op("MINIMUM", xf, xs), x_in - 0.999), yb, Y04_BOTTOM + 0.6))
+    lvl = g.op("ADD", Y04_BOTTOM, level)
+    b = clip(box(xs, g.op("MAXIMUM", xf, xs + 0.001), yb, g.op("MAXIMUM", lvl, yb + 0.001), wedge=0.55))
+    sm = g.N.new("GeometryNodeSetMaterial"); sm.inputs["Material"].default_value = om
+    j = g.N.new("GeometryNodeJoinGeometry"); g.L.new(b, j.inputs[0]); g.L.new(a, j.inputs[0])
+    g.L.new(j.outputs[0], sm.inputs["Geometry"])
+    ssm = g.N.new("GeometryNodeSetShadeSmooth"); g.L.new(sm.outputs[0], ssm.inputs["Geometry"])
+    ssm.inputs["Shade Smooth"].default_value = False
+    g.L.new(ssm.outputs[0], g.go.inputs[0])
+    md = oil.modifiers.new("Clip", "NODES"); md.node_group = g.ng
+    drive(oil, f'modifiers["Clip"].properties.inputs.{fid}.value', scene, "base_fill", "v")   # Blender 5.x input path
+    drive(oil, f'modifiers["Clip"].properties.inputs.{lid}.value', scene, "y04_level", "v")
+    oil.cycles.use_motion_blur = False          # the topology changes every frame
+    return glass, oil
+
+
+WELL = (FIELDS[1][1][0] - 2.0, FIELDS[1][1][1] - 1.5)          # where first oil comes up inside the Zalzala outline
+
+
+def first_oil(scene, coll, height, vessel):
+    """First oil (2004), from Zalzala: a clear glass pipe rises out of the sand inside the Zalzala outline and runs
+    to the inlet of the 2004 vessel (drawn along its length as the vessel forms: pipe_draw). The oil comes up out of
+    the ground into it (oil_flow, the front travelling along the pipe at an even speed), then runs into the base."""
+    pe, pd = stub_end_world(vessel)
+    wx, wy = WELL
+    # plan: up out of the sand at the well, then a long easy curve that arrives along the inlet's axis
+    pts = [(wx + 0.6, wy + 0.9, height(wx, wy) - 1.4)]
+    pts.append((wx, wy, height(wx, wy) + PIPE_R * 0.6))
+    k = [0.18, 0.40, 0.62, 0.82]
+    p1 = Vector((wx, wy)); p3 = Vector((pe.x, pe.y)) + Vector((pd.x, pd.y)).normalized() * 3.2
+    p2 = (p1 + p3) / 2 + Vector((-1.6, 0.4))
+    for t in k:
+        q = (1 - t) ** 2 * p1 + 2 * (1 - t) * t * p2 + t * t * p3
+        pts.append((q.x, q.y, height(q.x, q.y) + PIPE_R - 0.02))
+    q = Vector((pe.x, pe.y)) + Vector((pd.x, pd.y)).normalized() * 1.2
+    pts.append((q.x, q.y, (height(q.x, q.y) + PIPE_R - 0.02 + pe.z) / 2))
+    pts.append((pe.x, pe.y, pe.z))
+    obs = []
+    for nm, r, prop, mat in (("TL_OilPipe", PIPE_R, "pipe_draw", mat_glass("TL_OilPipe_Glass")),
+                             ("TL_OilPipe_Oil", CORE_R, "oil_flow", bpy.data.materials["TL_Year2004_Oil"])):
+        cu = bpy.data.curves.new(nm, "CURVE"); cu.dimensions = "3D"
+        cu.bevel_depth = r; cu.bevel_resolution = 6; cu.use_fill_caps = True; cu.resolution_u = 24
+        sp = cu.splines.new("NURBS"); sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = 3
+        for pt, p in zip(sp.points, pts):
+            pt.co = (p[0], p[1], p[2], 1.0)
+        cu.bevel_factor_mapping_end = "SPLINE"
+        cu.materials.append(mat)
+        ob = bpy.data.objects.new(nm, cu); coll.objects.link(ob)
+        drive(cu, "bevel_factor_end", scene, prop, "max(0.0005, min(v, 1.0))")
+        obs.append(ob)
+    obs[1].visible_shadow = True
+    # where the pipe leaves the sand: a low collar of sand pushed up round it
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=12, radius=1.0)
+    me = bpy.data.meshes.new("TL_OilPipe_Collar"); bm.to_mesh(me); bm.free()
     for p_ in me.polygons:
         p_.use_smooth = True
-    me.materials.append(m)
-    hd = bpy.data.objects.new("TL_OilHead", me); coll.objects.link(hd)
-    fp = hd.constraints.new("FOLLOW_PATH"); fp.target = th; fp.use_fixed_location = True
-    drive(fp, "offset_factor", scene, "oil_flow", "min(max(v, 0.0), 1.0)")
-    drive(hd, "scale", scene, "oil_flow", "0.001+min(1, v*25)*(1-0.4*max(0, v-0.9)*10)", index=0)
-    drive(hd, "scale", scene, "oil_flow", "0.001+min(1, v*25)*(1-0.4*max(0, v-0.9)*10)", index=1)
-    drive(hd, "scale", scene, "oil_flow", "0.001+0.34*min(1, v*25)", index=2)
-    # the pool: where the flow arrives the oil gathers round the foot of 2004 (spreading out from the arrival point,
-    # along the base of the figures), before it rises inside the glass
-    import random
-    rnd = random.Random(2004)
-    cx, cy = XY[2004] + 0.3 * ux + 0.75 * nx_, SY + Y_OFF + 0.3 * uy + 0.75 * ny_   # the pool: along the front of the base
-    ph = [rnd.uniform(0, 6.283) for _ in range(4)]
-    bm = bmesh.new(); ring = []
-    cz = height(cx, cy)
-    for i in range(96):
-        a = 6.2832 * i / 96
-        w = 1.0 + 0.14 * math.sin(3 * a + ph[0]) + 0.08 * math.sin(5 * a + ph[1]) + 0.05 * math.sin(9 * a + ph[2])
-        px_, py_ = 4.3 * w * math.cos(a), 1.05 * w * math.sin(a)
-        ring.append(bm.verts.new((cx + px_ * ux + py_ * nx_ - bx, cy + px_ * uy + py_ * ny_ - by, 0.0)))
-    cv = bm.verts.new((cx - bx, cy - by, 0.035))
-    for i in range(96):
-        bm.faces.new((cv, ring[i], ring[(i + 1) % 96])).smooth = True
-    me = bpy.data.meshes.new("TL_OilPool"); bm.to_mesh(me); bm.free(); me.materials.append(m)
-    pool = bpy.data.objects.new("TL_OilPool", me); coll.objects.link(pool)
-    pool.location = (bx, by, cz + 0.012)                      # scaled from the arrival point
-    for i_ in (0, 1):
-        drive(pool, "scale", scene, "oil_pool", "0.001+v", index=i_)
-    drive(pool, "scale", scene, "oil_pool", "0.001+min(1, v*3)", index=2)
-    pool.visible_shadow = False
-    # a soft light at the well while the oil comes up (not seen by the camera): it puts a highlight on the wet dome
-    ld = bpy.data.lights.new("TL_FirstOil_Light", "POINT"); ld.color = (1.0, 0.86, 0.70); ld.shadow_soft_size = 0.6
-    lo = bpy.data.objects.new("TL_FirstOil_Light", ld); coll.objects.link(lo); lo.location = (wx, wy - 1.0, wz + 0.8)
-    drive(ld, "energy", scene, "oil_rise", "90*min(1, v*3)")     # a highlight on the dome, not a glow
-    lo.visible_camera = False
-    return dome, th
+    me.materials.append(bpy.data.materials["Ground_DesertGravel_1997"])
+    col = bpy.data.objects.new("TL_OilPipe_Collar", me); coll.objects.link(col)
+    col.location = (wx, wy, height(wx, wy) - 0.02); col.scale = (0.55, 0.55, 0.12)
+    obs.append(col)
+    return obs
 
 
 # ------------------------------------------------------------------------------------------------ 1997 effects
@@ -1041,9 +1133,10 @@ def funnel(scene, coll, z0=0.0):
     """The hourglass (end of Scene 02, hand-off to Scene 03): the sand at the 1997 point drains into a funnel.
     It is sand, not a hole: an irregular, scalloped brink (FUNNEL_WOB), avalanche chutes down the slope with sand
     sliding in them, then a short throat through the gravel crust that opens into the chamber below (chamber()): the
-    lower bulb of the hourglass. The throat walls carry Scene 01's near-surface layer colours (sand, then crust), shaded
-    by light only: no glowing contacts, no rings. Unit size, scaled by funnel_r (4.5 m at full size: the brink 9 m
-    across, the throat about 3.9 m wide and 3.9 m deep)."""
+    lower bulb of the hourglass. Revision 3: no slump terraces and no colour bands in the throat (seen from above they
+    read as concentric rings): the slope is plain sliding sand, the throat wall a darker damp sand streaked downwards
+    by the trickling grains. Unit size, scaled by funnel_r (FUNNEL_R at full size: the brink 11 m across, the neck
+    about 4.7 m wide, 3.6 m below the brink)."""
     nseg = 144
     # a skirt outside the brink rolls down under the terrain, and the brink itself sits 4 cm proud of it: wherever the
     # ground dips, the eye sees a rounded sand lip, never the cut edge of a surface. Below the neck the throat flares
@@ -1090,38 +1183,26 @@ def funnel(scene, coll, z0=0.0):
     _, wx, wy, wz = s.world()
     ang = s.n("ShaderNodeMath", operation="ARCTAN2"); s.L.new(y, ang.inputs[0]); s.L.new(x, ang.inputs[1])
     rr = s.op("SQRT", s.op("ADD", s.op("MULTIPLY", x, x), s.op("MULTIPLY", y, y)))
-    # the slope: sand sliding down, streaks moving inwards along the chutes (fx_time); slump terraces only in broken
-    # patches (never complete rings)
+    # the slope: sand sliding down, streaks moving inwards along the chutes (fx_time)
     flow = s.n("ShaderNodeCombineXYZ")
     s.L.new(s.op("MULTIPLY", ang.outputs[0], 3.0), flow.inputs[0])
     s.L.new(s.op("ADD", s.op("MULTIPLY", rr, 6.0), s.op("MULTIPLY", s.attr("fx_time"), 1.1)), flow.inputs[1])
     st = E.noise(s.N, s.L, flow.outputs[0], 1.6, 4, 0.6)
-    slump = s.op("SINE", s.op("ADD", s.op("MULTIPLY", rr, 30.0), s.op("MULTIPLY", st.outputs["Fac"], 5.0)))
-    patch = s.mr(E.noise(s.N, s.L, co, 2.2, 2, 0.5).outputs["Fac"], 0.45, 0.65)
-    sand = s.mix(s.op("ADD", s.op("MULTIPLY", s.op("MULTIPLY", s.mr(slump, -1.0, 1.0), patch), 0.08),
-                      s.op("MULTIPLY", st.outputs["Fac"], 0.55)),
+    sand = s.mix(s.op("MULTIPLY", st.outputs["Fac"], 0.55),
                  (0.74, 0.49, 0.28), (0.90, 0.67, 0.43))
-    # the throat wall: Scene 01's near-surface layer colours by depth (illustrative), each bed slightly irregular
-    wob_z = s.op("ADD", wz, s.op("MULTIPLY", s.op("SINE", s.op("MULTIPLY", ang.outputs[0], 2.0)), 0.15))
-    bands = E.ramp(s.N, s.L, s.mr(wob_z, 0.0, -32.0, 0.0, 1.0, smooth=False),
-                   [(0.0, (0.88, 0.63, 0.40)), (0.08, (0.86, 0.60, 0.38)), (0.16, (0.80, 0.52, 0.30)), (0.22, (0.86, 0.55, 0.30)),
-                    (0.27, (0.58, 0.30, 0.22)), (0.38, (0.84, 0.80, 0.70)), (0.62, (0.74, 0.48, 0.32)), (0.80, (0.38, 0.33, 0.45)),
-                    (1.0, (0.14, 0.14, 0.26))])
+    # the throat wall: darker, damper sand, streaked downwards where grains trickle over it (no horizontal bands)
     on_wall = s.mr(z, -0.5, -0.66)
-    # finer bedding inside each band: beds about 1.1 m thick, uneven (noise-warped), slightly lighter and darker
-    bvec = s.n("ShaderNodeCombineXYZ"); s.L.new(s.op("MULTIPLY", x, 1.2), bvec.inputs[0]); s.L.new(s.op("MULTIPLY", y, 1.2), bvec.inputs[1])
-    s.L.new(s.op("MULTIPLY", wz, 0.35), bvec.inputs[2])
-    bwarp = E.noise(s.N, s.L, bvec.outputs[0], 1.4, 3, 0.6).outputs["Fac"]
-    bph = s.op("ADD", s.op("MULTIPLY", wob_z, 2 * math.pi / 1.1), s.op("MULTIPLY", s.op("SINE", s.op("MULTIPLY", wob_z, 0.83)), 2.4))
-    beds = s.op("SINE", s.op("ADD", bph, s.op("MULTIPLY", bwarp, 4.0)))
-    wall = s.scale_col(bands.outputs[0], s.mr(beds, -1.0, 1.0, 0.70, 0.84))      # in the throat's shade: a little darker
+    svec = s.n("ShaderNodeCombineXYZ"); s.L.new(s.op("MULTIPLY", ang.outputs[0], 7.0), svec.inputs[0])
+    s.L.new(s.op("MULTIPLY", wz, 0.25), svec.inputs[1])
+    streak = E.noise(s.N, s.L, svec.outputs[0], 2.5, 3, 0.6).outputs["Fac"]
+    wall = s.mix(s.mr(streak, 0.35, 0.65), (0.44, 0.29, 0.18), (0.60, 0.41, 0.26))
     col = s.mix(on_wall, sand, wall)
     b = E.principled(s.N, None, 0.9, 0.0, 0.3)
     b.inputs["Sheen Weight"].default_value = 0.4
     s.L.new(col, b.inputs["Base Color"])
     b.inputs["Emission Strength"].default_value = 0.0          # lit, never glowing: no bright rings in the throat
-    s.L.new(E.bump(s.N, s.L, s.op("ADD", s.op("ADD", s.op("MULTIPLY", s.op("MULTIPLY", slump, patch), 0.25), st.outputs["Fac"]),
-                                    s.op("MULTIPLY", s.op("MULTIPLY", beds, on_wall), 0.5)), 0.25, 0.02), b.inputs["Normal"])
+    s.L.new(E.bump(s.N, s.L, s.op("ADD", st.outputs["Fac"], s.op("MULTIPLY", s.op("MULTIPLY", streak, on_wall), 0.5)), 0.25, 0.02),
+            b.inputs["Normal"])
     hz = s.n("ShaderNodeGroup"); hz.node_tree = E.haze_group(); s.L.new(b.outputs[0], hz.inputs[0])
     rim = s.mr(rr, 0.92, 0.80)           # 0 on the brink and outside (ground), 1 inside the funnel
     fin = s.n("ShaderNodeMixShader"); s.L.new(rim, fin.inputs[0]); s.L.new(ground_sh, fin.inputs[1]); s.L.new(hz.outputs[0], fin.inputs[2])
@@ -1187,50 +1268,52 @@ def funnel_grains(scene, coll, z0):
 
 
 # ------------------------------------------------------------------------------------------------ the hourglass chamber
-CH_HEAD = 30.0           # deg (from +x, anticlockwise): the direction the camera looks as it enters the hourglass
+# Revision 3: a large open chamber under the hourglass, entered through the funnel's neck. The camera comes through
+# looking steeply down the hourglass, then lifts its eyes: a broad, natural cliff of Scene 01's beds stands ~40 m away
+# across the chamber and recedes to the right into dusty haze. No pillar, no roof in view, no rings.
+CH_HEAD = 65.0           # deg (from +x, anticlockwise): the direction the camera looks across the chamber
 CH_SINK = 10.0           # the wall's beds sit 10 m deeper than on the section line (illustrative)
 CH_FLOOR = -50.0         # m below the brink: the sand floor; the sand cone under the throat peaks at CH_CONE
 CH_CONE = -30.0
-THROAT_Z = -3.9          # m below the brink: the chamber roof (the funnel's flare tucks under it)
-CH_ON = 726              # the chamber is rendered from this frame (before it, it is never seen)
+THROAT_Z = -0.87 * FUNNEL_R   # m below the brink: the chamber roof (the funnel's flare tucks under it)
+CH_ON = 728              # the chamber is rendered from this frame (before it, it is never seen)
+CH_END_CAM = (-77.3, 6.6, -14.5)    # where the descent ends (SY-relative y, z below the brink): see sc02_build.CAM
+CH_WALL_C = (-60.6, 42.5)           # the far wall crosses the end view here (~40 m away) ...
+CH_WALL_BEARING = 5.0               # ... running at this bearing, so it recedes to the right at ~30 deg
 
 
 def _wall_plan():
-    """The long wall (plan: world x, metres north of the seam), west to east: a natural cliff ~23 m north of the
-    throat whose line wanders a few metres (no corners), running east and then curving round to the south-east, so
-    that seen along CH_HEAD it sweeps away to the right and closes the far end of the chamber in haze."""
-    pts = [(x, 23.0 + 1.6 * math.sin(0.11 * x + 0.5) + 0.9 * math.sin(0.31 * x + 1.3) + 0.35 * math.sin(0.83 * x))
-           for x in range(-115, 16)]
-    (xe, ye) = pts[-1]
-    cx, cy, rr = xe, ye - 28.0, 28.0
-    for i in range(1, 76):
+    """The far wall (plan: world x, metres north of the seam), traced west to east so that its sculpted face looks
+    back towards the throat: it comes up from the south-west in a broad curve (the left side of the chamber), runs
+    across the view as a natural cliff whose line wanders a few metres (no corners), and curves round to the south at
+    the east end, where it closes the chamber in haze."""
+    tb = math.tan(math.radians(CH_WALL_BEARING))
+
+    def yl(x):
+        return (CH_WALL_C[1] + tb * (x - CH_WALL_C[0]) + 1.4 * math.sin(0.09 * x + 0.5) + 0.8 * math.sin(0.27 * x + 1.3)
+                + 0.3 * math.sin(0.71 * x))
+    xw, xe = -130.0, 30.0
+    pts = []
+    cxw, cyw, rw = xw, yl(xw) - 26.0, 26.0
+    for i in range(0, 46):                                   # west curve: from due west of its centre round to north
+        a = math.radians(180.0 - 2.0 * i)
+        w = 1.0 + 0.04 * math.sin(3.0 * a + 0.4)
+        pts.append((cxw + rw * w * math.cos(a), cyw + rw * w * math.sin(a)))
+    pts += [(float(x), yl(x)) for x in range(int(xw) + 1, int(xe))]
+    cxe, cye, re = xe, yl(xe) - 30.0, 30.0
+    for i in range(0, 76):                                   # east curve: north round to south-south-west
         a = math.radians(90.0 - 2.0 * i)
         w = 1.0 + 0.05 * math.sin(3.0 * a) + 0.03 * math.sin(7.0 * a + 1.0)
-        pts.append((cx + rr * w * math.cos(a), cy + rr * w * math.sin(a)))
+        pts.append((cxe + re * w * math.cos(a), cye + re * w * math.sin(a)))
     sm = [pts[0]] + [tuple((pts[i - 1][k] + 2 * pts[i][k] + pts[i + 1][k]) / 4 for k in (0, 1))
                      for i in range(1, len(pts) - 1)] + [pts[-1]]
     return sm
 
 
-def _pillar_plan(cx, cy, r):
-    """A free-standing rock pillar (plan), traced anticlockwise (so the laid section faces outwards), starting and
-    ending at the back (the side turned away from the throat)."""
-    a0 = math.atan2(cy, cx - X97)
-    pts = []
-    for i in range(0, 121):
-        a = a0 + math.radians(3.0 * i)
-        w = 1.0 + 0.18 * math.sin(2.0 * a + 0.7) + 0.09 * math.sin(3.0 * a + 2.1) + 0.05 * math.sin(7.0 * a + 0.3)
-        pts.append((cx + r * w * math.cos(a), cy + r * w * math.sin(a)))
-    return pts
-
-
 CH_BED_RELIEF = (-0.4, 0.5, 0.2, -0.9, 0.7, 0.0, -1.1, -0.9)   # m, beds L01..L08: + stands out, - weathered back
 CH_PLAN = _wall_plan()
-CH_PILLAR = (-30.0, 9.0, 5.5)                  # centre (x, m north of the seam) and mean radius
-CH_PILLAR_PLAN = _pillar_plan(*CH_PILLAR)
-CH_XB = -170.0           # the section window used for the wall ends here (sculpted, 0.1-0.25 m columns; its start
-                         # is set by the plan's length); the pillar uses its own window
-CH_PILLAR_XB = -110.0
+CH_XB = -45.0            # the section window used for the wall ends here: the window (CH_XB - plan length .. CH_XB)
+                         # lies inside the finely sculpted part of Scene 01's section (x -360 .. -40)
 
 
 def plan_length(plan=None):
@@ -1319,7 +1402,12 @@ def chamber_wall(name, coll, mats, plan, xa, xb, zlo, zhi, z0, sink=CH_SINK):
     bl = g.N.new("GeometryNodeBlurAttribute"); bl.data_type = "FLOAT"
     g.L.new(rec, bl.inputs[0]); bl.inputs["Iterations"].default_value = 6
     relief = g.op("ADD", relief, bl.outputs[0])
-    # the right-hand normal of the travel direction (towards the throat for the wall, outwards for the pillar)
+    # large-scale undulation of the cliff face (buttresses and bays a few metres deep, tens of metres apart), so the
+    # wall reads as rock carved by time, not as a laid strip
+    bay = g.op("ADD", g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", px, 0.071), 0.7)), 1.6),
+               g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", px, 0.19), 2.1)), 0.7))
+    relief = g.op("ADD", relief, g.op("MULTIPLY", bay, g.op("MINIMUM", g.op("MAXIMUM", g.op("DIVIDE", g.op("SUBTRACT", zhi, pz), 6.0), 0.0), 1.0)))
+    # the right-hand normal of the travel direction (towards the throat)
     nx, ny = g.op("DIVIDE", tsep.outputs[1], tl), g.op("DIVIDE", g.op("MULTIPLY", tsep.outputs[0], -1.0), tl)
     spn = g.N.new("GeometryNodeSetPosition"); g.L.new(dl.outputs[0], spn.inputs["Geometry"])
     g.L.new(g.xyz(g.op("ADD", psep.outputs[0], g.op("MULTIPLY", nx, relief)),
@@ -1346,30 +1434,47 @@ def mat_cave_sand():
     return out(m, s, b.outputs[0])
 
 
+def chamber_dust(scene, coll, z0):
+    """Dust hanging in the chamber air: a few thousand fine motes drifting slowly in the space the camera looks
+    through, lit only by the chamber's lights (no glow of their own); none within 1.5 m of the lens."""
+    g = sc01_fx.G("TL_ChDust")
+    n = 5000
+    t = g.time
+    x = g.op("ADD", g.rnd(-98.0, -48.0, g.idx, 61), g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", t, 0.21), g.rnd(0, 6.3, g.idx, 62))), 0.35))
+    y = g.op("ADD", g.rnd(SY - 2.0, SY + 40.0, g.idx, 63), g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", t, 0.17), g.rnd(0, 6.3, g.idx, 64))), 0.35))
+    z = g.op("ADD", g.rnd(z0 - 46.0, z0 - 7.0, g.idx, 65), g.op("MULTIPLY", t, -0.05))
+    rad = g.rnd(0.010, 0.026, g.idx, 66)
+    gm = sc01_fx.mat_grain("TL_ChDust", (0.92, 0.80, 0.62), 0.9, 0.3)
+    pts = g.points(n, g.xyz(x, y, z), rad, gm)
+    cr = g.N.new("GeometryNodeObjectInfo"); cr.name = "CAMREF"; cr.transform_space = "ORIGINAL"
+    dv = g.N.new("ShaderNodeVectorMath"); dv.operation = "DISTANCE"
+    g.L.new(g.N.new("GeometryNodeInputPosition").outputs[0], dv.inputs[0]); g.L.new(cr.outputs["Location"], dv.inputs[1])
+    dl = g.N.new("GeometryNodeDeleteGeometry"); dl.domain = "POINT"
+    g.L.new(pts, dl.inputs["Geometry"]); g.L.new(g.op("LESS_THAN", dv.outputs["Value"], 1.5), dl.inputs["Selection"])
+    ng = g.out([dl.outputs[0]])
+    ob = gn_object("TL_ChDust", ng, coll, scene=scene, shadow=False)
+    ob.cycles.use_motion_blur = False
+    return ob
+
+
 def chamber(scene, coll, z0):
-    """The lower bulb of the hourglass: a natural chamber under the 1997 sand, entered through the funnel's throat.
-    Its long wall is Scene 01's own sculpted section face (the same beds, fractures, nodules and relief: the linked mesh,
-    not a copy), laid along a natural cliff line ~23 m north of the throat that runs east and curves round to close the
-    far end, so that seen along CH_HEAD the beds sweep away to the right into the haze; a free-standing pillar of the
-    same beds stands in the middle distance. The beds are Scene 01's, illustrative and not to scale (see geology.py). A rough rock roof
-    drops from the throat to meet the wall; the sand that has poured in lies on the floor, in a cone under the throat
-    and banked against the foot of the wall. The rest is closed in dark rock. Light: daylight falls through the throat
-    onto the cone; broad soft lights from high on the left rake along the wall, so its ledges and joints model; a weak
-    cool fill. Rendered only from CH_ON."""
+    """The lower bulb of the hourglass: a large natural chamber under the 1997 sand, entered through the funnel's neck.
+    Its far wall is Scene 01's own sculpted section face (the same beds, fractures, nodules and relief: the linked
+    mesh, not a copy), laid along a broad natural cliff line about 40 m from where the descent ends, crossing the view
+    at ~30 deg so the beds recede to the right into the dust and haze; the cliff curves round at both ends to close
+    the chamber. The beds are Scene 01's, illustrative and not to scale (see geology.py). A rough rock roof drops from
+    the throat to meet the cliff, out of view above; the sand that has poured in lies on the floor, in a cone under
+    the throat and banked against the foot of the cliff. Light: daylight falls through the throat onto the floor in
+    front of the cliff; a broad soft warm light from the left rakes along the cliff so its ledges and joints model; a
+    weaker light from the far right separates the receding beds; a faint cool fill. Rendered only from CH_ON."""
     mats = [rock_copy(n_) for n_ in ("Rock_L01_SurfaceSand", "Rock_L02_GravelCrust", "Rock_L03_Sandstone", "Rock_L04_Mudstone",
                                      "Rock_L05_Limestone", "Rock_L06_Sandstone", "Rock_L07_Shale", "Rock_L08_Deeper")]
     plan = chamber_plan(coll, "TL_Ch_Plan", CH_PLAN)
-    pplan = chamber_plan(coll, "TL_Ch_PillarPlan", CH_PILLAR_PLAN)
-    obs = [chamber_wall("TL_Ch_Wall", coll, mats, plan, CH_XB - plan_length(), CH_XB, -58.0, -3.8, z0),
-           chamber_wall("TL_Ch_Pillar", coll, mats, pplan, CH_PILLAR_XB - plan_length(CH_PILLAR_PLAN), CH_PILLAR_XB,
-                        -58.0, -0.5, z0, sink=6.0)]
-    kd_w, kd_p = _kd([CH_PLAN]), _kd([CH_PILLAR_PLAN])
+    obs = [chamber_wall("TL_Ch_Wall", coll, mats, plan, CH_XB - plan_length(), CH_XB, -58.0, -3.8, z0)]
+    kd_w = _kd([CH_PLAN])
 
     def dw(x, y):
         return kd_w.find((x, y, 0.0))[2]
-
-    def dp(x, y):
-        return kd_p.find((x, y, 0.0))[2]
 
     def grid(name, fz, mat, hole=0.0, flip=False):
         me = bpy.data.meshes.new(name); bm = bmesh.new()
@@ -1389,18 +1494,16 @@ def chamber(scene, coll, z0):
         ob = bpy.data.objects.new(name, me); coll.objects.link(ob)
         return ob
 
-    def roof_z(x, y):     # level round the throat, dropping towards the wall (and the pillar) to meet them
+    def roof_z(x, y):     # level round the throat, dropping towards the cliff to meet it
         r = math.hypot(x - X97, y)
         k = min(max((r - 3.0) / max(r - 3.0 + dw(x, y) - 1.0, 1e-3), 0.0), 1.0)
-        kp = max(0.0, 1.0 - dp(x, y) / 9.0) ** 2
-        return (THROAT_Z - 12.0 * k ** 1.4 - 5.0 * kp - 0.35 * math.sin(x * 0.21 + y * 0.13)
-                - 0.2 * math.sin(x * 0.53 - y * 0.41))
-    obs.append(grid("TL_Ch_Roof", roof_z, mats[7], hole=3.3, flip=True))        # dark deep rock, faces down        # faces down (seen from below)
+        return (THROAT_Z - 12.0 * k ** 1.4 - 0.35 * math.sin(x * 0.21 + y * 0.13) - 0.2 * math.sin(x * 0.53 - y * 0.41))
+    obs.append(grid("TL_Ch_Roof", roof_z, mats[7], hole=FUNNEL_R * 0.75, flip=True))     # dark deep rock, faces down
 
-    def floor_z(x, y):    # the cone under the throat (angle of repose ~31 deg), sand banked against the wall and
-        r = math.hypot(x - X97, y)                    # round the pillar's foot, drifts
-        talus = 5.0 * max(0.0, 1.0 - dw(x, y) / 8.0) ** 1.3 + 3.0 * max(0.0, 1.0 - dp(x, y) / 6.0) ** 1.3
-        dune = 0.5 * math.sin(x * 0.17 + 1.0) * math.sin(y * 0.23) + 0.25 * math.sin(x * 0.61 + y * 0.37)
+    def floor_z(x, y):    # the cone under the throat (angle of repose ~31 deg), sand banked against the cliff, drifts
+        r = math.hypot(x - X97, y)
+        talus = 6.0 * max(0.0, 1.0 - dw(x, y) / 10.0) ** 1.3
+        dune = 0.6 * math.sin(x * 0.13 + 1.0) * math.sin(y * 0.19) + 0.3 * math.sin(x * 0.47 + y * 0.31)
         return max(CH_CONE - 0.6 * r, CH_FLOOR + talus + dune)
     obs.append(grid("TL_Ch_Floor", floor_z, mat_cave_sand()))
     # closed in: dark rock all round and below (no light but through the throat)
@@ -1413,13 +1516,14 @@ def chamber(scene, coll, z0):
     me.materials.append(mats[7])
     shell = bpy.data.objects.new("TL_Ch_Shell", me); coll.objects.link(shell)
     obs.append(shell)
+    obs.append(chamber_dust(scene, coll, z0))
     # light
     lights = []
-    ld = bpy.data.lights.new("TL_Ch_Daylight", "SPOT"); ld.color = (1.0, 0.90, 0.74); ld.energy = 70000.0
-    ld.spot_size = math.radians(26.0); ld.spot_blend = 0.6; ld.shadow_soft_size = 0.5
+    ld = bpy.data.lights.new("TL_Ch_Daylight", "SPOT"); ld.color = (1.0, 0.90, 0.76); ld.energy = 60000.0
+    ld.spot_size = math.radians(34.0); ld.spot_blend = 0.75; ld.shadow_soft_size = 0.8
     lo_ = bpy.data.objects.new("TL_Ch_Daylight", ld); coll.objects.link(lo_); lo_.location = (X97, SY, z0 + THROAT_Z - 0.5)
     # (below the roof: it must not light the funnel from inside, which would read as a glowing ring from above)
-    hd, dn = math.radians(CH_HEAD), math.radians(50.0)     # down the throat and on along the camera's heading
+    hd, dn = math.radians(CH_HEAD), math.radians(58.0)     # down the throat and on along the camera's heading
     lo_.rotation_euler = Vector((math.cos(hd) * math.cos(dn), math.sin(hd) * math.cos(dn), -math.sin(dn))).to_track_quat("-Z", "Y").to_euler()
     lights.append(lo_)
 
@@ -1431,10 +1535,9 @@ def chamber(scene, coll, z0):
         ao.visible_camera = False
         lights.append(ao)
         return ao
-    area("TL_Ch_RakeLight", 10.0, 20000.0, (1.0, 0.85, 0.68), -98.0, 13.0, -9.0, -40.0, 21.0, -32.0)
-    area("TL_Ch_RakeLight2", 8.0, 9000.0, (1.0, 0.82, 0.64), -58.6, -18.0, -9.0, -30.0, 20.0, -34.0)
-    area("TL_Ch_FarLight", 12.0, 40000.0, (1.0, 0.80, 0.58), -10.0, 2.0, -12.0, 40.0, -3.0, -38.0)
-    area("TL_Ch_FillLight", 6.0, 1200.0, (1.0, 0.90, 0.80), -86.0, -8.0, -6.5, -50.0, 22.0, -26.0)
+    area("TL_Ch_RakeLight", 16.0, 26000.0, (1.0, 0.84, 0.66), -132.0, 24.0, -14.0, -55.0, 46.0, -34.0)
+    area("TL_Ch_FarLight", 14.0, 14000.0, (1.0, 0.88, 0.74), 8.0, 18.0, -18.0, -30.0, 49.0, -38.0)
+    area("TL_Ch_FillLight", 10.0, 2600.0, (0.80, 0.88, 1.0), -88.0, -12.0, -10.0, -62.0, 44.0, -38.0)
     for o_ in obs + lights:
         o_.hide_render = True; o_.keyframe_insert("hide_render", frame=1)
         o_.hide_render = False; o_.keyframe_insert("hide_render", frame=CH_ON)
