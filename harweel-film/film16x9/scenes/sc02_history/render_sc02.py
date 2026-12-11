@@ -49,6 +49,9 @@ for f in frames:
     ng.nodes["RING_R"].inputs[0].default_value = R
     ng.nodes["RING_R2"].inputs[0].default_value = R
     ng.nodes["RING_GLOW"].inputs[0].default_value = RG
+    if "HAZE_BLUR" in ng.nodes:                # 24 px at 640 wide, in proportion at other sizes
+        hb = 24.0 * sc.render.resolution_x * sc.render.resolution_percentage / 100.0 / 640.0
+        ng.nodes["HAZE_BLUR"].inputs["Size"].default_value = (hb, hb)
     if "CAVE_FOG" in ng.nodes:
         ng.nodes["CAVE_FOG"].inputs[0].default_value = float(sc.get("cave_fog", 0.0))
     ng.nodes["ONLY_PRESENT"].inputs["Factor"].default_value = 1.0 if only_p else 0.0

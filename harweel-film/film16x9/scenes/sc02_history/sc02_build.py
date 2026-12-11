@@ -211,6 +211,17 @@ T.drive(y97, "rotation_euler", sc, "y97_rise", "1.570796*(v*v*(3-2*v))", index=0
 T.drive(y97, "location", sc, "y97_rise", f"{Z0:.3f}*(1-v*v*(3-2*v))", index=2)
 T.sand_collar(sc, C_TL, y97, ground97)
 T.uplight(sc, C_TL, 1997, "y97_glow", 450.0)
+# revision 3: a soft warm key from the front-left, linked to the year alone (the sand around it keeps the scene's
+# light): the low sun only grazes 1997's face, so its figures read flat; this models their bevels and courses
+k97d = bpy.data.lights.new("TL_Key_1997", "AREA"); k97d.shape = "DISK"; k97d.size = 5.0; k97d.color = (1.0, 0.88, 0.74)
+k97 = bpy.data.objects.new("TL_Key_1997", k97d); C_TL.objects.link(k97)
+k97.location = (T.XY[1997] - 3.5, T.SY + T.Y_OFF - 11.5, 5.0)
+k97.rotation_euler = (Vector((T.XY[1997], T.SY + T.Y_OFF, 1.4)) - k97.location).to_track_quat("-Z", "Y").to_euler()
+k97.visible_camera = False
+rcv = bpy.data.collections.new("TL_Key_1997_Receivers"); rcv.objects.link(y97)
+k97.light_linking.receiver_collection = rcv
+for f_, e_ in ((1, 0.0), (378, 0.0), (404, 900.0), (520, 900.0), (540, 0.0)):
+    k97d.energy = e_; k97d.keyframe_insert("energy", frame=f_)
 y04, y04o = T.y2004_vessel(sc, C_TL)       # the glass vessel on its base, and the oil inside it
 # 2014 / 2019 / 2024, dormant: the same sand-cast family as 1997, unlit and dusted, set a little into the sand (sunk
 # deeper, the base bar of each "2" would disappear). They are seen only in the wide view, so each is turned to face that
@@ -287,14 +298,16 @@ CAM = [
     (718, T.along(0.03), (-10.6, 9.4, -10.6), 1.0),          #     held (drifting): the dormant years' notes; sand drains
     # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~30
     # to ~55 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
-    # walls 2.5 m clear of the lens), then, slowing, it lifts its eyes to ~35 deg below the horizon: the chamber's far
-    # wall, ~40 m away, receding to the right. Still moving (slowly, descending) at f768.
+    # walls 1.5 m clear of the lens), then, slowing, it lifts its eyes and turns to look along the chamber's cliff,
+    # ~35 m away at the left of frame and receding to the right into the dust and haze. Still moving (slowly,
+    # descending) at f768.
     (730, (-98.2, -44.7, 40.9), (-80.0, 0.0, -1.0), 1.0),
     (740, (-86.9, -16.9, 18.3), (-80.0, 0.0, -4.0), 1.0),
     (745, (-82.4, -5.8, 5.4), (-79.5, 1.2, -10.0), 1.0),
     (749, (-80.0, 0.0, -3.6), T.look((-80.0, 0.0, -3.6), 66.0, 60.0), 1.0),     # through the neck
-    (755, (-78.6, 3.4, -9.5), T.look((-78.6, 3.4, -9.5), 65.5, 47.0), 1.0),
-    (768, T.CH_END_CAM, T.look(T.CH_END_CAM, T.CH_HEAD, 35.0), 0.35),          # the far wall of the chamber
+    (755, (-78.6, 3.6, -9.5), T.look((-78.6, 3.6, -9.5), 58.0, 45.0), 1.0),     # lifting its eyes, turning ...
+    (761, (-77.5, 6.0, -12.8), T.look((-77.5, 6.0, -12.8), 46.0, 29.0), 1.0),
+    (768, T.CH_END_CAM, T.look(T.CH_END_CAM, T.CH_HEAD, T.CH_PITCH), 0.35),    # ... to the cliff receding into the haze
 ]
 
 
@@ -408,6 +421,13 @@ rP = node("CompositorNodeRLayers"); rP.layer = "Present"
 rY = node("CompositorNodeRLayers"); rY.layer = "Y1997"
 
 
+R = op("ADD", 0.0, 0.0, name="RING_R")             # set per frame by render_sc02.py (= scene ring_r)
+# the fine edge noise (1.1 m features) is pixel-sized on the far plant, where it only stipples: it fades out as the
+# ring passes 80-140 m (the near front, the ground light and the dust curtain keep it)
+fineK = node("ShaderNodeMapRange"); fineK.clamp = True; Lk.new(R, fineK.inputs["Value"])
+fineK.inputs["From Min"].default_value = 140.0; fineK.inputs["From Max"].default_value = 80.0
+
+
 def ring_dist(rl, pos=None):
     pos = pos or rl.outputs["Position"]
     s = node("ShaderNodeSeparateXYZ"); Lk.new(pos, s.inputs[0])
@@ -421,7 +441,8 @@ def ring_dist(rl, pos=None):
     for sc_, det, amp in T.RING_NOISE:
         n_ = node("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = sc_; n_.inputs["Detail"].default_value = det
         Lk.new(pos, n_.inputs["Vector"])
-        deff = op("ADD", deff, op("MULTIPLY", op("SUBTRACT", n_.outputs["Fac"], 0.5), amp))
+        dn = op("MULTIPLY", op("SUBTRACT", n_.outputs["Fac"], 0.5), amp)
+        deff = op("ADD", deff, dn if sc_ < 0.5 else op("MULTIPLY", dn, fineK.outputs[0]))
     has = op("GREATER_THAN", op("ADD", op("ABSOLUTE", s.outputs["X"]), op("ABSOLUTE", s.outputs["Y"])), 0.001)
     above = op("GREATER_THAN", s.outputs["Z"], -0.05)
     return deff, op("MULTIPLY", has, above), has
@@ -457,21 +478,34 @@ for ax in ("X", "Y", "Z"):
     Lk.new(op("MULTIPLY", pS.outputs[ax], op("ADD", 1.0, op("MULTIPLY", skyEdge, op("SUBTRACT", inv, 1.0)))), pc.inputs[ax])
 dPc, _, _ = ring_dist(rP, pc.outputs[0])
 d = op("ADD", op("MULTIPLY", dPc, useP), op("MULTIPLY", dY, op("SUBTRACT", 1.0, useP)))
-R = op("ADD", 0.0, 0.0, name="RING_R")             # set per frame by render_sc02.py (= scene ring_r)
+# Revision 3: the band in which a surface changes widens as the ring travels out (1.2 m at the camera, ~13 m on the far
+# plant at R = 225 m): far away, where a structure is a few pixels across, it now sinks into a sand haze over a few
+# frames instead of breaking up into stippled fragments
+W = op("ADD", 1.2, op("MULTIPLY", op("MAXIMUM", op("SUBTRACT", R, 30.0), 0.0), 0.06))
 k = node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
-Lk.new(d, k.inputs["Value"]); Lk.new(op("SUBTRACT", R, 1.2), k.inputs["From Min"]); Lk.new(op("ADD", R, 1.2), k.inputs["From Max"])
+Lk.new(d, k.inputs["Value"]); Lk.new(op("SUBTRACT", R, W), k.inputs["From Min"]); Lk.new(op("ADD", R, W), k.inputs["From Max"])
 # a slight blur of the mask: motion blur averages the Position pass, which would otherwise stipple the ring edge
 kb = node("CompositorNodeBlur"); kb.inputs["Size"].default_value = (4, 4); Lk.new(k.outputs[0], kb.inputs["Image"])
 # just ahead of the front the present-day surfaces turn to sand (their own light and shade, the colour of sand), so a
 # structure becomes sand first and then crumbles: nothing simply disappears
 R_ = op("ADD", 0.0, 0.0, name="RING_R2")           # = RING_R (set per frame by render_sc02.py)
 sf = node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
-Lk.new(dP, sf.inputs["Value"]); Lk.new(op("ADD", R_, 12.0), sf.inputs["From Min"]); Lk.new(op("ADD", R_, 0.6), sf.inputs["From Max"])
+Lk.new(dP, sf.inputs["Value"]); Lk.new(op("ADD", op("ADD", R_, 12.0), W), sf.inputs["From Min"]); Lk.new(op("ADD", R_, op("MULTIPLY", W, 0.5)), sf.inputs["From Max"])
 lum = node("CompositorNodeRGBToBW"); Lk.new(rP.outputs["Image"], lum.inputs[0])
 sandc = node("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); sandc.inputs["Factor"].default_value = 1.0
 Lk.new(op("MULTIPLY", lum.outputs[0], 1.3), sandc.inputs["A"]); sandc.inputs["B"].default_value = (0.98, 0.74, 0.50, 1)
-pres = node("ShaderNodeMix", data_type="RGBA"); Lk.new(op("MULTIPLY", op("MULTIPLY", sf.outputs[0], useP), 0.85), pres.inputs["Factor"])
-Lk.new(rP.outputs["Image"], pres.inputs["A"]); Lk.new(sandc.outputs["Result"], pres.inputs["B"])
+farK = node("ShaderNodeMapRange"); farK.clamp = True; Lk.new(R, farK.inputs["Value"])
+farK.inputs["From Min"].default_value = 60.0; farK.inputs["From Max"].default_value = 110.0
+# revision 3: far out (farK), a structure about to go does not turn to sand (which kept its outline, pale, like a
+# ghost) but melts into the dust haze: the 1997 view behind it, heavily blurred (HAZE_BLUR, sized per frame to the
+# resolution by render_sc02.py). The soft crossfade that follows is then from haze to the same view, unseen.
+hz = node("CompositorNodeBlur"); hz.name = hz.label = "HAZE_BLUR"; hz.inputs["Size"].default_value = (24, 24)
+Lk.new(rY.outputs["Image"], hz.inputs["Image"])
+sandhz = node("ShaderNodeMix", data_type="RGBA"); Lk.new(farK.outputs[0], sandhz.inputs["Factor"])
+Lk.new(sandc.outputs["Result"], sandhz.inputs["A"]); Lk.new(hz.outputs["Image"], sandhz.inputs["B"])
+pres = node("ShaderNodeMix", data_type="RGBA")
+Lk.new(op("MULTIPLY", op("MULTIPLY", sf.outputs[0], useP), op("ADD", 0.85, op("MULTIPLY", farK.outputs[0], 0.15))), pres.inputs["Factor"])
+Lk.new(rP.outputs["Image"], pres.inputs["A"]); Lk.new(sandhz.outputs["Result"], pres.inputs["B"])
 # ... but not within 3 px of the sky: there the blur would leak a dissolved structure's present-day edge back in
 # (a faint outline against the sky); the mask is used sharp there (separable minimum of the sky test)
 def shifted_min(img, offs, axis):
@@ -496,6 +530,17 @@ solid = op("MULTIPLY", op("GREATER_THAN", hasNb, 1.5), op("SUBTRACT", 1.0, hasY)
 nearSky = op("MULTIPLY", op("MULTIPLY", hasP, solid),
              op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1)))
 kf = op("ADD", op("MULTIPLY", k.outputs[0], nearSky), op("MULTIPLY", kb.outputs["Image"], op("SUBTRACT", 1.0, nearSky)))
+# revision 3: once the front is out on the far plant (R 60 -> 110 m), where the structures are a few pixels across and
+# their Position samples are mixed with the sky's, the sharp mask stippled them into fragments: there the mask is
+# softened everywhere (8 px), so the plant sinks evenly into the haze (with the wide band, no outline lingers)
+kb2 = node("CompositorNodeBlur"); kb2.inputs["Size"].default_value = (8, 8); Lk.new(k.outputs[0], kb2.inputs["Image"])
+kf = op("ADD", op("MULTIPLY", kf, op("SUBTRACT", 1.0, farK.outputs[0])), op("MULTIPLY", kb2.outputs["Image"], farK.outputs[0]))
+# ... and as the ring races out past the plant (R 250 -> 700 m, f347-356) whatever is still standing far beyond it (the
+# distant flare stack, 750 m out) fades with it, rather than standing alone in the 1997 sky until the ring reaches it
+gF = node("ShaderNodeMapRange"); gF.clamp = True; Lk.new(R, gF.inputs["Value"])
+gF.inputs["From Min"].default_value = 250.0; gF.inputs["From Max"].default_value = 700.0
+gF.inputs["To Min"].default_value = 1.0; gF.inputs["To Max"].default_value = 0.0
+kf = op("MULTIPLY", kf, gF.outputs[0])
 mix = node("ShaderNodeMix", data_type="RGBA"); Lk.new(kf, mix.inputs["Factor"])
 Lk.new(rY.outputs["Image"], mix.inputs["A"]); Lk.new(pres.outputs["Result"], mix.inputs["B"])
 # the light of the ring front on the surfaces it is changing (thin, warm, fading with the ring; never on the sky)
@@ -511,9 +556,10 @@ Lk.new(fP.outputs["Result"], fY.inputs["A"]); Lk.new(rY.outputs["Image"], fY.inp
 # the hourglass chamber's air: depth fog (from the Y1997 Depth pass), only below ground (CAVE_FOG, set per frame by
 # render_sc02.py from the scene's cave_fog). Noise-free, unlike a volume at animatic sample counts.
 CF = op("ADD", 0.0, 0.0, name="CAVE_FOG")
-fz = op("SUBTRACT", 1.0, op("EXPONENT", op("MULTIPLY", op("MAXIMUM", op("SUBTRACT", rY.outputs["Depth"], 3.0), 0.0), -0.0075)))
+fz = op("SUBTRACT", 1.0, op("EXPONENT", op("MULTIPLY", op("MAXIMUM", op("SUBTRACT", rY.outputs["Depth"], 3.0), 0.0), -0.0068)))
 fogm = node("ShaderNodeMix", data_type="RGBA"); Lk.new(op("MULTIPLY", fz, CF), fogm.inputs["Factor"])
-Lk.new(fY.outputs["Result"], fogm.inputs["A"]); fogm.inputs["B"].default_value = (0.19, 0.13, 0.085, 1)
+# revision 3: a warm, dust-lit haze (not a dark one): the far reaches of the cliff fade lighter, as in air
+Lk.new(fY.outputs["Result"], fogm.inputs["A"]); fogm.inputs["B"].default_value = (0.34, 0.245, 0.165, 1)
 # the Scene 01 grade, unchanged
 gl = node("CompositorNodeGlare")
 gl.inputs["Type"].default_value = "Bloom"; gl.inputs["Quality"].default_value = "Medium"
