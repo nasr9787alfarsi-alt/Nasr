@@ -28,14 +28,19 @@ with the temp sound, then again at half speed.
   (f532–560). The three dormant years (2014, 2019, 2024) are now not rendered until f656, when they are still out of
   frame. They enter from the edge only as the camera pulls back, and are never held cropped.
 - **The wide frame.** The held wide view (f698–718) moved higher and further back (about 43 m up). It frames all five
-  years with room around them. 1997 stays the largest, nearest numeral, in the warm light at the bottom of the frame.
+  years with room around them, all inside the frame and readable at 1920×1080. 1997 is the nearest marker, in the
+  warm light at the bottom of the frame.
 - **Typography was not made smaller.** The opposite: the dormant years are drawn 1.6× larger (3.8 m instead of 2.4 m),
   because they are only ever seen from far off. They are also turned to face the wide view, so they read as numerals
   and not as edges.
 - **Positions along the seam are unchanged** (8 m per year), because that distance is the time scale. Only size and
   facing changed. The spacing diagram was updated to say so.
-- The visual hierarchy is 1997 (hero, nearest) → 2004 (dark, filled) → 2014/2019/2024 (pale, sunk slightly into the
-  sand, dormant).
+- The visual hierarchy is 1997 (warm, lit, nearest) → 2004 (dark, filled) → 2014/2019/2024 (pale, sunk slightly into
+  the sand, dormant).
+- **Honest limit.** In this wide frame, 1997 is seen at an angle: it faces the low sun, as in its reveal, so here it
+  reads as the warm nearest marker rather than as the most legible numeral. Turning it would change the approved
+  reveal, so I left it. If the director wants 1997 frontal in the wide view, it can be turned slowly during the
+  pull-back (f656–698).
 
 **Deliverable:** `HARWEEL_Sc02_REV2_wide_allyears_f0708.png` (1920×1080), plain and captioned.
 
@@ -52,8 +57,8 @@ The order of events is now readable in motion:
    numerals' real height (before, the fill read almost full and black).
 
 - **Glass looks like glass.** The upper third stays clear glass, with a meniscus at the oil line.
-- **Oil looks like oil.** Very dark brown and glossy, with no emission. A warm amber appears only where thin oil
-  catches the light. Nothing glows like fire, lava or resin.
+- **Oil looks like oil.** Near-black and glossy, with no emission: it reflects the sky like a liquid. A warm amber
+  appears only where thin oil catches the light. Nothing glows like fire, lava or resin.
 - **2004 stays legible:** dark oil in clear glass reads more strongly against the sand than the clear glass did alone.
 
 **Deliverable:** `HARWEEL_Sc02_REV2_2004firstoil_f0664.png` (1920×1080, fill near two-thirds, pool at the base),
@@ -76,8 +81,8 @@ comparison).
   silhouettes against the sky.
 - **Honest limit.** For about half a second (f338–346), very faint traces of the farthest tanks and pipe racks are
   still visible as the ring passes them, lighter than in the previous animatic. By f360 the desert is clean.
-- **1997 stays the hero.** The reveal timing and look are unchanged. 1997 is the largest and nearest numeral in the
-  wide frame, and the descent opens beside it.
+- **1997 stays the hero.** The reveal (f361–480) is unchanged: the largest, closest and longest-held moment of the
+  scene. The descent opens beside it, and it is the last numeral seen before the camera goes underground.
 
 ## 5. Audio and narration timing
 
