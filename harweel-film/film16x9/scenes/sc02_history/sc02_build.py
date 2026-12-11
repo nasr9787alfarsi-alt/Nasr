@@ -423,12 +423,14 @@ d = op("ADD", op("MULTIPLY", dP, useP), op("MULTIPLY", dY, op("SUBTRACT", 1.0, u
 # ghost outlines. On those pixels (next to a sky pixel), the averaged Normal has length ~a too, so P = p / |n| puts
 # the edge back on its surface. Everywhere else the Position is used as it is.
 hasMin = hasP
+hasNb = op("ADD", 0.0, 0.0)       # how many of the 8 neighbours show a present-day surface
 for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
     tn = node("CompositorNodeTranslate"); Lk.new(hasP, tn.inputs["Image"])
     tn.inputs["X"].default_value = ox; tn.inputs["Y"].default_value = oy
     tn.inputs["Interpolation"].default_value = "Nearest"
     tn.inputs["Extension X"].default_value = "Extend"; tn.inputs["Extension Y"].default_value = "Extend"
     hasMin = op("MINIMUM", hasMin, tn.outputs["Image"])
+    hasNb = op("ADD", hasNb, tn.outputs["Image"])
 skyEdge = op("MULTIPLY", hasP, op("SUBTRACT", 1.0, hasMin))
 nS = node("ShaderNodeSeparateXYZ"); Lk.new(rP.outputs["Normal"], nS.inputs[0])
 nl = op("SQRT", op("ADD", op("ADD", op("MULTIPLY", nS.outputs["X"], nS.outputs["X"]), op("MULTIPLY", nS.outputs["Y"], nS.outputs["Y"])),
@@ -470,7 +472,12 @@ def shifted_min(img, offs, axis):
 
 # Only on present-day surface pixels: where the present day shows nothing at all (the sky, or the open cut of the
 # section) the two layers differ only in the cut, and there the sharp mask would stipple (motion-blurred Position).
-nearSky = op("MULTIPLY", hasP, op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1)))
+# Isolated specks (Scene 01's floating dust motes write single pixels into the Position pass) are not silhouettes: a
+# structure's edge pixel, even on a thin pipe rack, has at least two surface neighbours. Specks keep the blurred mask,
+# or over the open cut they would show as a dotted panel.
+solid = op("GREATER_THAN", hasNb, 1.5)
+nearSky = op("MULTIPLY", op("MULTIPLY", hasP, solid),
+             op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1)))
 kf = op("ADD", op("MULTIPLY", k.outputs[0], nearSky), op("MULTIPLY", kb.outputs["Image"], op("SUBTRACT", 1.0, nearSky)))
 mix = node("ShaderNodeMix", data_type="RGBA"); Lk.new(kf, mix.inputs["Factor"])
 Lk.new(rY.outputs["Image"], mix.inputs["A"]); Lk.new(pres.outputs["Result"], mix.inputs["B"])
