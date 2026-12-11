@@ -812,15 +812,7 @@ def first_oil(scene, coll, height, vessel):
         drive(cu, "bevel_factor_end", scene, prop, "max(0.0005, min(v, 1.0))")
         obs.append(ob)
     obs[1].visible_shadow = True
-    # where the pipe leaves the sand: a low collar of sand pushed up round it
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=12, radius=1.0)
-    me = bpy.data.meshes.new("TL_OilPipe_Collar"); bm.to_mesh(me); bm.free()
-    for p_ in me.polygons:
-        p_.use_smooth = True
-    me.materials.append(bpy.data.materials["Ground_DesertGravel_1997"])
-    col = bpy.data.objects.new("TL_OilPipe_Collar", me); coll.objects.link(col)
-    col.location = (wx, wy, height(wx, wy) - 0.02); col.scale = (0.55, 0.55, 0.12)
-    obs.append(col)
+    # (revision 3: no sand collar where the pipe leaves the sand: in the 8 deg sun its long thin shadow read as a hole)
     return obs
 
 
