@@ -295,13 +295,13 @@ CAM = [
     (644, (-31.0, 0.5, 0.95), (-24.2, 6.5, 0.9), 1.0),       #     drawing back as the base fills and the figures fill
     (660, (-31.0, -2.4, 1.1), (-24.0, 6.0, 1.45), 0.06),     #     square on: 2004 in oil, backlit by the low sun (held)
     (704, T.WIDE_CAM, T.WIDE_TGT, 0.35),                     # 2E: crane up and back: the whole road of time, five years
-    (718, T.along(0.03), (-10.6, 9.4, -10.6), 1.0),          #     held (drifting): the dormant years' notes; sand drains
+    (718, T.along(0.03), (2.7, 26.2, -19.2), 1.0),           #     held (drifting): the dormant years' notes; sand drains
     # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~30
     # to ~55 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
     # walls 1.5 m clear of the lens), then, slowing, it lifts its eyes and turns to look along the chamber's cliff,
     # ~35 m away at the left of frame and receding to the right into the dust and haze. Still moving (slowly,
     # descending) at f768.
-    (730, (-98.2, -44.7, 40.9), (-80.0, 0.0, -1.0), 1.0),
+    (730, (-99.0, -46.0, 38.5), (-80.0, 0.0, -1.0), 1.0),
     (740, (-86.9, -16.9, 18.3), (-80.0, 0.0, -4.0), 1.0),
     (745, (-82.4, -5.8, 5.4), (-79.5, 1.2, -10.0), 1.0),
     (749, (-80.0, 0.0, -3.6), T.look((-80.0, 0.0, -3.6), 66.0, 60.0), 1.0),     # through the neck

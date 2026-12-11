@@ -42,11 +42,17 @@ YAWS = {1997: 18.0, 2004: -40.0, 2014: -76.8, 2019: -79.1, 2024: -80.7}   # 1997
 #                                     15 deg, elevation 8 deg) rakes across its face and shows the cast sand; the later
 #                                     years turn west, to face the held wide view (f698-718) from which they are seen
 # the wide view (2E) of the whole road of time, and the dive from it into the hourglass (2F); y is metres north of SY
-WIDE_CAM = (-115.0, -88.0, 66.0)
-WIDE_TGT = (-10.0, 10.0, -10.0)
+# (revision 3: recomposed. Lower and closer than revision 2's (-115, -88, 66), still at 35 mm, found by a search over
+# camera positions for the largest on-screen 2004 with all five years inside a 7 % margin (13 % at the foot, for the
+# subtitles), none overlapping: at 1080p 2004 reads about 46 px tall (was 38), 1997 about 105 px.)
+WIDE_CAM = (-116.3, -71.5, 49.1)
+WIDE_TGT = (3.3, 26.8, -18.6)
 THROAT = (-80.0, 0.0, -0.65 * 5.5)   # the hourglass neck (FUNNEL_R 5.5), the brink is at z = 0
-# 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM and reads at about 0.95 x the height of 2004 there
-DORMANT = {2014: (1.37, -61.2), 2019: (1.50, -66.0), 2024: (1.61, -69.5)}
+# 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM (no foreshortening) and reads at about 0.95 x the
+# height of 2004 there. The yaw turns the line of figures square to the camera; the scale is the search's.
+_DORM_SCALE = {2014: 1.63, 2019: 1.86, 2024: 2.07}
+DORMANT = {yr: (s_, round(math.degrees(math.atan2(WIDE_CAM[1] - 6.0, WIDE_CAM[0] - XY[yr])) + 90.0, 1))
+           for yr, s_ in _DORM_SCALE.items()}      # (6.0: Y_OFF, the years stand 6 m north of the seam)
 DORMANT_SCALE = 1.6       # (revision 2 value, kept for reference in the spacing diagram)
 Y_OFF = 6.0                         # the years stand 6 m north of the seam
 H_YEAR = 3.2                        # nominal numeral height (m) used to size the type

@@ -20,7 +20,7 @@ rivulet across the sand, which were hard to read.
 |---|---|---|
 | f538–562 | A clear glass **2004** forms out of the sand, from the bottom up, with a soft light line at the forming edge. The figures stand on a long glass base with an inlet at its left end. | A deliberate approach along the seam, from about 25 m. |
 | f540–592 | The Harweel cluster outlines draw themselves on the sand (illustrative); labels fade in. | |
-| f552–578 | A **clear glass pipe** draws itself from a well point inside the Zalzala outline. It comes out of the sand through a small sand collar and curves to the vessel's inlet. | |
+| f552–578 | A **clear glass pipe** draws itself from a well point inside the Zalzala outline. It comes up out of the sand and curves to the vessel's inlet. (A small sand collar where it leaves the sand was removed: in the 8° sun its long shadow read as a hole.) | |
 | f584–616 | **First oil**: amber oil comes up out of the ground into the pipe. Its front travels along the pipe to the inlet at an even speed. | The camera comes down with it, low over the sand. |
 | f614–630 | The oil **enters the base** through the inlet and runs along the base's floor as a thin layer, its front leading at the bottom like a real liquid. | A controlled low close-up on the inlet and the floor of the base. |
 | f630–662 | The base fills, then the oil **rises into the figures** to about two-thirds of their height. | Drawing back to square-on. |
@@ -66,11 +66,27 @@ The successful reveal was kept: same timing, same rise out of the sand, same cam
 
 ## Beat 3 — The future milestones (priority 3)
 
-- **The wide view is recomposed** (camera at about 66 m height, 35 mm, held f704–718). All five dates are in frame,
-  with no overlaps and no crop. Measured at 1920×1080: SEE_WIDE_TABLE
-- **The dormant years are larger and face the camera.** 2014, 2019 and 2024 are scaled 1.37×, 1.50× and 1.61× (each
-  set so it reads at about the same height as 2004 on screen). Each is turned to face the wide camera, so it reads as
-  a numeral and not foreshortened.
+- **The wide view is recomposed** (held f704–718, still at 35 mm). The camera is lower and closer than Revision 2's:
+  about 49 m up instead of 66 m, looking about 24° down. Its position came from a search over camera positions:
+  the one that shows 2004 largest while all five years stay at least 7 % inside the frame edges (13 % at the foot,
+  for the subtitles), with no two overlapping. All five dates are in frame, with no overlaps and no crop.
+- **Measured sizes.** Projected height of each year in the 1920×1080 frame at f710 (the bounding box of the figures:
+  for 2004 this includes its glass base):
+
+  | Year | Previous wide camera | Recomposed |
+  |---|---|---|
+  | 1997 | 86 px | 101 px |
+  | 2004 | 39 px | 46 px |
+  | 2014 | 36 px | 44 px |
+  | 2019 | 36 px | 45 px |
+  | 2024 | 36 px | 45 px |
+
+  2004 is a fixed glass object 2.7 m tall on a 216 m road of time, so at 35 mm about 46 px is the most this framing
+  allows while keeping all five years in frame. Going larger would need a longer lens or would crop the ends.
+- **The dormant years are larger and face the camera.** 2014, 2019 and 2024 are scaled 1.63×, 1.86× and 2.07×. Each
+  scale is set so the year reads at about 0.95× the height of 2004 on screen. Each year is turned to face the wide
+  camera, so it reads as a numeral and is not foreshortened. They are hidden until f664, while still out of frame,
+  so they never appear in the 2004 shots.
 - **They cast no shadows.** At this sun angle their 25 m shadows read as doubled type.
 - **They stay dormant.** The future years are the same sand-cast family as 1997, unlit, a little greyer and set
   slightly into the sand. No events, labels or claims are attached to them. Positions along the seam are unchanged
@@ -137,12 +153,14 @@ verified against it.**
   claim; the on-screen caption says so. The rock beds are Scene 01's illustrative beds.
 - In the wide view, 1997 is still seen at an angle, because turning it would change the approved reveal. It is,
   though, the nearest and warmest marker, and it reads.
+- The animatic is rendered at 640×360, where the wide-view years are only about 15 px tall: readable, but small. The 1920×1080 still of the
+  wide view (f710) shows them at their intended size.
 
 ## Files changed
 
 - `sc02_timeline.py`: glass vessel, oil and pipe; Zalzala wash; 1997 material; funnel; chamber (cliff plan, wall
   window, floor, roof, lights, dust).
-- `sc02_build.py`: 2004 keys; dormant-year scale, facing and shadows; camera path (2D, 2E, 2F); 1997 key light;
+- `sc02_build.py`: 2004 keys; dormant-year scale, facing and shadows; camera path (2D, the recomposed 2E, 2F); 1997 key light;
   compositor dissolve (widening band, haze melt, far fade, softened masks); warm cave haze.
 - `render_sc02.py`: sizes the haze blur to the render resolution.
 - `sc02_audio.py`: the glass cue retimed.
