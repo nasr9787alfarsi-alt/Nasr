@@ -49,6 +49,8 @@ for f in frames:
     ng.nodes["RING_R"].inputs[0].default_value = R
     ng.nodes["RING_R2"].inputs[0].default_value = R
     ng.nodes["RING_GLOW"].inputs[0].default_value = RG
+    if "CAVE_FOG" in ng.nodes:
+        ng.nodes["CAVE_FOG"].inputs[0].default_value = float(sc.get("cave_fog", 0.0))
     ng.nodes["ONLY_PRESENT"].inputs["Factor"].default_value = 1.0 if only_p else 0.0
     ng.nodes["ONLY_1997"].inputs["Factor"].default_value = 1.0 if only_y else 0.0
     sc.render.filepath = f"{outdir}/f_{f:04d}.png"

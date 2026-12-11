@@ -38,11 +38,17 @@ def T(frame):
     return (frame - F0) / FPS
 
 
-# narration: (id, text, start frame). Phoneme fixes for the names (the default English phonemiser says 'zalts-AH-la').
+# narration: (id, text, start frame, intended length s). Phoneme fixes for the names (the default English phonemiser
+# says 'zalts-AH-la'). The start frames and the dormant-year notes are set from the INTENDED length of a human
+# documentary read, not from the temp voice: at a measured pace (about 4.5 syllables a second, about 0.25 s at each
+# comma) L1 (32 syllables, 3 commas) runs about 7.9 s, f361-550, and L2 (22 syllables, 2 commas) about 5.4 s,
+# f557-687. The three dormant-year notes start at f704, so L2 can run to 6.1 s before it meets the first note. These
+# are estimates: re-set the start frames once the human voice-over exists.
 LINES = [
-    ("L1", "In nineteen ninety-seven, under these sands, Petroleum Development Oman found oil, hidden in an unusual way.", 361),
-    ("L2", "In two thousand and four, first oil came from the Zalzala field, part of the Harweel cluster.", 557),
+    ("L1", "In nineteen ninety-seven, under these sands, Petroleum Development Oman found oil, hidden in an unusual way.", 361, 7.9),
+    ("L2", "In two thousand and four, first oil came from the Zalzala field, part of the Harweel cluster.", 557, 5.4),
 ]
+NOTES = ((704, 50), (711, 52), (718, 53))   # the dormant years 2014, 2019, 2024, over the held wide view (f698-718)
 PHON_FIX = {"zaltsˈɑːlə": "zˈalzələ", "hˈɑːwiːl": "hɑːwˈiːl"}
 GAP = 0.2        # comma pauses tightened to this (s)
 
@@ -207,7 +213,7 @@ dr = sum(a * np.sin(2 * np.pi * f * t + p) for a, f, p in ((1.0, 87.31, 0), (0.5
 mus += st(filt(dr, "low", 400) * env(T(650), T(730), 1.2, 1.0) * 0.045)
 # 2E: the fullest chord of the scene (F add9 over D), three low muted notes for the dormant years
 mus += st(pad([38, 53, 57, 60, 64, 67, 69], T(664), T(746), 0.020, 1300, 1.0, 1.2))
-for f_, m in ((688, 50), (700, 52), (712, 53)):
+for f_, m in NOTES:
     L_ = int(1.2 * SR); tt_ = np.arange(L_) / SR
     s = filt(np.sin(2 * np.pi * note(m) * tt_) * np.exp(-tt_ * 4.5) * (1 - np.exp(-tt_ * 120)), "low", 500, 2) * 0.06
     add_at(mus[:, 0], T(f_), s); add_at(mus[:, 1], T(f_), s)
@@ -259,7 +265,7 @@ def tighten(a, sr):
     return np.concatenate(out)
 
 
-for lid, text, f_ in LINES:
+for lid, text, f_, budget in LINES:
     path = os.path.join(vo_dir, f"sc02_{lid}_bm_lewis_TEMP.wav")
     if not os.path.exists(path):
         from kokoro_onnx import Kokoro
@@ -284,7 +290,8 @@ for lid, text, f_ in LINES:
     add_at(vs, T(f_), v)
     dur = len(v) / SR
     cues.append({"id": lid, "text": text, "start_frame": f_, "start_s": round(T(f_), 3), "dur_s": round(dur, 3),
-                 "end_frame": round(f_ + dur * FPS, 1)})
+                 "end_frame": round(f_ + dur * FPS, 1), "human_budget_s": budget,
+                 "human_budget_end_frame": round(f_ + budget * FPS)})
 
 act = np.convolve(np.abs(vs), np.ones(SR // 10) / (SR // 10), "same")
 act = np.clip(act / (act.max() + 1e-9) * 6, 0, 1)
@@ -301,4 +308,6 @@ if len(sys.argv) > 2:
     json.dump(cues, open(sys.argv[2], "w"), indent=1)
 print("AUDIO", OUT, "LUFS %.1f" % meter.integrated_loudness(master), "peak dBFS %.2f" % (20 * np.log10(np.abs(master).max())))
 for c in cues:
-    print("  %s f%d-f%.0f (%.2f s): %s" % (c["id"], c["start_frame"], c["end_frame"], c["dur_s"], c["text"]))
+    print("  %s f%d-f%.0f (%.2f s temp; human budget to f%d): %s" % (c["id"], c["start_frame"], c["end_frame"], c["dur_s"],
+                                                                     c["human_budget_end_frame"], c["text"]))
+print("  dormant-year notes at", ", ".join("f%d" % f_ for f_, _ in NOTES))

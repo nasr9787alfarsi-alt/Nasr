@@ -152,14 +152,16 @@ T.keys(sc, "draw_S", [(1, 0), (565, 0), (597, 1)])
 T.keys(sc, "draw_D", [(1, 0), (571, 0), (603, 1)])
 T.keys(sc, "labels_on", [(1, 0), (584, 0), (604, 1)])
 T.keys(sc, "y04_shell", [(1, 0), (556, 0), (580, 1)])
-T.keys(sc, "oil_fill", [(1, 0), (584, 0), (624, 1)])     # Zalzala soaks amber
+T.keys(sc, "oil_fill", [(1, 0), (584, 0), (624, 1)])     # Zalzala soaks dark with oil
 T.keys(sc, "oil_rise", [(1, 0), (588, 0), (610, 1)])     # first oil wells up inside Zalzala
 T.keys(sc, "oil_flow", [(1, 0), (604, 0), (628, 1)])     # ... and runs across the sand to the 2004 vessel
-T.keys(sc, "y04_fill", [(1, 0), (622, 0), (668, 0.65)])  # the vessel fills with it, to about two thirds: the clear glass
+T.keys(sc, "oil_pool", [(1, 0), (626, 0), (642, 1)])     # ... gathers in a pool round the foot of 2004
+T.keys(sc, "y04_fill", [(1, 0), (630, 0), (668, 0.65)])  # and rises inside the glass to about two thirds: the clear glass
                                                           # above the oil keeps the year reading as glass
 T.keys(sc, "amber_amt", [(1, 0), (650, 0), (684, 1)])    # the seam ahead turns amber
 # the hourglass
 T.keys(sc, "funnel_r", [(1, 0), (700, 0), (748, 4.5)])
+T.keys(sc, "cave_fog", [(1, 0), (752, 0), (757, 1.0)])   # the chamber's air (compositor depth fog)
 # shader clock: extend the Scene 01 linear key to the end of Scene 02
 sc["fx_time"] = F1 / 24.0; sc.keyframe_insert('["fx_time"]', frame=F1)
 cb = anim_utils.action_get_channelbag_for_slot(sc.animation_data.action, sc.animation_data.action_slot)
@@ -212,13 +214,20 @@ T.place(y04, 2004, z=0.0)
 y04o = T.year_object("2004", "TL_Year_2004_Oil", C_TL, m_oil, extrude=0.22, bevel=0.05, voxel=0.025, inset=0.04)
 T.place(y04o, 2004, z=0.0)
 # set into the sand only a little: sunk deeper, the base bar of each "2" disappears and the years read "3014", "3034"
+# the dormant years are 1.6x the size (they are seen only from far off, in the wide view) and turned to face it
 for yr, tilt, sink in ((2014, (2.5, -1.5), 0.035), (2019, (-1.5, 2.0), 0.03), (2024, (2.0, 1.0), 0.035)):
     ob = T.year_object(str(yr), f"TL_Year_{yr}", C_TL, m_dorm, disp=0.015)
-    T.place(ob, yr, z=-sink * T.H_YEAR, tilt=tilt)
+    T.place(ob, yr, z=-sink * T.H_YEAR * T.DORMANT_SCALE, tilt=tilt)
+    ob.scale = (T.DORMANT_SCALE,) * 3
+    # not rendered before the pull-back to the wide view (they are out of frame when they appear, f656): earlier, far
+    # off by the horizon, they would only be small, cut-off shapes competing with 1997 and 2004
+    ob.hide_render = True; ob.keyframe_insert("hide_render", frame=1)
+    ob.hide_render = False; ob.keyframe_insert("hide_render", frame=656)
 # the cluster, first oil, the hourglass funnel, the ring front
 T.cluster(sc, C_TL)
 T.first_oil(sc, C_TL, height)
 T.funnel(sc, C_TL, z0=height(X97, SY))
+T.chamber(sc, C_TL, height(X97, SY))
 T.ring_front(sc, C_RING)
 T.ring_curtain(sc, C_RING)
 # the plant crumbles into sand as the ring reaches it (1997 layer: the grains appear where the plant has just dissolved)
@@ -259,14 +268,19 @@ CAM = [
     (430, (-85.2, -8.6, 0.85), (-80.3, 5.6, 1.7), 1.0),       #     arcing round the lifting year
     (466, (-78.8, -9.2, 1.2), (-80.3, 5.8, 1.9), 1.0),        #     square on: the low sun rakes across its face
     (500, (-79.6, -4.2, 2.6), (-80.2, 4.0, -0.2), 1.0),       #     tilt down: light from under the sand ('hidden')
-    (548, (-50.0, -9.0, 2.8), (-24.0, 8.0, 0.9), 1.0),        # 2C: along the seam, the year marks lighting up, to 2004
-    (600, (-42.5, -13.5, 5.4), (-21.0, 12.0, 0.8), 1.0),      # 2D: rising as the cluster draws and the oil comes up
-    (660, (-46.0, -20.0, 9.0), (-19.0, 12.0, 0.5), 1.0),      #     the vessel filling with Zalzala's oil
-    (712, (-101.0, -20.5, 13.0), (-40.0, 16.0, 0.0), 0.25),   # 2E: back and up: 1997 slides in, the road of time ahead
-    (724, (-102.5, -20.3, 13.1), (-40.5, 15.8, 0.0), 0.0),    #     the one held moment: the whole road; sand starts to drain
-    (746, (-88.5, -6.2, 11.5), (-80.0, -0.3, -0.5), 1.0),     # 2F: up and over the hourglass at 1997, opening centred
-    (758, (-82.2, -1.9, 4.2), (-80.05, -0.15, -3.4), 1.0),    #     over the brink, tilting down the sand slope
-    (768, (-80.55, -0.7, -4.5), (-79.2, 0.55, -9.5), 0.55),   #     down the shaft, facing its layered wall; still descending
+    (548, (-50.0, -9.0, 2.8), (-24.0, 12.0, 0.9), 1.0),       # 2C: along the seam, the year marks lighting up, to 2004
+    (600, (-39.5, -9.0, 7.0), (-21.0, 10.5, 0.2), 1.0),       # 2D: closer and higher as the cluster draws and the oil comes up
+    (656, (-47.0, -20.5, 9.5), (-20.0, 13.0, 0.5), 1.0),      #     the vessel filling with Zalzala's oil (the dormant
+    #                                                            years stay wholly out of frame until the pull-back)
+    (698, (-130.0, -37.0, 43.5), (-32.5, 10.0, 0.0), 0.35),   # 2E: back and up: the whole road of time, all five years
+    (718, (-129.40, -36.10, 42.59), (-33.0, 9.5, -0.5), 1.0), #     held (drifting): the dormant years' notes; sand drains
+    # 2F: the dive, along one straight line from the wide view through the hourglass throat (37 deg below the horizon,
+    # heading 36 deg), into the chamber below; it levels to 35 deg and slows, still moving at f768
+    (734, (-110.16, -22.04, 24.80), (-80.0, 0.0, -1.0), 1.0),
+    (746, (-89.88, -7.22, 6.04), (-81.93, -1.86, -1.18), 1.0),
+    (754, (-80.78, -0.57, -2.38), (-72.57, 4.37, -9.60), 1.0),     # through the throat
+    (761, (-77.30, 1.97, -5.59), (-68.81, 6.68, -12.65), 1.0),
+    (768, (-75.51, 3.28, -7.26), (-66.83, 7.90, -14.14), 0.35),   # heading 28 deg, 35 deg down: the gallery
 ]
 
 
@@ -298,7 +312,7 @@ tpath = hermite_path([(f, (t[0], SY + t[1], t[2]), w) for f, c, t, w in CAM])
 # From the held wide view down into the shaft the camera tilts through ~80 deg. Interpolating the target position
 # would put most of that rotation in the last few frames (the target comes close to the camera); here the aim
 # DIRECTION is interpolated instead (Hermite on unit vectors, same tangent factors), so the tilt is even and smooth.
-AIM_FROM = 724
+AIM_FROM = 718
 ak = [(f, cpath[f], tpath[f], w) for f, c, t, w in CAM if f >= AIM_FROM]
 dirs = hermite_path([(f, tuple((tt - cc).normalized()), w) for f, cc, tt, w in ak])
 dist = hermite_path([(f, ((tt - cc).length, 0.0, 0.0), w) for f, cc, tt, w in ak])
@@ -314,15 +328,22 @@ for ob in (cam, tgt):
             kp.interpolation = "LINEAR"
         fc.update()
 mk = sc.timeline_markers.new("CAM_2_J", frame=F0); mk.camera = cam
-cd.lens = 35.0          # one focal length for the whole journey: every change of framing is a real camera move
+bpy.data.objects["TL_FunnelGrains"].modifiers["GN"].node_group.nodes["CAMREF"].inputs["Object"].default_value = cam
+# one focal length (35 mm) for the whole journey, every change of framing a real camera move, until the dive: there the
+# lens widens to 26 mm (while the camera is moving fast, so it is not read as a zoom) to open up the chamber below
+cd.lens = 35.0; cd.keyframe_insert("lens", frame=724)
+cd.lens = 26.0; cd.keyframe_insert("lens", frame=750)
+# the dive is fast: a shorter shutter there, so the sand and the rock do not smear into pale streaks
+sc.render.motion_blur_shutter = 0.5; sc.render.keyframe_insert("motion_blur_shutter", frame=722)
+sc.render.motion_blur_shutter = 0.15; sc.render.keyframe_insert("motion_blur_shutter", frame=734)
 # report the motion (speed per frame) so the pass can be checked numerically
 sp = [((cpath[f + 1] - cpath[f]).length, f) for f in range(288, 768)]
 print("CAM speed m/frame: max %.2f at f%d; f288 %.3f; f723-725 %.3f; f767 %.3f" %
       (max(sp)[0], max(sp)[1], sp[0][0], (cpath[725] - cpath[723]).length / 2, sp[-1][0]))
 
 # ---------------------------------------------------------------- view layers
-vlP = sc.view_layers[0]; vlP.name = "Present"; vlP.use_pass_position = True
-vlY = sc.view_layers.new("Y1997"); vlY.use_pass_position = True
+vlP = sc.view_layers[0]; vlP.name = "Present"; vlP.use_pass_position = True; vlP.use_pass_normal = True
+vlY = sc.view_layers.new("Y1997"); vlY.use_pass_position = True; vlY.use_pass_z = True
 for vl_ in (vlP, vlY):
     vl_.pass_alpha_threshold = 0.5    # the dust curtain (alpha <= 0.42) is never written into the Position pass
 vlY["cut_on"] = 0.0      # the 1997 world is whole: no section cut (VIEW_LAYER attributes read this before the scene's)
@@ -372,8 +393,9 @@ rP = node("CompositorNodeRLayers"); rP.layer = "Present"
 rY = node("CompositorNodeRLayers"); rY.layer = "Y1997"
 
 
-def ring_dist(rl):
-    s = node("ShaderNodeSeparateXYZ"); Lk.new(rl.outputs["Position"], s.inputs[0])
+def ring_dist(rl, pos=None):
+    pos = pos or rl.outputs["Position"]
+    s = node("ShaderNodeSeparateXYZ"); Lk.new(pos, s.inputs[0])
     dx = op("SUBTRACT", s.outputs["X"], X97); dy = op("SUBTRACT", s.outputs["Y"], SY)
     dh = op("SQRT", op("ADD", op("MULTIPLY", dx, dx), op("MULTIPLY", dy, dy)))
     # the front leans outward: higher parts are reached first, so structures erode from the top down into the sand
@@ -383,7 +405,7 @@ def ring_dist(rl):
     # (T.RING_NOISE: the ground light, the dust curtain and the front grains follow the same edge)
     for sc_, det, amp in T.RING_NOISE:
         n_ = node("ShaderNodeTexNoise"); n_.inputs["Scale"].default_value = sc_; n_.inputs["Detail"].default_value = det
-        Lk.new(rl.outputs["Position"], n_.inputs["Vector"])
+        Lk.new(pos, n_.inputs["Vector"])
         deff = op("ADD", deff, op("MULTIPLY", op("SUBTRACT", n_.outputs["Fac"], 0.5), amp))
     has = op("GREATER_THAN", op("ADD", op("ABSOLUTE", s.outputs["X"]), op("ABSOLUTE", s.outputs["Y"])), 0.001)
     above = op("GREATER_THAN", s.outputs["Z"], -0.05)
@@ -396,6 +418,28 @@ dY, _, hasY = ring_dist(rY)
 # that surface. A pixel that looks into the open section (strata wall, void below the cut) switches when the ring
 # reaches the 1997 ground seen at that pixel: the cut heals exactly where the ring crosses the sand.
 d = op("ADD", op("MULTIPLY", dP, useP), op("MULTIPLY", dY, op("SUBTRACT", 1.0, useP)))
+# A present-day pixel on a silhouette against the sky holds a Position averaged with the sky's (0, 0, 0): p = a * P,
+# a = the surface's coverage of the pixel, so its distance reads too far and a dissolved structure would stay as faint
+# ghost outlines. On those pixels (next to a sky pixel), the averaged Normal has length ~a too, so P = p / |n| puts
+# the edge back on its surface. Everywhere else the Position is used as it is.
+hasMin = hasP
+for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+    tn = node("CompositorNodeTranslate"); Lk.new(hasP, tn.inputs["Image"])
+    tn.inputs["X"].default_value = ox; tn.inputs["Y"].default_value = oy
+    tn.inputs["Interpolation"].default_value = "Nearest"
+    tn.inputs["Extension X"].default_value = "Extend"; tn.inputs["Extension Y"].default_value = "Extend"
+    hasMin = op("MINIMUM", hasMin, tn.outputs["Image"])
+skyEdge = op("MULTIPLY", hasP, op("SUBTRACT", 1.0, hasMin))
+nS = node("ShaderNodeSeparateXYZ"); Lk.new(rP.outputs["Normal"], nS.inputs[0])
+nl = op("SQRT", op("ADD", op("ADD", op("MULTIPLY", nS.outputs["X"], nS.outputs["X"]), op("MULTIPLY", nS.outputs["Y"], nS.outputs["Y"])),
+                  op("MULTIPLY", nS.outputs["Z"], nS.outputs["Z"])))
+inv = op("DIVIDE", 1.0, op("MINIMUM", op("MAXIMUM", nl, 0.08), 1.0))
+pS = node("ShaderNodeSeparateXYZ"); Lk.new(rP.outputs["Position"], pS.inputs[0])
+pc = node("ShaderNodeCombineXYZ")
+for ax in ("X", "Y", "Z"):
+    Lk.new(op("MULTIPLY", pS.outputs[ax], op("ADD", 1.0, op("MULTIPLY", skyEdge, op("SUBTRACT", inv, 1.0)))), pc.inputs[ax])
+dPc, _, _ = ring_dist(rP, pc.outputs[0])
+d = op("ADD", op("MULTIPLY", dPc, useP), op("MULTIPLY", dY, op("SUBTRACT", 1.0, useP)))
 R = op("ADD", 0.0, 0.0, name="RING_R")             # set per frame by render_sc02.py (= scene ring_r)
 k = node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
 Lk.new(d, k.inputs["Value"]); Lk.new(op("SUBTRACT", R, 1.2), k.inputs["From Min"]); Lk.new(op("ADD", R, 1.2), k.inputs["From Max"])
@@ -411,7 +455,22 @@ sandc = node("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); sandc.in
 Lk.new(op("MULTIPLY", lum.outputs[0], 1.3), sandc.inputs["A"]); sandc.inputs["B"].default_value = (0.98, 0.74, 0.50, 1)
 pres = node("ShaderNodeMix", data_type="RGBA"); Lk.new(op("MULTIPLY", op("MULTIPLY", sf.outputs[0], useP), 0.85), pres.inputs["Factor"])
 Lk.new(rP.outputs["Image"], pres.inputs["A"]); Lk.new(sandc.outputs["Result"], pres.inputs["B"])
-mix = node("ShaderNodeMix", data_type="RGBA"); Lk.new(kb.outputs["Image"], mix.inputs["Factor"])
+# ... but not within 3 px of the sky: there the blur would leak a dissolved structure's present-day edge back in
+# (a faint outline against the sky); the mask is used sharp there (separable minimum of the sky test)
+def shifted_min(img, offs, axis):
+    m_ = img
+    for o_ in offs:
+        tn = node("CompositorNodeTranslate"); Lk.new(img, tn.inputs["Image"])
+        tn.inputs["X" if axis == 0 else "Y"].default_value = o_
+        tn.inputs["Interpolation"].default_value = "Nearest"
+        tn.inputs["Extension X"].default_value = "Extend"; tn.inputs["Extension Y"].default_value = "Extend"
+        m_ = op("MINIMUM", m_, tn.outputs["Image"])
+    return m_
+
+
+nearSky = op("SUBTRACT", 1.0, shifted_min(shifted_min(hasP, (1, -1, 2, -2, 3, -3), 0), (1, -1, 2, -2, 3, -3), 1))
+kf = op("ADD", op("MULTIPLY", k.outputs[0], nearSky), op("MULTIPLY", kb.outputs["Image"], op("SUBTRACT", 1.0, nearSky)))
+mix = node("ShaderNodeMix", data_type="RGBA"); Lk.new(kf, mix.inputs["Factor"])
 Lk.new(rY.outputs["Image"], mix.inputs["A"]); Lk.new(pres.outputs["Result"], mix.inputs["B"])
 # the light of the ring front on the surfaces it is changing (thin, warm, fading with the ring; never on the sky)
 g = op("EXPONENT", op("MULTIPLY", op("POWER", op("DIVIDE", op("SUBTRACT", d, R), 1.8), 2.0), -1.0))
@@ -423,11 +482,17 @@ fP = node("ShaderNodeMix", data_type="RGBA"); fP.name = fP.label = "ONLY_PRESENT
 Lk.new(glow.outputs["Result"], fP.inputs["A"]); Lk.new(rP.outputs["Image"], fP.inputs["B"])
 fY = node("ShaderNodeMix", data_type="RGBA"); fY.name = fY.label = "ONLY_1997"
 Lk.new(fP.outputs["Result"], fY.inputs["A"]); Lk.new(rY.outputs["Image"], fY.inputs["B"])
+# the hourglass chamber's air: depth fog (from the Y1997 Depth pass), only below ground (CAVE_FOG, set per frame by
+# render_sc02.py from the scene's cave_fog). Noise-free, unlike a volume at animatic sample counts.
+CF = op("ADD", 0.0, 0.0, name="CAVE_FOG")
+fz = op("SUBTRACT", 1.0, op("EXPONENT", op("MULTIPLY", op("MAXIMUM", op("SUBTRACT", rY.outputs["Depth"], 3.0), 0.0), -0.0075)))
+fogm = node("ShaderNodeMix", data_type="RGBA"); Lk.new(op("MULTIPLY", fz, CF), fogm.inputs["Factor"])
+Lk.new(fY.outputs["Result"], fogm.inputs["A"]); fogm.inputs["B"].default_value = (0.19, 0.13, 0.085, 1)
 # the Scene 01 grade, unchanged
 gl = node("CompositorNodeGlare")
 gl.inputs["Type"].default_value = "Bloom"; gl.inputs["Quality"].default_value = "Medium"
 gl.inputs["Threshold"].default_value = 1.0; gl.inputs["Strength"].default_value = 0.35; gl.inputs["Size"].default_value = 0.55
-Lk.new(fY.outputs["Result"], gl.inputs["Image"])
+Lk.new(fogm.outputs["Result"], gl.inputs["Image"])
 hs = node("CompositorNodeHueSat"); hs.inputs["Saturation"].default_value = 1.2; hs.inputs["Value"].default_value = 1.0
 Lk.new(gl.outputs["Image"], hs.inputs["Image"])
 cbn = node("CompositorNodeColorBalance"); cbn.inputs["Type"].default_value = "Lift/Gamma/Gain"; cbn.inputs["Factor"].default_value = 1.0
