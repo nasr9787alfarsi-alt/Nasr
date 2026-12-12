@@ -55,7 +55,7 @@ try:
             left = "HARWEEL · SCENE 01 (approved) · lead-in, last 2 s · low resolution"
             shot = "Sc01  1D"
         else:
-            left = "HARWEEL · SCENE 02 · REVISION 3 ANIMATIC · rendered 640×360, 8 samples · NOT FINAL"
+            left = "HARWEEL · SCENE 02 · REVISION 3B ANIMATIC · rendered 640×360, 8 samples · NOT FINAL"
             shot = next(s for a, b, s in SHOTS if a <= f <= b)
         tfilm = (f - 1) / 24.0
         d.text((12, 8), left, font=F_TAG, fill=(255, 255, 255, 230))
