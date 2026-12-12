@@ -17,7 +17,8 @@ approved Scene 01 file. Review package: `previews/sc02_motion_rev3b/` (file list
 
 Not changed. The concept, the typography, the sand interaction, the camera and the timing are exactly as in
 Revision 3. No setting that affects f289–559 was edited, so the animatic frames f289–559 are carried over unchanged
-from the Revision 3 animatic. No polish was needed.
+from the Revision 3 animatic. As a check, f450 and f545 were re-rendered from the rebuilt `sc02.blend`: they match the
+carried-over frames (largest difference 3/255, render noise). No polish was needed.
 
 ## 2. The 2004 first-oil event — clearer oil movement, same glass design
 
@@ -77,10 +78,13 @@ Measured at f710 in the 1920×1080 frame (bounding boxes of the figures; 2004 in
 The angled descent is unchanged: the same path, the same speed, the same lens (28 mm), ending at the same position,
 heading (44°) and pitch (18° below the horizon). The final frame was refined so it hands off cleanly:
 
-- **The chamber roof** at the top of the frame read as a flat grey-lilac band. It now has its own darker, warmer
-  copy of the deep-rock material, so it reads as rock in shadow above the lit cliff.
-- **The dust motes** glowed too much, so at full resolution a few read as hot pixels. Their glow was reduced (0.35 →
-  0.15); they are still visible as drifting dust.
+- **Dust motes.** At full resolution the nearer motes caught the light as single bright pixels, like hot pixels on
+  a sensor. The motes are now darker, glow less (0.35 → 0.15) and none comes within 10 m of the lens (was 6 m). The
+  pixel-sized sparkles are gone; the dust still reads as fine motes drifting in the air. (Measured on the 1920×1080
+  final frame: high-contrast speck pixels down from 157 to 83.)
+- **The chamber roof** (the soft band along the top of the frame) has its own darker, warmer copy of the deep-rock
+  material, without the glancing sheen it picked up from the lit sand floor. The visible change is small: the band is
+  lit mainly by the chamber's cool fill light, which was left as approved.
 - **The camera is still moving** at the cut (0.25 m per frame, sinking along the cliff in the direction
   0.29, 0.57, −0.77). This is intentional: Scene 03 can pick up the same move, so the cut is a continuation, not a
   stop.
@@ -104,6 +108,8 @@ independently transcribed, so the spoken narration has not been verified against
   1920×1080 stills show the intended detail.
 - The 1.5× enlargement of 2004 in the wide view is an illustrative cheat (see section 3).
 - In the close-up, the oil seen end-on inside the inlet reads as a dark ring for a few frames (about f613–616).
+- In the wide view, 1997 is seen at an angle (as in Revision 3), because turning it would change the approved reveal.
+  It is the nearest and warmest year and it reads, but less squarely than the four years to its right.
 - Field outlines, the well point, the pipe, the vessel and the chamber are illustrative, not to scale, and make no
   engineering claim. The rock beds are Scene 01's illustrative beds.
 - In the animatic (640×360) the wide-view years are only about 17–23 px tall. The 1920×1080 still (f710) shows them
@@ -114,7 +120,7 @@ independently transcribed, so the spoken narration has not been verified against
 - `sc02_build.py`: 2004 oil timing (front, running layer, filling); camera keys f604–640 (the close-up) and the
   recomposed wide view (via `sc02_timeline.py`); the 2004 wide-scale rig; close-up shutter keys.
 - `sc02_timeline.py`: wide camera and target, the 2004 wide scale, dormant-year scales; pipe oil absorption; chamber
-  roof material; dust glow.
+  roof material; dust colour, glow and near limit.
 - `sc02_audio.py`: the first oil-bell retimed.
 - `make_animatic_sc02.py`: the burn-in label reads "REVISION 3B".
 - `package_sc02_rev3b.sh`: this package.

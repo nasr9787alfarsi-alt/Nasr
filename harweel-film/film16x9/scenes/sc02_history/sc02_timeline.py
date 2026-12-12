@@ -1477,7 +1477,7 @@ def mat_cave_sand():
 
 def chamber_dust(scene, coll, z0):
     """Dust hanging in the chamber air: a few thousand fine motes drifting slowly in the space the camera looks
-    through, lit by the chamber's lights, with a faint warm glow (the haze's own light); none within 6 m of the lens (a near mote reads as a blob)."""
+    through, lit by the chamber's lights, with a faint warm glow (the haze's own light); none within 10 m of the lens (a near mote reads as a blob or a hot pixel)."""
     g = sc01_fx.G("TL_ChDust")
     n = 7000
     t = g.time
@@ -1485,7 +1485,7 @@ def chamber_dust(scene, coll, z0):
     y = g.op("ADD", g.rnd(SY - 1.0, SY + 46.0, g.idx, 63), g.op("MULTIPLY", g.op("SINE", g.op("ADD", g.op("MULTIPLY", t, 0.17), g.rnd(0, 6.3, g.idx, 64))), 0.35))
     z = g.op("ADD", g.rnd(z0 - 46.0, z0 - 7.0, g.idx, 65), g.op("MULTIPLY", t, -0.05))
     rad = g.rnd(0.006, 0.015, g.idx, 66)
-    gm = sc01_fx.mat_grain("TL_ChDust", (0.92, 0.80, 0.62), 0.9, 0.3)
+    gm = sc01_fx.mat_grain("TL_ChDust", (0.52, 0.45, 0.35), 0.9, 0.3)   # (rev 3b: was 0.92, 0.80, 0.62)
     b_ = gm.node_tree.nodes["Principled BSDF"]          # (a mote far from the lights must not read as a dark speck)
     b_.inputs["Emission Color"].default_value = (1.0, 0.80, 0.58, 1); b_.inputs["Emission Strength"].default_value = 0.15   # (rev 3b: 0.35 read as hot pixels in the end frame)
     pts = g.points(n, g.xyz(x, y, z), rad, gm)
@@ -1493,7 +1493,7 @@ def chamber_dust(scene, coll, z0):
     dv = g.N.new("ShaderNodeVectorMath"); dv.operation = "DISTANCE"
     g.L.new(g.N.new("GeometryNodeInputPosition").outputs[0], dv.inputs[0]); g.L.new(cr.outputs["Location"], dv.inputs[1])
     dl = g.N.new("GeometryNodeDeleteGeometry"); dl.domain = "POINT"
-    g.L.new(pts, dl.inputs["Geometry"]); g.L.new(g.op("LESS_THAN", dv.outputs["Value"], 6.0), dl.inputs["Selection"])
+    g.L.new(pts, dl.inputs["Geometry"]); g.L.new(g.op("LESS_THAN", dv.outputs["Value"], 10.0), dl.inputs["Selection"])   # (rev 3b: 6 m)
     ng = g.out([dl.outputs[0]])
     ob = gn_object("TL_ChDust", ng, coll, scene=scene, shadow=False)
     ob.cycles.use_motion_blur = False
@@ -1549,6 +1549,8 @@ def chamber(scene, coll, z0):
     mx = roof_m.node_tree.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"
     mx.inputs["Factor"].default_value = 1.0; mx.inputs[7].default_value = (0.58, 0.46, 0.38, 1.0)
     roof_m.node_tree.links.new(src, mx.inputs[6]); roof_m.node_tree.links.new(mx.outputs[2], rb.inputs["Base Color"])
+    # ... seen almost edge-on, its brightness came mostly from a glancing sheen of the lit sand floor, not its colour
+    rb.inputs["Specular IOR Level"].default_value = 0.05; rb.inputs["Roughness"].default_value = 1.0
     obs.append(grid("TL_Ch_Roof", roof_z, roof_m, hole=FUNNEL_R * 0.75, flip=True))     # dark deep rock, faces down
 
     def floor_z(x, y):    # the cone under the throat (angle of repose ~31 deg), sand banked against the cliff, drifts
