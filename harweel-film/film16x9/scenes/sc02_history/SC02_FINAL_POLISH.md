@@ -164,6 +164,8 @@ chamber seen by a continued camera.
   - the dormant-year scales and material.
 - `sc03_opening_proposal.py` (new): the Scene 03 continuity proposal renderer and the hand-off numbers.
 - `package_sc02_final.sh` (new): this package.
+- `render_sc02.py`: `SKIP_EXISTING=1` lets a render resume without re-rendering finished frames (for the master).
+- `make_animatic_sc02.py`: the animatic's on-screen label.
 - `sc02.blend`: rebuilt.
 
 ## Package
