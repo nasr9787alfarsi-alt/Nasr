@@ -1,11 +1,17 @@
 # Scene 02 — The History of Harweel (motion development)
 
-**Status: REVISION 3 ANIMATIC FOR APPROVAL.** The director's "Final Director's Order — Scene 02 Revision 3" asked for
-a focused cinematic refinement of the four beats (1997, first oil 2004, the future milestones, the geological
-descent). The changes are listed in **[SC02_REV3_CHANGES.md](SC02_REV3_CHANGES.md)** (review package:
-`../../previews/sc02_motion_rev3/`). **The 13–15 hour full-resolution render has not been started and Scene 03
-production has not been started**; both wait for the director's approval.
+**Status: FINAL CORRECTIONS — CORRECTED ANIMATIC FOR FINAL REVIEW.** The director's "Director's Review — Scene 02
+Final Animatic / Final Focused Corrections Required" asked for focused corrections without rebuilding the scene: 1997
+framing, subtitles and motion blur; an explicit 2004 first-oil flow; readable future years; a continuous descent. They
+are listed in **[SC02_FINAL_CORRECTIONS.md](SC02_FINAL_CORRECTIONS.md)** (review package:
+`../../previews/sc02_final_corrections/`). **The master render has not been started and Scene 03 production has not
+been started**; both wait for the director.
 
+- **[SC02_FINAL_CORRECTIONS.md](SC02_FINAL_CORRECTIONS.md)**: the final corrections. Where it differs from the
+  documents below, it is current.
+- **[SC02_FINAL_POLISH.md](SC02_FINAL_POLISH.md)**: the final polish (2004 oil accents, wide-view 1997 turn, the
+  Scene 03 hand-off proposal, the master render specification).
+- **[SC02_REV3B_CHANGES.md](SC02_REV3B_CHANGES.md)**: revision 3B.
 - **[SC02_REV3_CHANGES.md](SC02_REV3_CHANGES.md)**: revision 3: the 2004 first-oil sequence (glass vessel and glass
   pipe), the 1997 transformation without remnants, the recomposed wide timeline, the angled descent into a receding
   geological cliff. Where it differs from the documents below, it is current.
@@ -31,6 +37,7 @@ production has not been started**; both wait for the director's approval.
 | `package_sc02_motion.sh` | Packages the motion-stage review: animatic, updated frames, spacing diagram, SHA-256 list and a stored ZIP. |
 | `package_sc02_rev2.sh` | Packages the revision 2 review: the revised animatic, the final 1.5 s descent preview (real speed, then half speed) and its frame strip, the wide frame and 2004 first-oil frames (plain and captioned), contact sheet, spacing diagram, corrections report, SHA-256 list and a stored ZIP. |
 | `package_sc02_rev3.sh` | Packages the revision 3 review: the revised animatic, the 2004 first-oil, wide-timeline and descent previews (real speed, then half speed), 1920×1080 stills (2004, wide, final frame, proposed Scene 03 opening), descent strip, contact sheet, report, SHA-256 list and a stored ZIP. |
+| `package_sc02_corrections.sh` | Packages the final-corrections review: the corrected animatic, 1920×1080 key frames (plain and captioned), previews of 1997, the first oil, the wide view and the descent (real speed, then half speed), frame strips, before/after frames from the previous and corrected animatics, contact sheet, report, SHA-256 list and a stored ZIP. |
 | `sc02.blend` | The built scene. It links the environment library (`../../assets/env_harweel/`) with relative paths, so keep the repository layout. |
 
 ## Rebuild and render

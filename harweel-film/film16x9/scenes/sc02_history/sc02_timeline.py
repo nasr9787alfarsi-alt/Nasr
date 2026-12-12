@@ -47,13 +47,16 @@ YAWS = {1997: 18.0, 2004: -40.0, 2014: -76.8, 2019: -79.1, 2024: -80.7}   # 1997
 # other years 9 % inside the frame (14 % at the foot, for the subtitles), none overlapping. With 2004 enlarged for the
 # wide view (Y04_WIDE_SCALE), at 1080p 2004 and the three later years read about 50 px tall and 1997 about 75 px;
 # the five years run as one diagonal, 1997 at the left third, 2004 at the centre, 2024 at the upper right.)
-WIDE_CAM = (-130.0, -100.0, 71.0)
-WIDE_TGT = (-4.9, 18.4, -13.2)
-Y04_WIDE_SCALE = 1.5      # 2004 (vessel, oil, pipe) during the crane up to the wide view (sc02_build.py)
+# (final corrections) the camera keeps its place (2 m along) and lifts its aim about 2 deg, so the later years come down
+# from the top corner (at f710, 2024's top at 15 % of the height, was 13 %) and the frame sits more evenly on the road of time.
+WIDE_CAM = (-132.0, -98.0, 71.0)
+WIDE_TGT = (-2.9, 20.4, -11.2)
+Y04_WIDE_SCALE = 1.8      # 2004 (vessel, oil, pipe) during the crane up to the wide view (final corrections: was 1.5)
 THROAT = (-80.0, 0.0, -0.65 * 5.5)   # the hourglass neck (FUNNEL_R 5.5), the brink is at z = 0
 # 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM (no foreshortening) and reads at the height of the
 # (enlarged) 2004 there. The yaw turns the line of figures square to the camera; the scale is the search's.
-_DORM_SCALE = {2014: 2.46, 2019: 2.70, 2024: 2.91}   # (final polish: +12 %; was 2.20, 2.41, 2.60)
+_DORM_SCALE = {2014: 2.92, 2019: 3.04, 2024: 3.07}   # (final corrections: at f710 68, 64 and 61 px tall at 1080p,
+#   6.3, 5.9 and 5.6 % of the frame height, stepping down with distance; was 2.46, 2.70, 2.91: 57-59 px each)
 DORMANT = {yr: (s_, round(math.degrees(math.atan2(WIDE_CAM[1] - 6.0, WIDE_CAM[0] - XY[yr])) + 90.0, 1))
            for yr, s_ in _DORM_SCALE.items()}      # (6.0: Y_OFF, the years stand 6 m north of the seam)
 DORMANT_SCALE = 1.6       # (revision 2 value, kept for reference in the spacing diagram)
@@ -435,7 +438,9 @@ def mat_dormant():
     col, h = sand_layers(s, co, y)
     b = E.principled(s.N, None, 0.95, 0.0, 0.25)
     b.inputs["Sheen Weight"].default_value = 0.5; b.inputs["Sheen Tint"].default_value = (1.0, 0.8, 0.6, 1)
-    s.L.new(s.mix(0.38, col, (0.54, 0.40, 0.28)), b.inputs["Base Color"])        # greyer and darker: dust, not yet lit (final polish: reads against the sand)
+    # darker than the sand: dust, not yet lit (final corrections: a deeper umber, 0.45 towards (0.36, 0.22, 0.13), so the
+    # figures read against the pale sand and the haze of the distance; was 0.38 towards (0.54, 0.40, 0.28))
+    s.L.new(s.mix(0.45, col, (0.36, 0.22, 0.13)), b.inputs["Base Color"])
     s.L.new(E.bump(s.N, s.L, h, 0.25, 0.006), b.inputs["Normal"])
     return out(m, s, b.outputs[0])
 
@@ -724,7 +729,9 @@ def mat_oil(name, k=1.0):
     return m
 
 
-OIL_FRONT_GLOW = 1.0     # (final polish) strength of the warm light on the running oil front in the 2004 base
+OIL_FRONT_GLOW = 1.8     # strength of the warm light on the running oil front in the 2004 base (final corrections:
+#                          was 1.0, tuned for the close-up; the base is now seen whole, from about 10 m)
+OIL_FRONT_LEN = 1.6      # metres behind the front that catch it (was 1.1)
 OIL_LEVEL_GLOW = 2.8     # ... and of the thin bright line along the oil surface as it rises (gone once the figures are full)
 
 
@@ -742,13 +749,36 @@ def oil_glow(m, x_in, x_end):
     lvl = s.op("ADD", Y04_BOTTOM, s.attr("y04_level"))
     lean = s.op("DIVIDE", s.op("MULTIPLY", s.op("SUBTRACT", y, yb), 0.55), s.op("MAXIMUM", s.op("SUBTRACT", lvl, yb), 0.05))
     behind = s.op("SUBTRACT", s.op("SUBTRACT", xf, x), lean)           # metres behind the front, along the base
-    g_front = s.mr(behind, 1.1, 0.0)
+    g_front = s.mr(behind, OIL_FRONT_LEN, 0.0)
     lv = s.attr("y04_level")
     g_line = s.op("MULTIPLY", s.op("MULTIPLY", s.mr(s.op("SUBTRACT", lvl, y), 0.09, 0.0), s.mr(lv, 2.40, 2.15)),
                   s.mr(lv, 0.32, 0.46))                         # only once the level climbs into the figures
     strength = s.op("ADD", s.op("MULTIPLY", g_front, OIL_FRONT_GLOW), s.op("MULTIPLY", g_line, OIL_LEVEL_GLOW))
     em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.64, 0.20, 1)
     s.L.new(strength, em.inputs["Strength"])
+    mo = m.node_tree.nodes["Material Output"]
+    prev = mo.inputs["Surface"].links[0].from_socket
+    add = s.n("ShaderNodeAddShader"); s.L.new(prev, add.inputs[0]); s.L.new(em.outputs[0], add.inputs[1])
+    s.L.new(add.outputs[0], mo.inputs["Surface"])
+
+
+PIPE_LEN = 13.6          # m: the oil core's full length (the curve, from under the sand at the well to the inlet)
+PIPE_GLOW = 2.2          # strength of the warm head on the oil front in the pipe
+
+
+def pipe_glow(m):
+    """(final corrections) The oil's front in the pipe catches the same warm light as the front in the base: the last
+    1.6 m of the oil column, so first oil can be followed from the well to the inlet. The curve's U runs 0 -> 1 along
+    the oil that is there (the bevel ends at the front), so the distance behind the front is (1 - U) x oil_flow x the
+    length. It fades as the front reaches the inlet (oil_flow 0.9 -> 1), where the base's own front light takes over."""
+    s = SN(m)
+    tc = s.n("ShaderNodeTexCoord")
+    sep = s.n("ShaderNodeSeparateXYZ"); s.L.new(tc.outputs["UV"], sep.inputs[0])
+    flow = s.attr("oil_flow")
+    behind = s.op("MULTIPLY", s.op("SUBTRACT", 1.0, sep.outputs["X"]), s.op("MULTIPLY", flow, PIPE_LEN))
+    g = s.op("MULTIPLY", s.mr(behind, OIL_FRONT_LEN, 0.0), s.mr(flow, 1.0, 0.9))
+    em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.64, 0.20, 1)
+    s.L.new(s.op("MULTIPLY", g, PIPE_GLOW), em.inputs["Strength"])
     mo = m.node_tree.nodes["Material Output"]
     prev = mo.inputs["Surface"].links[0].from_socket
     add = s.n("ShaderNodeAddShader"); s.L.new(prev, add.inputs[0]); s.L.new(em.outputs[0], add.inputs[1])
@@ -840,8 +870,12 @@ def first_oil(scene, coll, height, vessel):
     obs = []
     # the oil fills the pipe (a 2 cm glass wall). Revision 3b: its absorption is scaled 1.3x (was 2.2x), so the
     # backlit pipe shows a clear honey amber and the oil front reads as it runs, instead of a dark red-brown rod
+    # (final corrections: 1.8, a deeper amber: the pipe is now seen from about 12 m against the pale sand, where the
+    # honey colour of the close-up hardly showed; and its front carries a warm head of light, see pipe_glow)
+    po = mat_oil("TL_OilPipe_Crude", k=1.8)
+    pipe_glow(po)
     for nm, r, prop, mat in (("TL_OilPipe", PIPE_R, "pipe_draw", mat_glass_tube("TL_OilPipe_Glass")),
-                             ("TL_OilPipe_Oil", CORE_R, "oil_flow", mat_oil("TL_OilPipe_Crude", k=1.3))):
+                             ("TL_OilPipe_Oil", CORE_R, "oil_flow", po)):
         cu = bpy.data.curves.new(nm, "CURVE"); cu.dimensions = "3D"
         cu.bevel_depth = r; cu.bevel_resolution = 6; cu.use_fill_caps = True; cu.resolution_u = 24
         sp = cu.splines.new("NURBS"); sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = 3

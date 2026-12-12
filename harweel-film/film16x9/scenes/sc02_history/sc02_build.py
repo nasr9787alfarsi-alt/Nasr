@@ -52,7 +52,12 @@ C_T97 = coll("T1997_Terrain")      # the desert before the plant (Y1997 layer on
 C_L97 = coll("L1997_Light")        # the sun without the flare (Y1997 layer only)
 C_TL = coll("TL_Timeline")         # the timeline (Y1997 layer only)
 C_RING = coll("TL_RingFX")         # the visible front of the time ring (both layers)
-C_L97.objects.link(bpy.data.objects["Sun"])
+# (final corrections) the Y1997 layer gets its own local copy of the Scene 01 sun: the same light data (linked from the
+# environment library, unchanged), the same position and angle. The copy lets the sun leave the glass 2004 out of its
+# light (light linking, set where the 2004 is made, below), which a linked object cannot keep in this file. The
+# 'Present' layer and Scene 01 still use the library sun itself.
+SUN97 = bpy.data.objects["Sun"].copy(); SUN97.name = "TL_Sun_1997"
+C_L97.objects.link(SUN97)
 
 
 # ---------------------------------------------------------------- scene properties (animation drivers)
@@ -155,17 +160,32 @@ T.keys(sc, "labels_on", [(1, 0), (572, 0), (592, 1)])
 T.keys(sc, "y04_shell", [(1, 0), (538, 0), (562, 1)])   # the glass vessel forms from the sand up
 T.keys(sc, "oil_fill", [(1, 0), (576, 0), (606, 1)])     # the Zalzala outline warms to amber
 T.keys(sc, "pipe_draw", [(1, 0), (552, 0), (578, 1)])   # the glass pipe draws itself from the well to the inlet
-T.keys(sc, "oil_flow", [(1, 0), (584, 0), (610, 1)])    # first oil comes up out of the ground and runs along the pipe
-T.keys(sc, "base_fill", [(1, 0), (609, 0), (633, 1)])   # ... into the base: the front runs along its floor
+# first oil comes up out of the ground and runs along the pipe (f580-616). (final corrections) The camera watches the
+# pipe side-on from the inlet end: its first 8.5 m (up out of the sand at the well, then towards the camera) are
+# foreshortened, its last 5 m (along the base's end, to the inlet) are seen broadside. So the front runs quickly up
+# the riser and the near-end-on stretch, then at a steady 0.21 m/frame along the broadside stretch, so that on screen
+# it travels at a fairly even pace the whole way; it eases out as it reaches the inlet.
+def _oil_front():
+    v = [(0.70 + (0.215 - 0.70) * ss(588.0, 595.0, f + 0.5)) * ss(579.0, 585.0, f + 0.5) * (1.0 - 0.6 * ss(611.0, 616.0, f + 0.5))
+         for f in range(580, 616)]
+    tot, acc, out = sum(v), 0.0, {580: 0.0}
+    for i, v_ in enumerate(v):
+        acc += v_; out[581 + i] = acc / tot
+    return out
+OIL_FRONT = _oil_front()
+bake("oil_flow", [1] + list(range(580, 617)), lambda f: OIL_FRONT.get(f, 0.0))
+T.keys(sc, "base_fill", [(1, 0), (615, 0), (639, 1)])   # ... into the base: the front runs along its floor
 # ... (revision 3b: three readable stages, metres above the base bottom) a 23-25 cm layer while the front runs along
-# the floor (f609-633; final polish: was 19-21 cm, a fuller stream of amber in the base); the oil collects until the
-# base is full (f628-642, 0.32 m); then it rises into the figures, to about nine tenths of their height (f641-664)
-bake("y04_level", [1, 607] + list(range(608, 665)) + [F1],
-     lambda f: 0.0 if f < 608 else 0.23 + 0.02 * ss(609, 630, f) + 0.07 * ss(628, 642, f) + 2.12 * ss(641, 664, f))
+# the floor (f615-639; final polish: was 19-21 cm, a fuller stream of amber in the base); the oil collects until the
+# base is full (f634-645, 0.32 m); then it rises into the figures, to about nine tenths of their height (f644-665).
+# (final corrections: the run along the pipe takes 1.5 s, was 1.1 s, so it can be followed at normal speed; the
+# stages after it moved 6 frames later, the rise in the figures compressed by two frames to end as before)
+bake("y04_level", [1, 613] + list(range(614, 667)) + [F1],
+     lambda f: 0.0 if f < 614 else 0.23 + 0.02 * ss(615, 636, f) + 0.07 * ss(634, 645, f) + 2.12 * ss(644, 665, f))
 T.keys(sc, "amber_amt", [(1, 0), (640, 0), (676, 1)])    # the seam ahead turns amber
 # the hourglass
 T.keys(sc, "funnel_r", [(1, 0), (692, 0), (744, T.FUNNEL_R)])
-T.keys(sc, "cave_fog", [(1, 0), (744, 0), (749, 1.0)])   # the chamber's air (compositor depth fog)
+T.keys(sc, "cave_fog", [(1, 0), (751, 0), (758, 1.0)])   # the chamber's air (compositor depth fog; final corrections: was f744-749)
 # shader clock: extend the Scene 01 linear key to the end of Scene 02
 sc["fx_time"] = F1 / 24.0; sc.keyframe_insert('["fx_time"]', frame=F1)
 cb = anim_utils.action_get_channelbag_for_slot(sc.animation_data.action, sc.animation_data.action_slot)
@@ -225,6 +245,14 @@ k97.light_linking.receiver_collection = rcv
 for f_, e_ in ((1, 0.0), (378, 0.0), (404, 900.0), (520, 900.0), (540, 0.0)):
     k97d.energy = e_; k97d.keyframe_insert("energy", frame=f_)
 y04, y04o = T.y2004_vessel(sc, C_TL)       # the glass vessel on its base, and the oil inside it
+# (final corrections) the sun does not light the glass 2004 directly. At f623-629 its low disc caught the faceted top
+# edge of the base as a hot spot that flickered on and off from frame to frame (a three-frame sparkle that read as a
+# rendering artefact). The glass still reflects and refracts the sky, the sand and the oil, and still casts its shadow;
+# the sand, the oil, the pipe and every other object keep the sun as before.
+sxc = bpy.data.collections.new("TL_Sun_1997_Receivers"); sxc.objects.link(y04)
+for co_ in sxc.collection_objects:
+    co_.light_linking.link_state = "EXCLUDE"
+SUN97.light_linking.receiver_collection = sxc
 # 2014 / 2019 / 2024, dormant: the same sand-cast family as 1997, unlit and dusted, set a little into the sand (sunk
 # deeper, the base bar of each "2" would disappear). They are seen only in the wide view, so each is turned to face that
 # camera (no foreshortening) and sized so that it reads at about the height of 2004 on screen, slightly smaller
@@ -256,7 +284,20 @@ for n_ in ("TL_Year_2004", "TL_Year_2004_Oil", "TL_OilPipe", "TL_OilPipe_Oil"):
 piv.scale = (1.0,) * 3; piv.keyframe_insert("scale", frame=666)
 piv.scale = (T.Y04_WIDE_SCALE,) * 3; piv.keyframe_insert("scale", frame=696)
 T.funnel(sc, C_TL, z0=height(X97, SY))
-T.chamber(sc, C_TL, height(X97, SY))
+_ch_obs, _ch_lights = T.chamber(sc, C_TL, height(X97, SY))
+# (final corrections) Seen from above, through the neck, the lit chamber floor 32 m below read as a pale disc: a
+# shallow, closed pit, then a pale blur as the camera went through. The chamber stays dim (15 %) while the camera
+# looks down through the neck, so the opening reads as a deep, dark way in; its light comes up as the camera passes
+# through and lifts its eyes (f750-758), and its haze with it (cave_fog, f751-758). From f758 on, nothing changes:
+# the end of the scene (f761-768, where Scene 03 starts) is exactly as before.
+# The throat's spot lamp is also hidden from the camera (seen from above through the neck, its bulb could show as a
+# bright dot on the floor), and it is fully off until the camera is through: the falling sand passes within
+# centimetres of it, and from straight above those few grains showed as a glowing dot in the dark neck.
+for lo_ in _ch_lights:
+    lo_.visible_camera = False
+    e_ = lo_.data.energy
+    lo_.data.energy = e_ * (0.0 if lo_.data.type == "SPOT" else 0.15); lo_.data.keyframe_insert("energy", frame=750)
+    lo_.data.energy = e_; lo_.data.keyframe_insert("energy", frame=758)
 T.ring_front(sc, C_RING)
 T.ring_curtain(sc, C_RING)
 # the plant crumbles into sand as the ring reaches it (1997 layer: the grains appear where the plant has just dissolved)
@@ -319,6 +360,8 @@ cd.dof.use_dof = True; cd.dof.focus_object = tgt; cd.dof.aperture_fstop = 11.0
 # per frame from cubic Hermite segments: velocity is continuous everywhere (no hidden stops, no snaps), it starts at rest
 # (the settled last frame of Scene 01), comes to rest once on purpose (the wide view, f724), and still moves at f768,
 # descending, so Scene 03 can carry on the same move.
+# f466 keeps the tangent it had (m/frame, camera and target): the reveal before it (f392-466) is unchanged
+T466 = ((0.08, 0.062857, 0.025), (0.001429, -0.022857, -0.027143))
 CAM = [
     (288, (-226.0, -24.0, 8.0), (-168.0, 8.0, -4.0), 0.0),    # = last frame of Scene 01 (CAM_1D at rest)
     (300, (-219.0, -22.6, 7.7), (-146.0, 7.0, -2.0), 1.0),    # 2A: the camera sets off after the pulse
@@ -327,27 +370,30 @@ CAM = [
     (356, (-118.0, -14.0, 2.4), (-80.0, 3.0, 1.0), 1.0),      #     1997 desert; gliding in low
     (392, (-92.0, -6.8, 0.7), (-80.5, 5.5, 1.3), 1.0),        # 2B: at sand level as 1997 breaks out of the sand
     (430, (-85.2, -8.6, 0.85), (-80.3, 5.6, 1.7), 1.0),       #     arcing round the lifting year
-    (466, (-78.8, -9.2, 1.2), (-80.3, 5.8, 1.9), 1.0),        #     square on: the low sun rakes across its face
-    (500, (-79.6, -4.2, 2.6), (-80.2, 4.0, -0.2), 1.0),       #     tilt down: light from under the sand ('hidden')
-    (538, (-48.0, -8.0, 3.6), (-25.0, 10.0, 1.0), 1.0),     # 2C: along the seam, the year marks lighting up, to 2004
-    # 2D: the first oil, one continuous move: approach, follow the oil down the pipe, a low close-up as it enters the
-    # base and runs along its floor, then back to a square-on view of 2004 filled with oil, against the sky
-    (566, (-40.5, -5.0, 5.4), (-21.5, 9.5, 0.8), 1.0),       #     the glass vessel has formed; the cluster draws itself
-    (590, (-38.0, -2.5, 5.4), (-22.5, 11.0, 0.5), 1.0),      #     first oil comes up out of the ground at Zalzala
-    # (revision 3b: a low front view, about 15 deg down, that starts close on the inlet and draws back slowly while
-    # the front runs along the base, so the pour, the run and the filling are each seen, with 2004 always clear)
-    (606, (-30.27, 6.7, 1.05), (-27.25, 8.74, 0.22), 0.45),   #     low and close at the inlet: the oil arrives down the pipe and pours into the base ...
-    (616, (-29.38, 5.43, 0.78), (-25.87, 7.58, 0.22), 1.0),   #     ... its front runs along the floor of the base (the camera draws back with it) ...
-    (626, (-29.13, 2.61, 0.82), (-24.57, 6.49, 0.4), 1.0),   #     ... to the far end, under 2004; the oil collects and the level rises
-    (640, (-29.92, -0.51, 1.0), (-24.0, 6.0, 0.9), 1.0),   #     the base full: the oil rises into the figures
+    (466, (-78.8, -9.2, 1.2), (-80.3, 5.8, 1.9), T466),        #     square on: the low sun rakes across its face
+    # (final corrections) the end of 2B no longer pushes in under the year (its figures ran out of the top and side of
+    # the frame, smeared, at f480-505): the camera eases back and up a little, so the whole year stays in frame with
+    # its glow at its foot ('hidden') and the subtitle area above it clear, ...
+    (500, (-78.6, -10.6, 1.45), (-80.0, 5.4, 1.15), 1.0),
+    # ... then turns east along the seam, low (about 1.5 m, 9-10 m south of the seam, so the seam stays in the lower
+    # middle of the frame): 1997 leaves on the left as a whole, in about five frames, and the seam leads on to 2004
+    (522, (-69.0, -9.6, 1.5), (-54.0, 7.0, 0.9), 1.0),
+    (538, (-50.0, -8.6, 1.7), (-25.0, 10.0, 1.0), 1.0),       # 2C: along the seam, the year marks lighting up, to 2004
+    # 2D: the first oil, one continuous move that keeps the whole of 2004 in frame. Final corrections: the oil is the
+    # story here. The pipe runs straight back from the inlet, so from in front of the year it was seen end-on (a few
+    # pixels long). The camera now comes round to the inlet end while the pipe draws itself, and watches the oil come up
+    # at the well and run the whole length of the pipe side-on (the year whole on the right, seen at about 40 deg); as
+    # the oil pours into the base it swings round square on for the run along the base and the rise in the figures.
+    (566, (-42.5, -1.0, 3.0), (-22.5, 10.2, 0.6), 1.0),       #     the vessel has formed; the pipe draws itself
+    (584, (-38.8, 3.9, 3.4), (-21.8, 10.2, 0.4), 1.0),        #     side-on to the pipe: first oil comes up at the well
+    (612, (-37.4, 4.9, 3.3), (-21.2, 10.3, 0.3), 1.0),        #     ... and runs the length of the pipe to the inlet
+    (636, (-32.4, -2.6, 1.5), (-24.2, 6.4, 1.15), 1.0),       #     round to the front: the run along the base fills it
     (660, (-31.0, -2.4, 1.1), (-24.0, 6.0, 1.45), 0.06),     #     square on: 2004 in oil, backlit by the low sun (held)
     (704, T.WIDE_CAM, T.WIDE_TGT, 0.35),                     # 2E: crane up and back: the whole road of time, five years
     (718, T.along(0.04), T.WIDE_TGT, 1.0),                   #     held (drifting): the dormant years' notes; sand drains
-    # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~20
-    # to ~60 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
-    # walls 1.5 m clear of the lens), then, slowing, it lifts its eyes and turns to look along the chamber's cliff,
-    # ~35 m away at the left of frame and receding to the right into the dust and haze. Still moving (slowly,
-    # descending) at f768.
+    # 2F: the dive. These keys only shape the exit from the held wide view (the velocity at f718) and the fixed last
+    # segment (f761-768, the frame Scene 03 starts from: kept exactly as approved). Frames 718-760 are replaced below
+    # by one continuous, steady dive (final corrections): see DIVE.
     (730, (-104.0, -56.0, 44.0), (-80.0, 0.0, -1.0), 1.0),
     (740, (-86.9, -16.9, 18.3), (-80.0, 0.0, -4.0), 1.0),
     (745, (-82.4, -5.8, 5.4), (-79.5, 1.2, -10.0), 1.0),
@@ -370,7 +416,8 @@ def hermite_path(keys):
             m = (P[-1] - P[-2]) / (fr[-1] - fr[-2])
         else:
             m = (P[i + 1] - P[i - 1]) / (fr[i + 1] - fr[i - 1])
-        M.append(m * keys[i][2])
+        w = keys[i][2]
+        M.append(Vector(w) if isinstance(w, (tuple, list)) else m * w)      # an explicit tangent, or a factor
     outp = {}
     for i in range(n - 1):
         h = fr[i + 1] - fr[i]
@@ -381,8 +428,10 @@ def hermite_path(keys):
     return outp
 
 
-cpath = hermite_path([(f, (c[0], SY + c[1], c[2]), w) for f, c, t, w in CAM])
-tpath = hermite_path([(f, (t[0], SY + t[1], t[2]), w) for f, c, t, w in CAM])
+cw_ = lambda w: w[0] if isinstance(w, tuple) else w      # a pinned key holds (camera tangent, target tangent)
+tw_ = lambda w: w[1] if isinstance(w, tuple) else w
+cpath = hermite_path([(f, (c[0], SY + c[1], c[2]), cw_(w)) for f, c, t, w in CAM])
+tpath = hermite_path([(f, (t[0], SY + t[1], t[2]), tw_(w)) for f, c, t, w in CAM])
 # From the held wide view down into the shaft the camera tilts through ~80 deg. Interpolating the target position
 # would put most of that rotation in the last few frames (the target comes close to the camera); here the aim
 # DIRECTION is interpolated instead (Hermite on unit vectors, same tangent factors), so the tilt is even and smooth.
@@ -392,6 +441,68 @@ dirs = hermite_path([(f, tuple((tt - cc).normalized()), w) for f, cc, tt, w in a
 dist = hermite_path([(f, ((tt - cc).length, 0.0, 0.0), w) for f, cc, tt, w in ak])
 for f in dirs:
     tpath[f] = cpath[f] + dirs[f].normalized() * dist[f].x
+
+
+# DIVE (final corrections). The old dive ran at a growing rate: the hourglass doubled on screen every 2 frames as the
+# camera neared it (speed / distance went from 0.05 to 1.0 per frame), and it entered the neck at a slant, so the
+# funnel, a blur of sand and the rock followed each other like cuts. Now:
+#  A (f718-746) the camera swoops from the wide view towards the hourglass with the hole held at the centre of the
+#    frame. Its distance to the neck shrinks by a steady 11 % a frame (after an easy start from the drift of the held
+#    view), so the hole grows at an even rate, and its path curves from the 25 deg line of the wide view to nearly
+#    straight down over the funnel (76 deg), so it can enter the neck along its axis.
+#  B (f746-761) down the axis through the neck (the walls pass round the edge of the frame), then out into the
+#    chamber, lifting its eyes to the cliff; it joins the approved last segment (f761-768) in position, speed and aim.
+def _ss(x):
+    x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
+
+
+def _slerp(a, b, t):
+    a = a.normalized(); b = b.normalized()
+    om = math.acos(max(-1.0, min(1.0, a.dot(b))))
+    if om < 1e-6:
+        return a
+    return (a * math.sin((1 - t) * om) + b * math.sin(t * om)) / math.sin(om)
+
+
+DIVE = dict(F0=718, F1=746, F2=761, d1=8.0, elev1=76.0, ramp=10, neck_f=752, neck_z=-4.4, aim_blend=12)
+
+
+def dive(cp, tp, T_, F0, F1, F2, d1, elev1, ramp, neck_f, neck_z, aim_blend):
+    S0 = cp[F0]; V0 = cp[F0 + 1] - cp[F0]
+    d0 = (S0 - T_).length; n0 = (S0 - T_) / d0
+    az = math.atan2(n0.y, n0.x); e1 = math.radians(elev1)
+    n1 = Vector((math.cos(az) * math.cos(e1), math.sin(az) * math.cos(e1), math.sin(e1)))
+    r0 = max(0.0, -V0.dot(n0) / d0)                   # the rate of approach the held view already has at F0
+    L = math.log(d0 / d1); N = F1 - F0
+    prof = [_ss((k + 0.5) / ramp) for k in range(N)]
+    c = (L - sum(r0 * (1 - p) for p in prof)) / sum(prof)
+    lnd = [math.log(d0)]
+    for p in prof:
+        lnd.append(lnd[-1] - (r0 * (1 - p) + c * p))
+    sw = math.log(d0 / 7.0)
+    C, A = {}, {}
+    aim0 = (tp[F0] - S0).normalized()
+    for k in range(N + 1):
+        f = F0 + k
+        C[f] = T_ + _slerp(n0, n1, _ss((math.log(d0) - lnd[k]) / sw)) * math.exp(lnd[k])
+        A[f] = _slerp(aim0, (T_ - C[f]).normalized(), _ss(k / aim_blend))
+    P1, V1, P2, V2 = C[F1], C[F1] - C[F1 - 1], cp[F2], cp[F2 + 1] - cp[F2]
+    Pn = Vector((T_.x, T_.y, neck_z))
+    Vn = (Pn - P1) / (neck_f - F1) * 0.5 + (P2 - Pn) / (F2 - neck_f) * 0.5
+    for (fa, pa, va), (fb, pb, vb) in (((F1, P1, V1), (neck_f, Pn, Vn)), ((neck_f, Pn, Vn), (F2, P2, V2))):
+        h = fb - fa
+        for f in range(fa, fb + 1):
+            t = (f - fa) / h
+            h00, h10, h01, h11 = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, -2 * t ** 3 + 3 * t ** 2, t ** 3 - t ** 2
+            C[f] = pa * h00 + va * (h10 * h) + pb * h01 + vb * (h11 * h)
+    aF1, aF2, dist2 = A[F1], (tp[F2] - cp[F2]).normalized(), (tp[F2] - cp[F2]).length
+    for f in range(F1, F2):
+        A[f] = _slerp(aF1, aF2, _ss((f - F1) / (F2 - F1)))
+    for f in range(F0, F2):
+        cp[f] = C[f]; tp[f] = C[f] + A[f] * dist2
+
+
+dive(cpath, tpath, Vector((T.THROAT[0], SY + T.THROAT[1], T.THROAT[2])), **DIVE)
 for f in sorted(cpath):
     cam.location = cpath[f]; cam.keyframe_insert("location", frame=f)
     tgt.location = tpath[f]; tgt.keyframe_insert("location", frame=f)
@@ -408,13 +519,13 @@ for n_ in ("TL_FunnelGrains", "TL_ChDust"):
 # lens widens to 28 mm (while the camera is moving fast, so it is not read as a zoom) to open up the chamber below
 cd.lens = 35.0; cd.keyframe_insert("lens", frame=726)
 cd.lens = 28.0; cd.keyframe_insert("lens", frame=748)
-# (revision 3b) a shorter shutter for the low close-up on the 2004 base (f604-646): at 3-4 m the camera's own
-# drift smeared the inlet and the oil front at 0.5
-for f_, v_ in ((598, 0.5), (606, 0.18), (640, 0.18), (652, 0.5)):
+# Motion blur (shutter, in frames). 0.5 by default. (final corrections) Shorter where the camera turns or travels fast,
+# so nothing smears: 0.25 while 1997 leaves the frame and the camera runs low along the seam (f490-546; it was the
+# smearing the director saw at about 10 s); 0.3 for the first oil (f584-660, the oil front must stay crisp) and the
+# start of the crane up to the wide view (f660-680, where the aim turns fastest); 0.15 in the dive.
+for f_, v_ in ((476, 0.5), (490, 0.25), (546, 0.25), (560, 0.5), (576, 0.5), (584, 0.3), (680, 0.3), (692, 0.5),
+               (714, 0.5), (726, 0.15)):
     sc.render.motion_blur_shutter = v_; sc.render.keyframe_insert("motion_blur_shutter", frame=f_)
-# the dive is fast: a shorter shutter there, so the sand and the rock do not smear into pale streaks
-sc.render.motion_blur_shutter = 0.5; sc.render.keyframe_insert("motion_blur_shutter", frame=714)
-sc.render.motion_blur_shutter = 0.15; sc.render.keyframe_insert("motion_blur_shutter", frame=726)
 # report the motion (speed per frame) so the pass can be checked numerically
 sp = [((cpath[f + 1] - cpath[f]).length, f) for f in range(288, 768)]
 print("CAM speed m/frame: max %.2f at f%d; f288 %.3f; f723-725 %.3f; f767 %.3f" %

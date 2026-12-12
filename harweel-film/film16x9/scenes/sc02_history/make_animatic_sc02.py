@@ -3,8 +3,9 @@
 Inputs: Scene 01 lead-in frames (the approved scene, last 2 s, f241-f288), Scene 02 frames (f289-f768), Scene 02 temp
 mix (sc02_audio.py), Scene 01 approved mix (sc01_mix.wav: its last 2 s go under the lead-in), narration cues (JSON
 written by sc02_audio.py). Low-resolution renders are scaled 2x (Lanczos) to 1280x720 so the burn-ins stay legible.
-Burn-ins: what this is (top left), shot / frame / film time (top right), TEMP narration as subtitles (bottom centre),
-the on-screen accuracy captions in the Scene 01 caption style (bottom left), TEMP SOUND / TEMP VOICE (bottom right).
+Burn-ins: what this is (top left), shot / frame / film time (top right), TEMP narration as subtitles (top centre, in the
+sky: final corrections, see SUB_TOP), the on-screen accuracy captions in the Scene 01 caption style (bottom left),
+TEMP SOUND / TEMP VOICE (bottom right).
 Usage: python3 make_animatic_sc02.py LEAD_DIR SC02_DIR SC02_WAV SC01_WAV CUES.json OUT.mp4
 """
 import sys, os, json, subprocess, tempfile, shutil
@@ -18,15 +19,23 @@ SC02 = list(range(289, 769))
 W, H = 1280, 720
 FD = "/usr/share/fonts/opentype/inter/"
 F_TAG = ImageFont.truetype(FD + "Inter-Medium.otf", 15)
-F_SUB = ImageFont.truetype(FD + "Inter-Medium.otf", 24)
+F_SUB = ImageFont.truetype(FD + "Inter-Medium.otf", 22)
+# (final corrections) the TEMP narration subtitles sit at the top, in the sky. Low in the frame they crossed the timeline
+# line (it runs along the ground towards the camera in nearly every shot) and the foot of 1997; the sky above the years
+# is empty in every shot that has narration (checked frame by frame against the projected years and line).
+SUB_TOP = 52
 F_CAP = ImageFont.truetype(FD + "Inter-Medium.otf", 17)
 SHOTS = [(289, 360, "2A  The pulse stops on 1997"), (361, 504, "2B  1997: found, hidden"),
          (505, 537, "2C  Seven years along the seam"), (538, 660, "2D  2004: first oil, from Zalzala"),
          (661, 718, "2E  The road ahead"), (719, 768, "2F  The hourglass: down into the rock")]
 # on-screen accuracy captions (frames): the cluster caption runs from the moment the outlines begin to draw (f540)
 # until the last outline has left the frame (~f740), fading out by f748
+# (final corrections) the cluster caption now appears with the field names (f572) and is gone before the crane up to the
+# wide view (f660; it was f540-748): 3.6 s on screen, as long as Scene 01's captions, which are timed, not held while the
+# illustration stays on screen. Before f572 and after f660 the timeline line runs through the lower-left corner where
+# it sits (checked frame by frame against the projected line and years).
 CAPS = [(300, 404, "Illustrative · not to scale"),
-        (540, 748, "Illustrative · field shapes and positions not to scale")]
+        (572, 660, "Illustrative · field shapes and positions not to scale")]
 SUBS = {"L1": "In 1997, under these sands, Petroleum Development Oman found oil,\nhidden in an unusual way.",
         "L2": "In 2004, first oil came from the Zalzala field,\npart of the Harweel cluster."}
 cues = json.load(open(cues_json))
@@ -55,7 +64,7 @@ try:
             left = "HARWEEL · SCENE 01 (approved) · lead-in, last 2 s · low resolution"
             shot = "Sc01  1D"
         else:
-            left = "HARWEEL · SCENE 02 · FINAL-POLISH ANIMATIC · rendered 640×360, 8 samples · NOT THE MASTER"
+            left = "HARWEEL · SCENE 02 · CORRECTED ANIMATIC · rendered 640×360, 8 samples · NOT THE MASTER"
             shot = next(s for a, b, s in SHOTS if a <= f <= b)
         tfilm = (f - 1) / 24.0
         d.text((12, 8), left, font=F_TAG, fill=(255, 255, 255, 230))
@@ -68,7 +77,7 @@ try:
             a, b = c["start_frame"], c["end_frame"]
             k = fade(f, a - 2, b + 6, 4)
             if k > 0:
-                shadow_text(d, (W // 2, H - 92), SUBS[c["id"]], F_SUB, anchor="md", alpha=int(240 * k), align="center")
+                shadow_text(d, (W // 2, SUB_TOP), SUBS[c["id"]], F_SUB, anchor="ma", alpha=int(240 * k), align="center")
         d.text((W - 12, H - 12), "TEMP SOUND · TEMP VOICE (synthetic placeholder)", font=F_TAG, fill=(255, 255, 255, 200), anchor="rd")
         Image.alpha_composite(im, ov).convert("RGB").save(os.path.join(tmp, f"a_{i + 1:04d}.png"))
     # audio: the last 2 s of the approved Scene 01 mix, then the Scene 02 temp mix
