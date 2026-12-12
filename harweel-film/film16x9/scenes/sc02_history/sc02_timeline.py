@@ -732,8 +732,9 @@ def oil_glow(m, x_in, x_end):
     """(final polish) The one stylised light on the 2004 oil: the running front (the first 1.1 m behind it, following
     the lean of the front) and a thin line just under the surface catch a warm glow, so the flow along the base and the
     level climbing the figures read at a glance. Both are computed in the oil's own coordinates from the same scene
-    values that clip the oil (base_fill, y04_level). The line fades out as the figures fill (level 2.15 -> 2.40 m), so
-    the full 2004 rests as plain amber oil in glass."""
+    values that clip the oil (base_fill, y04_level). The line appears only once the level rises out of the base into
+    the figures (level 0.32 -> 0.46 m; in the base it would turn the whole slab into a pale band) and fades out as
+    the figures fill (2.15 -> 2.40 m), so the base and the full 2004 rest as plain amber oil in glass."""
     s = SN(m)
     _, x, y, _ = s.xyz("Object")
     xf = s.op("ADD", x_in, s.op("MULTIPLY", s.attr("base_fill"), x_end - x_in))
@@ -742,7 +743,9 @@ def oil_glow(m, x_in, x_end):
     lean = s.op("DIVIDE", s.op("MULTIPLY", s.op("SUBTRACT", y, yb), 0.55), s.op("MAXIMUM", s.op("SUBTRACT", lvl, yb), 0.05))
     behind = s.op("SUBTRACT", s.op("SUBTRACT", xf, x), lean)           # metres behind the front, along the base
     g_front = s.mr(behind, 1.1, 0.0)
-    g_line = s.op("MULTIPLY", s.mr(s.op("SUBTRACT", lvl, y), 0.09, 0.0), s.mr(s.attr("y04_level"), 2.40, 2.15))
+    lv = s.attr("y04_level")
+    g_line = s.op("MULTIPLY", s.op("MULTIPLY", s.mr(s.op("SUBTRACT", lvl, y), 0.09, 0.0), s.mr(lv, 2.40, 2.15)),
+                  s.mr(lv, 0.32, 0.46))                         # only once the level climbs into the figures
     strength = s.op("ADD", s.op("MULTIPLY", g_front, OIL_FRONT_GLOW), s.op("MULTIPLY", g_line, OIL_LEVEL_GLOW))
     em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.64, 0.20, 1)
     s.L.new(strength, em.inputs["Strength"])

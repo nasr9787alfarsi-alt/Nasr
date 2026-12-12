@@ -6,7 +6,8 @@ Per frame it decides which view layers are needed for the time ring (scene prope
   0 < ring_r < RMAX     -> both layers, mixed in the compositor by the ring radius (Position pass)
   ring_r >= RMAX        -> 'Y1997' only (the timeline world)
 and copies ring_r / ring_glow into the compositor (nodes RING_R, RING_R2, RING_GLOW, ONLY_PRESENT, ONLY_1997).
-Env: EXPOSURE (tuning), NO_MBLUR=1 (stills without motion blur, for blocking checks only)."""
+Env: EXPOSURE (tuning), NO_MBLUR=1 (stills without motion blur, for blocking checks only), SKIP_EXISTING=1 (resume:
+frames already in OUTDIR are not rendered again)."""
 import sys, os, time
 import bpy
 
@@ -35,6 +36,8 @@ ng = sc.compositing_node_group
 nP, nY = sc.view_layers["Present"], sc.view_layers["Y1997"]
 os.makedirs(outdir, exist_ok=True)
 for f in frames:
+    if os.environ.get("SKIP_EXISTING") == "1" and os.path.exists(f"{outdir}/f_{f:04d}.png"):
+        continue                               # resumable master render: frames already finished are kept
     sc.frame_set(f)
     cam = None
     for m in sorted(sc.timeline_markers, key=lambda m: m.frame):

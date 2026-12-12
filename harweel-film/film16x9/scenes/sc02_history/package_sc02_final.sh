@@ -146,7 +146,7 @@ d.text((30, 26), "Revision 3B → final polish (1920×1080 stills, same frames)"
 d.text((30, 74), "Left: Revision 3B. Right: final. Crops at 100 % or enlarged, as labelled.", font=F2, fill=(200, 200, 205))
 pairs = [("f625 · the oil running along the base", "f_0625.png", (0, 600, 1920, 1000)),
          ("f640 · the base full", "f_0640.png", (0, 600, 1920, 1000)),
-         ("f710 · 1997 in the wide view", "f_0710.png", (230, 640, 450, 790)),
+         ("f710 · 1997 in the wide view", "f_0710.png", (220, 670, 470, 840)),
          ("f710 · 2014 / 2019 / 2024", "f_0710.png", (1270, 120, 1770, 330))]
 y = 116
 hh = 195

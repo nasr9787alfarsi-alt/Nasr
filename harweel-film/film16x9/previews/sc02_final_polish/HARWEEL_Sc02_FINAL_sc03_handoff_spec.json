@@ -1,0 +1,68 @@
+{
+  "note": "PROPOSAL ONLY - Scene 03 has not been built. Values at the cut (end of Scene 02 frame 768).",
+  "scene02_last_frame": 768,
+  "camera_position_world_m": [
+    -76.5,
+    -126.2,
+    -15.5
+  ],
+  "camera_rotation_euler_deg": [
+    72.0,
+    -0.0,
+    -46.0
+  ],
+  "view_heading_deg_from_+x": 44.0,
+  "view_pitch_deg_below_horizon": 18.0,
+  "lens_mm": 28.0,
+  "sensor_width_mm": 36.0,
+  "focus_distance_m": 10.0,
+  "dof": true,
+  "fstop": 11.0,
+  "velocity_m_per_frame": [
+    0.0723,
+    0.1428,
+    -0.1922
+  ],
+  "speed_m_per_frame": 0.2502,
+  "motion_direction": [
+    0.289,
+    0.571,
+    -0.768
+  ],
+  "proposed_scene03_move": "continue along motion_direction from 0.250 m/frame, quadratic ease-out to rest over 48 frames (4.13 m in all); heading, pitch, lens and focus held",
+  "fps": 24,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "shutter": 0.15,
+  "view_transform": "AgX",
+  "look": "AgX - Punchy",
+  "exposure": 0.15000000596046448,
+  "cave_fog": 1.0,
+  "lights_on_at_cut_W": {
+    "TL_Ch_Daylight": 110000.0,
+    "TL_Ch_RakeLight": 30000.0,
+    "TL_Ch_FarLight": 14000.0,
+    "TL_Ch_DistantLight": 60000.0,
+    "TL_Ch_FillLight": 2600.0
+  },
+  "frames": {
+    "sc03_f001": {
+      "camera_position_world_m": [
+        -76.4277,
+        -126.0572,
+        -15.6922
+      ],
+      "travelled_from_cut_m": 0.25
+    },
+    "sc03_f048": {
+      "camera_position_world_m": [
+        -75.306,
+        -123.8431,
+        -18.6725
+      ],
+      "travelled_from_cut_m": 4.129
+    }
+  }
+}
