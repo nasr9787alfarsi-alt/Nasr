@@ -42,15 +42,18 @@ YAWS = {1997: 18.0, 2004: -40.0, 2014: -76.8, 2019: -79.1, 2024: -80.7}   # 1997
 #                                     15 deg, elevation 8 deg) rakes across its face and shows the cast sand; the later
 #                                     years turn west, to face the held wide view (f698-718) from which they are seen
 # the wide view (2E) of the whole road of time, and the dive from it into the hourglass (2F); y is metres north of SY
-# (revision 3: recomposed. Lower and closer than revision 2's (-115, -88, 66), still at 35 mm, found by a search over
-# camera positions for the largest on-screen 2004 with all five years inside a 7 % margin (13 % at the foot, for the
-# subtitles), none overlapping: at 1080p 2004 reads about 46 px tall (was 38), 1997 about 105 px.)
-WIDE_CAM = (-116.3, -71.5, 49.1)
-WIDE_TGT = (3.3, 26.8, -18.6)
+# (revision 3b: recomposed again, at 35 mm. Found by a search over camera positions for the largest on-screen 2004
+# with 1997 (with its mound and the forming funnel) at least 15 % inside the left edge and 20 % above the foot, the
+# other years 9 % inside the frame (14 % at the foot, for the subtitles), none overlapping. With 2004 enlarged for the
+# wide view (Y04_WIDE_SCALE), at 1080p 2004 and the three later years read about 50 px tall and 1997 about 75 px;
+# the five years run as one diagonal, 1997 at the left third, 2004 at the centre, 2024 at the upper right.)
+WIDE_CAM = (-130.0, -100.0, 71.0)
+WIDE_TGT = (-4.9, 18.4, -13.2)
+Y04_WIDE_SCALE = 1.5      # 2004 (vessel, oil, pipe) during the crane up to the wide view (sc02_build.py)
 THROAT = (-80.0, 0.0, -0.65 * 5.5)   # the hourglass neck (FUNNEL_R 5.5), the brink is at z = 0
-# 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM (no foreshortening) and reads at about 0.95 x the
-# height of 2004 there. The yaw turns the line of figures square to the camera; the scale is the search's.
-_DORM_SCALE = {2014: 1.63, 2019: 1.86, 2024: 2.07}
+# 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM (no foreshortening) and reads at the height of the
+# (enlarged) 2004 there. The yaw turns the line of figures square to the camera; the scale is the search's.
+_DORM_SCALE = {2014: 2.20, 2019: 2.41, 2024: 2.60}
 DORMANT = {yr: (s_, round(math.degrees(math.atan2(WIDE_CAM[1] - 6.0, WIDE_CAM[0] - XY[yr])) + 90.0, 1))
            for yr, s_ in _DORM_SCALE.items()}      # (6.0: Y_OFF, the years stand 6 m north of the seam)
 DORMANT_SCALE = 1.6       # (revision 2 value, kept for reference in the spacing diagram)
@@ -803,10 +806,10 @@ def first_oil(scene, coll, height, vessel):
     pts.append((q.x, q.y, (height(q.x, q.y) + PIPE_R - 0.02 + pe.z) / 2))
     pts.append((pe.x, pe.y, pe.z))
     obs = []
-    # the oil fills the pipe (a 2 cm glass wall); it is absorbed over 0.26 m across the pipe as over ~0.6 m in the
-    # base, so the pipe and the base show the same rich amber
+    # the oil fills the pipe (a 2 cm glass wall). Revision 3b: its absorption is scaled 1.3x (was 2.2x), so the
+    # backlit pipe shows a clear honey amber and the oil front reads as it runs, instead of a dark red-brown rod
     for nm, r, prop, mat in (("TL_OilPipe", PIPE_R, "pipe_draw", mat_glass_tube("TL_OilPipe_Glass")),
-                             ("TL_OilPipe_Oil", CORE_R, "oil_flow", mat_oil("TL_OilPipe_Crude", k=2.2))):
+                             ("TL_OilPipe_Oil", CORE_R, "oil_flow", mat_oil("TL_OilPipe_Crude", k=1.3))):
         cu = bpy.data.curves.new(nm, "CURVE"); cu.dimensions = "3D"
         cu.bevel_depth = r; cu.bevel_resolution = 6; cu.use_fill_caps = True; cu.resolution_u = 24
         sp = cu.splines.new("NURBS"); sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = 3
@@ -1484,7 +1487,7 @@ def chamber_dust(scene, coll, z0):
     rad = g.rnd(0.006, 0.015, g.idx, 66)
     gm = sc01_fx.mat_grain("TL_ChDust", (0.92, 0.80, 0.62), 0.9, 0.3)
     b_ = gm.node_tree.nodes["Principled BSDF"]          # (a mote far from the lights must not read as a dark speck)
-    b_.inputs["Emission Color"].default_value = (1.0, 0.80, 0.58, 1); b_.inputs["Emission Strength"].default_value = 0.35
+    b_.inputs["Emission Color"].default_value = (1.0, 0.80, 0.58, 1); b_.inputs["Emission Strength"].default_value = 0.15   # (rev 3b: 0.35 read as hot pixels in the end frame)
     pts = g.points(n, g.xyz(x, y, z), rad, gm)
     cr = g.N.new("GeometryNodeObjectInfo"); cr.name = "CAMREF"; cr.transform_space = "ORIGINAL"
     dv = g.N.new("ShaderNodeVectorMath"); dv.operation = "DISTANCE"
@@ -1538,7 +1541,15 @@ def chamber(scene, coll, z0):
         r = math.hypot(x - X97, y)
         k = min(max((r - 3.0) / max(r - 3.0 + dw(x, y) - 1.0, 1e-3), 0.0), 1.0)
         return (THROAT_Z - 12.0 * k ** 1.4 - 0.35 * math.sin(x * 0.21 + y * 0.13) - 0.2 * math.sin(x * 0.53 - y * 0.41))
-    obs.append(grid("TL_Ch_Roof", roof_z, mats[7], hole=FUNNEL_R * 0.75, flip=True))     # dark deep rock, faces down
+    # (revision 3b) the roof gets its own, darker and warmer copy of the deep rock: lit only by bounce from the floor it
+    # read as a flat grey-lilac band along the top of the end frame; now it reads as rock in shadow above the lit cliff
+    roof_m = mats[7].copy(); roof_m.name = "TL_Ch_Roof_Rock"
+    rb = next(n for n in roof_m.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+    src = rb.inputs["Base Color"].links[0].from_socket
+    mx = roof_m.node_tree.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"
+    mx.inputs["Factor"].default_value = 1.0; mx.inputs[7].default_value = (0.58, 0.46, 0.38, 1.0)
+    roof_m.node_tree.links.new(src, mx.inputs[6]); roof_m.node_tree.links.new(mx.outputs[2], rb.inputs["Base Color"])
+    obs.append(grid("TL_Ch_Roof", roof_z, roof_m, hole=FUNNEL_R * 0.75, flip=True))     # dark deep rock, faces down
 
     def floor_z(x, y):    # the cone under the throat (angle of repose ~31 deg), sand banked against the cliff, drifts
         r = math.hypot(x - X97, y)

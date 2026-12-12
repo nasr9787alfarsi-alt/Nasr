@@ -207,7 +207,7 @@ oil = (liq * 0.55 + bub * 0.25) * env(T(588), T(672), 1.0, 0.8)
 fx += pan(oil, 0.55)
 # the motif resolves: D minor -> F major (first warmth in the score); a warm low drone as the seam turns amber
 mus += st(pad([53, 60, 65, 69, 72], T(600), T(726), 0.024, 1200, 1.2, 1.4))
-for f_, m in ((612, 65), (626, 69), (640, 72)):
+for f_, m in ((609, 65), (626, 69), (640, 72)):    # inlet, the front at the far end, rise (revision 3b)
     bell(T(f_), m, 0.04, 0.55)
 dr = sum(a * np.sin(2 * np.pi * f * t + p) for a, f, p in ((1.0, 87.31, 0), (0.5, 130.81, 1.1), (0.25, 174.61, 2.0)))
 mus += st(filt(dr, "low", 400) * env(T(650), T(730), 1.2, 1.0) * 0.045)

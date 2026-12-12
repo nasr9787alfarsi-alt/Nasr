@@ -154,12 +154,13 @@ T.keys(sc, "labels_on", [(1, 0), (572, 0), (592, 1)])
 T.keys(sc, "y04_shell", [(1, 0), (538, 0), (562, 1)])   # the glass vessel forms from the sand up
 T.keys(sc, "oil_fill", [(1, 0), (576, 0), (606, 1)])     # the Zalzala outline warms to amber
 T.keys(sc, "pipe_draw", [(1, 0), (552, 0), (578, 1)])   # the glass pipe draws itself from the well to the inlet
-T.keys(sc, "oil_flow", [(1, 0), (584, 0), (616, 1)])    # first oil comes up out of the ground and runs along the pipe
-T.keys(sc, "base_fill", [(1, 0), (614, 0), (630, 1)])   # ... into the base: the front runs along its floor
-# ... it fills the base and rises into the figures, to about nine tenths of their height (metres above the base
-# bottom; a thin layer while the front runs along the floor, then an eased rise)
-bake("y04_level", [1, 613] + list(range(614, 663)) + [F1],
-     lambda f: 0.0 if f < 614 else 0.06 + 0.01 * ss(614, 630, f) + 2.35 * ss(630, 662, f))
+T.keys(sc, "oil_flow", [(1, 0), (584, 0), (610, 1)])    # first oil comes up out of the ground and runs along the pipe
+T.keys(sc, "base_fill", [(1, 0), (609, 0), (633, 1)])   # ... into the base: the front runs along its floor
+# ... (revision 3b: three readable stages, metres above the base bottom) a 19-21 cm layer while the front runs along
+# the floor (f609-633); the oil collects until the base is full (f628-642, 0.32 m); then it rises into the figures,
+# to about nine tenths of their height (f641-664)
+bake("y04_level", [1, 607] + list(range(608, 665)) + [F1],
+     lambda f: 0.0 if f < 608 else 0.19 + 0.02 * ss(609, 630, f) + 0.11 * ss(628, 642, f) + 2.12 * ss(641, 664, f))
 T.keys(sc, "amber_amt", [(1, 0), (640, 0), (676, 1)])    # the seam ahead turns amber
 # the hourglass
 T.keys(sc, "funnel_r", [(1, 0), (692, 0), (744, T.FUNNEL_R)])
@@ -242,6 +243,17 @@ for yr in (2014, 2019, 2024):
 # the cluster, first oil, the hourglass funnel, the ring front
 T.cluster(sc, C_TL)
 T.first_oil(sc, C_TL, height, y04)
+# (revision 3b) 2004 in the wide view: the vessel, its oil and the pipe are enlarged 1.5x about the ground under the
+# vessel's centre while the camera cranes up and away from it (f666-696). Hidden by the move (2004 shrinks on screen
+# about eight times over those frames), it lets 2004 read in the wide view at the size of the other years. Nothing
+# returns to 2004 after the wide view.
+from mathutils import Matrix
+piv = bpy.data.objects.new("TL_Y2004_WideScale", None); C_TL.objects.link(piv)
+piv.location = (T.XY[2004], SY + T.Y_OFF, height(T.XY[2004], SY + T.Y_OFF))
+for n_ in ("TL_Year_2004", "TL_Year_2004_Oil", "TL_OilPipe", "TL_OilPipe_Oil"):
+    o_ = bpy.data.objects[n_]; o_.parent = piv; o_.matrix_parent_inverse = Matrix.Translation(piv.location).inverted()
+piv.scale = (1.0,) * 3; piv.keyframe_insert("scale", frame=666)
+piv.scale = (T.Y04_WIDE_SCALE,) * 3; piv.keyframe_insert("scale", frame=696)
 T.funnel(sc, C_TL, z0=height(X97, SY))
 T.chamber(sc, C_TL, height(X97, SY))
 T.ring_front(sc, C_RING)
@@ -289,19 +301,21 @@ CAM = [
     # base and runs along its floor, then back to a square-on view of 2004 filled with oil, against the sky
     (566, (-40.5, -5.0, 5.4), (-21.5, 9.5, 0.8), 1.0),       #     the glass vessel has formed; the cluster draws itself
     (590, (-38.0, -2.5, 5.4), (-22.5, 11.0, 0.5), 1.0),      #     first oil comes up out of the ground at Zalzala
-    (606, (-34.5, 2.5, 3.0), (-25.5, 11.5, 0.3), 1.0),       #     down with it, towards the inlet, as it runs along the pipe
-    (618, (-32.0, 5.5, 1.2), (-26.5, 9.8, 0.3), 1.0),        #     low: the oil reaches the inlet and enters the base ...
-    (630, (-30.6, 4.0, 0.8), (-25.0, 7.6, 0.45), 1.0),       #     ... and runs along its floor (the camera trucks with it)
-    (644, (-31.0, 0.5, 0.95), (-24.2, 6.5, 0.9), 1.0),       #     drawing back as the base fills and the figures fill
+    # (revision 3b: a low front view, about 15 deg down, that starts close on the inlet and draws back slowly while
+    # the front runs along the base, so the pour, the run and the filling are each seen, with 2004 always clear)
+    (606, (-30.27, 6.7, 1.05), (-27.25, 8.74, 0.22), 0.45),   #     low and close at the inlet: the oil arrives down the pipe and pours into the base ...
+    (616, (-29.38, 5.43, 0.78), (-25.87, 7.58, 0.22), 1.0),   #     ... its front runs along the floor of the base (the camera draws back with it) ...
+    (626, (-29.13, 2.61, 0.82), (-24.57, 6.49, 0.4), 1.0),   #     ... to the far end, under 2004; the oil collects and the level rises
+    (640, (-29.92, -0.51, 1.0), (-24.0, 6.0, 0.9), 1.0),   #     the base full: the oil rises into the figures
     (660, (-31.0, -2.4, 1.1), (-24.0, 6.0, 1.45), 0.06),     #     square on: 2004 in oil, backlit by the low sun (held)
     (704, T.WIDE_CAM, T.WIDE_TGT, 0.35),                     # 2E: crane up and back: the whole road of time, five years
-    (718, T.along(0.03), (2.7, 26.2, -19.2), 1.0),           #     held (drifting): the dormant years' notes; sand drains
+    (718, T.along(0.04), T.WIDE_TGT, 1.0),                   #     held (drifting): the dormant years' notes; sand drains
     # 2F: the dive. From the held wide view the camera swoops down towards the hourglass, its path steepening from ~20
     # to ~60 deg, looking down the funnel as the sand streams into the neck; through the neck (about 4.7 m across, the
     # walls 1.5 m clear of the lens), then, slowing, it lifts its eyes and turns to look along the chamber's cliff,
     # ~35 m away at the left of frame and receding to the right into the dust and haze. Still moving (slowly,
     # descending) at f768.
-    (730, (-99.0, -46.0, 38.5), (-80.0, 0.0, -1.0), 1.0),
+    (730, (-104.0, -56.0, 44.0), (-80.0, 0.0, -1.0), 1.0),
     (740, (-86.9, -16.9, 18.3), (-80.0, 0.0, -4.0), 1.0),
     (745, (-82.4, -5.8, 5.4), (-79.5, 1.2, -10.0), 1.0),
     (749, (-80.0, 0.0, -3.6), T.look((-80.0, 0.0, -3.6), 66.0, 60.0), 1.0),     # through the neck
@@ -358,9 +372,13 @@ mk = sc.timeline_markers.new("CAM_2_J", frame=F0); mk.camera = cam
 for n_ in ("TL_FunnelGrains", "TL_ChDust"):
     bpy.data.objects[n_].modifiers["GN"].node_group.nodes["CAMREF"].inputs["Object"].default_value = cam
 # one focal length (35 mm) for the whole journey, every change of framing a real camera move, until the dive: there the
-# lens widens to 26 mm (while the camera is moving fast, so it is not read as a zoom) to open up the chamber below
+# lens widens to 28 mm (while the camera is moving fast, so it is not read as a zoom) to open up the chamber below
 cd.lens = 35.0; cd.keyframe_insert("lens", frame=726)
 cd.lens = 28.0; cd.keyframe_insert("lens", frame=748)
+# (revision 3b) a shorter shutter for the low close-up on the 2004 base (f604-646): at 3-4 m the camera's own
+# drift smeared the inlet and the oil front at 0.5
+for f_, v_ in ((598, 0.5), (606, 0.18), (640, 0.18), (652, 0.5)):
+    sc.render.motion_blur_shutter = v_; sc.render.keyframe_insert("motion_blur_shutter", frame=f_)
 # the dive is fast: a shorter shutter there, so the sand and the rock do not smear into pale streaks
 sc.render.motion_blur_shutter = 0.5; sc.render.keyframe_insert("motion_blur_shutter", frame=714)
 sc.render.motion_blur_shutter = 0.15; sc.render.keyframe_insert("motion_blur_shutter", frame=726)
