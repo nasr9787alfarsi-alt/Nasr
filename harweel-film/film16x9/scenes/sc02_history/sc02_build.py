@@ -144,7 +144,8 @@ T.keys(sc, "now_x", [(1, X97), (505, X97), (552, X04)])
 Y97_A, Y97_B = 370, 456      # the year lifts on its baseline (lid-like) over 3.6 s
 bake("y97_rise", [1, Y97_A, Y97_B, F1], lambda f: min(1.0, max(0.0, (f - Y97_A) / (Y97_B - Y97_A))))
 T.keys(sc, "y97_glow", [(1, 0), (356, 0), (368, 1.0), (456, 0.8), (500, 0.6), (560, 0.35)])
-T.keys(sc, "y97_pool", [(1, 0), (352, 0), (364, 1.0), (470, 0.75), (500, 1.0), (552, 0.3)])
+T.keys(sc, "y97_pool", [(1, 0), (352, 0), (364, 1.0), (470, 0.75), (500, 1.0), (552, 0.3),
+                        (600, 0.3), (660, 0.12)])   # (final polish) dimmer once out of view: 1997 stands out in the wide
 # 2004
 T.keys(sc, "draw_H", [(1, 0), (540, 0), (572, 1)])
 T.keys(sc, "draw_Z", [(1, 0), (546, 0), (578, 1)])
@@ -156,11 +157,11 @@ T.keys(sc, "oil_fill", [(1, 0), (576, 0), (606, 1)])     # the Zalzala outline w
 T.keys(sc, "pipe_draw", [(1, 0), (552, 0), (578, 1)])   # the glass pipe draws itself from the well to the inlet
 T.keys(sc, "oil_flow", [(1, 0), (584, 0), (610, 1)])    # first oil comes up out of the ground and runs along the pipe
 T.keys(sc, "base_fill", [(1, 0), (609, 0), (633, 1)])   # ... into the base: the front runs along its floor
-# ... (revision 3b: three readable stages, metres above the base bottom) a 19-21 cm layer while the front runs along
-# the floor (f609-633); the oil collects until the base is full (f628-642, 0.32 m); then it rises into the figures,
-# to about nine tenths of their height (f641-664)
+# ... (revision 3b: three readable stages, metres above the base bottom) a 23-25 cm layer while the front runs along
+# the floor (f609-633; final polish: was 19-21 cm, a fuller stream of amber in the base); the oil collects until the
+# base is full (f628-642, 0.32 m); then it rises into the figures, to about nine tenths of their height (f641-664)
 bake("y04_level", [1, 607] + list(range(608, 665)) + [F1],
-     lambda f: 0.0 if f < 608 else 0.19 + 0.02 * ss(609, 630, f) + 0.11 * ss(628, 642, f) + 2.12 * ss(641, 664, f))
+     lambda f: 0.0 if f < 608 else 0.23 + 0.02 * ss(609, 630, f) + 0.07 * ss(628, 642, f) + 2.12 * ss(641, 664, f))
 T.keys(sc, "amber_amt", [(1, 0), (640, 0), (676, 1)])    # the seam ahead turns amber
 # the hourglass
 T.keys(sc, "funnel_r", [(1, 0), (692, 0), (744, T.FUNNEL_R)])
@@ -273,6 +274,38 @@ blo = bpy.data.objects.new("TL_Y1997_BaseGlow", bl); C_TL.objects.link(blo); blo
 T.drive(bl, "energy", sc, "y97_pool", "v*900.0")
 blo.visible_camera = False
 tplo.visible_camera = False
+# (final polish) 1997 in the wide view: seen from the wide camera it stood about 50 deg off its face, so its figures
+# overlapped. While it is out of view (f600-660, the camera is on 2004 and looking away from it) the year, its sand
+# mound, its sand slide and its key light turn 28 deg about the year's centre to face the wide camera more squarely;
+# the reveal (f289-559) is untouched. The uplight and the base glow stay where they are (turned with the year, the
+# uplight would light the funnel's far wall in the dive). The soft front key stays off in the wide view (tested at 700
+# and 900 W: it filled the turned faces to the tone of the sand and the figures went flat; without it the low sun
+# models them and they read clearly).
+piv97 = bpy.data.objects.new("TL_Y1997_WideTurn", None); C_TL.objects.link(piv97)
+piv97.location = (X97, SY + T.Y_OFF, 0.0)
+for n_ in ("TL_Year_1997", "TL_Y1997_SandCollar", "TL_Y1997_SandSlide", "TL_Key_1997"):
+    o_ = bpy.data.objects[n_]; o_.parent = piv97; o_.matrix_parent_inverse = Matrix.Translation(piv97.location).inverted()
+piv97.rotation_euler.z = 0.0; piv97.keyframe_insert("rotation_euler", index=2, frame=600)
+piv97.rotation_euler.z = math.radians(-28.0); piv97.keyframe_insert("rotation_euler", index=2, frame=660)
+# ... and the side of its sand mound that the turn brings over the funnel's rim settles flat into the sand (a shape key,
+# while out of view), so in the dive (f730-745) the mound tapers off before the rim instead of being cut off by the hole
+# (turned in place, its front toe would hang over the funnel as a ledge). The figures themselves stay clear of the rim.
+col97 = bpy.data.objects["TL_Y1997_SandCollar"]
+kb97 = col97.data.shape_keys.key_blocks
+clr97 = col97.shape_key_add(name="FunnelClear", from_mix=False)
+ca_, sa_ = math.cos(math.radians(-28.0)), math.sin(math.radians(-28.0))
+cx_, cy_ = X97, SY + T.Y_OFF
+for k_, (b_, h_) in enumerate(zip(kb97["Basis"].data, kb97["Heap"].data)):
+    x_, y_ = h_.co.x - cx_, h_.co.y - cy_
+    dx_, dy_ = cx_ + ca_ * x_ - sa_ * y_ - X97, cy_ + sa_ * x_ + ca_ * y_ - SY      # turned position, from the funnel centre
+    th_ = math.atan2(dy_, dx_)
+    w_ = 1.0 + sum(a * math.sin(th_ * kk + p) for kk, a, p in T.FUNNEL_WOB)
+    c_ = math.hypot(dx_, dy_) - T.FUNNEL_R * 0.985 * w_                              # clearance from the hole's edge (m)
+    t_ = min(1.0, max(0.0, (1.2 - c_) / 1.0)); f_ = t_ * t_ * (3.0 - 2.0 * t_)        # 1 within 0.2 m of the edge
+    tz_ = h_.co.z * (1.0 - f_) - 0.09 * f_
+    clr97.data[k_].co = (b_.co.x, b_.co.y, b_.co.z + tz_ - h_.co.z)
+clr97.value = 0.0; clr97.keyframe_insert("value", frame=600)
+clr97.value = 1.0; clr97.keyframe_insert("value", frame=660)
 
 # ---------------------------------------------------------------- camera: one continuous journey from the Sc01 frame
 cams = bpy.data.collections["CAMERAS"]

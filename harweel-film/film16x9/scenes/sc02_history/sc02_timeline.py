@@ -53,7 +53,7 @@ Y04_WIDE_SCALE = 1.5      # 2004 (vessel, oil, pipe) during the crane up to the 
 THROAT = (-80.0, 0.0, -0.65 * 5.5)   # the hourglass neck (FUNNEL_R 5.5), the brink is at z = 0
 # 2014 / 2019 / 2024: (scale, yaw) so that each faces WIDE_CAM (no foreshortening) and reads at the height of the
 # (enlarged) 2004 there. The yaw turns the line of figures square to the camera; the scale is the search's.
-_DORM_SCALE = {2014: 2.20, 2019: 2.41, 2024: 2.60}
+_DORM_SCALE = {2014: 2.46, 2019: 2.70, 2024: 2.91}   # (final polish: +12 %; was 2.20, 2.41, 2.60)
 DORMANT = {yr: (s_, round(math.degrees(math.atan2(WIDE_CAM[1] - 6.0, WIDE_CAM[0] - XY[yr])) + 90.0, 1))
            for yr, s_ in _DORM_SCALE.items()}      # (6.0: Y_OFF, the years stand 6 m north of the seam)
 DORMANT_SCALE = 1.6       # (revision 2 value, kept for reference in the spacing diagram)
@@ -435,7 +435,7 @@ def mat_dormant():
     col, h = sand_layers(s, co, y)
     b = E.principled(s.N, None, 0.95, 0.0, 0.25)
     b.inputs["Sheen Weight"].default_value = 0.5; b.inputs["Sheen Tint"].default_value = (1.0, 0.8, 0.6, 1)
-    s.L.new(s.mix(0.25, col, (0.70, 0.52, 0.36)), b.inputs["Base Color"])        # a little greyer: dust, not yet lit
+    s.L.new(s.mix(0.38, col, (0.54, 0.40, 0.28)), b.inputs["Base Color"])        # greyer and darker: dust, not yet lit (final polish: reads against the sand)
     s.L.new(E.bump(s.N, s.L, h, 0.25, 0.006), b.inputs["Normal"])
     return out(m, s, b.outputs[0])
 
@@ -710,7 +710,7 @@ def mat_oil(name, k=1.0):
     volume, so the oil casts warm amber light onto the sand: no emission anywhere."""
     m, s = new_mat(name)
     g = E.principled(s.N, (1.0, 1.0, 1.0), 0.03, 0.0, 0.5)
-    g.inputs["Transmission Weight"].default_value = 1.0; g.inputs["IOR"].default_value = 1.08
+    g.inputs["Transmission Weight"].default_value = 1.0; g.inputs["IOR"].default_value = 1.15   # (final: 1.08; a clearer sheen on the level)
     tr = s.n("ShaderNodeBsdfTransparent")
     lp = s.n("ShaderNodeLightPath")
     fin = s.n("ShaderNodeMixShader"); s.L.new(lp.outputs["Is Shadow Ray"], fin.inputs[0])
@@ -724,6 +724,34 @@ def mat_oil(name, k=1.0):
     return m
 
 
+OIL_FRONT_GLOW = 1.0     # (final polish) strength of the warm light on the running oil front in the 2004 base
+OIL_LEVEL_GLOW = 2.8     # ... and of the thin bright line along the oil surface as it rises (gone once the figures are full)
+
+
+def oil_glow(m, x_in, x_end):
+    """(final polish) The one stylised light on the 2004 oil: the running front (the first 1.1 m behind it, following
+    the lean of the front) and a thin line just under the surface catch a warm glow, so the flow along the base and the
+    level climbing the figures read at a glance. Both are computed in the oil's own coordinates from the same scene
+    values that clip the oil (base_fill, y04_level). The line fades out as the figures fill (level 2.15 -> 2.40 m), so
+    the full 2004 rests as plain amber oil in glass."""
+    s = SN(m)
+    _, x, y, _ = s.xyz("Object")
+    xf = s.op("ADD", x_in, s.op("MULTIPLY", s.attr("base_fill"), x_end - x_in))
+    yb = Y04_BOTTOM - 0.3
+    lvl = s.op("ADD", Y04_BOTTOM, s.attr("y04_level"))
+    lean = s.op("DIVIDE", s.op("MULTIPLY", s.op("SUBTRACT", y, yb), 0.55), s.op("MAXIMUM", s.op("SUBTRACT", lvl, yb), 0.05))
+    behind = s.op("SUBTRACT", s.op("SUBTRACT", xf, x), lean)           # metres behind the front, along the base
+    g_front = s.mr(behind, 1.1, 0.0)
+    g_line = s.op("MULTIPLY", s.mr(s.op("SUBTRACT", lvl, y), 0.09, 0.0), s.mr(s.attr("y04_level"), 2.40, 2.15))
+    strength = s.op("ADD", s.op("MULTIPLY", g_front, OIL_FRONT_GLOW), s.op("MULTIPLY", g_line, OIL_LEVEL_GLOW))
+    em = s.n("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.64, 0.20, 1)
+    s.L.new(strength, em.inputs["Strength"])
+    mo = m.node_tree.nodes["Material Output"]
+    prev = mo.inputs["Surface"].links[0].from_socket
+    add = s.n("ShaderNodeAddShader"); s.L.new(prev, add.inputs[0]); s.L.new(em.outputs[0], add.inputs[1])
+    s.L.new(add.outputs[0], mo.inputs["Surface"])
+
+
 def y2004_vessel(scene, coll):
     """The 2004 glass vessel (figures + base + inlet, one fused glass body) and the oil inside it. The oil is the
     cavity mesh clipped every frame (Geometry Nodes, manifold boolean) by two boxes: the inlet end, which fills as the
@@ -731,7 +759,7 @@ def y2004_vessel(scene, coll):
     the floor of the base first (base_fill), leading at the bottom like a real liquid front. y04_level is the oil
     level in metres above the base bottom."""
     gm = mat_glass("TL_Year2004_Glass", "y04_shell", Y04_BOTTOM, FIG_BASE + H_FIG)
-    om = mat_oil("TL_Year2004_Oil")
+    om = mat_oil("TL_Year2004_Oil", k=1.25)     # (final polish: 1.0; a deeper amber against the sand)
     glass = bpy.data.objects.new("TL_Year_2004", _vessel_mesh("TL_Year_2004", 0.0, 0.02)); coll.objects.link(glass)
     glass.data.materials.append(gm)
     oil = bpy.data.objects.new("TL_Year_2004_Oil", _vessel_mesh("TL_Year_2004_Oil", GLASS_T, 0.02)); coll.objects.link(oil)
@@ -746,6 +774,7 @@ def y2004_vessel(scene, coll):
     x_in = STUB_X + STUB_DIR[0] * STUB_LEN - 0.2                 # the inlet's outer end (with margin)
     x_end = BASE_L / 2 + 0.7
     xf = g.op("ADD", x_in, g.op("MULTIPLY", front, x_end - x_in))  # the front, local x
+    oil_glow(om, x_in, x_end)
 
     def box(x0, x1, y0, y1, wedge=0.0, z1=2.0):
         cb = g.N.new("GeometryNodeMeshCube"); cb.inputs["Size"].default_value = (1.0, 1.0, 1.0)
