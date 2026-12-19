@@ -1,43 +1,43 @@
-# Completion Report — Complete Redesign (v4)
+# Completion Report — v5 "The Engineering Behind the Energy"
 
-Files:
-- `Smart_Solar_EV_Final_Review_Premium.pptx` (31 slides, 16:9, 8.0 MB)
-- `Smart_Solar_EV_Final_Review_Premium_preview.pdf` (31 pages)
-- `DESIGN_BLUEPRINT.md` (the audit and the slide-by-slide plan written before the build)
+**Files**
+- `Smart_Solar_EV_Final_Review_Premium.pptx`: editable 16:9 deck, 31 slides in the original order, 7.6 MB.
+- `Smart_Solar_EV_Final_Review_Premium_preview.pdf`: LibreOffice render.
+- `v5_key_slides_preview.jpg`: the prototype slides 01, 07, 12, 18, 19, 30, 31 (plus 03).
+- `DESIGN_BLUEPRINT.md`: the v5 creative blueprint.
 
-## Major design changes
+## What changed from v4
+| v4 problem | v5 response |
+|---|---|
+| One template on every slide (overline, heading, cards, thin footer rail) | No shared header or rail. Each slide has its own composition. The only repeated element is a 9 pt page number. |
+| Repeated white isometric platform | Removed. The 3D work is now cinematic: an opaque, lit tabletop demonstrator (cover, abstract, applications, closing) plus dark and ice product close-ups (slides 12, 14, 16, 17). |
+| No visual climax | Five moments: the cover (full-bleed scene), slide 07 (full-slide architecture on graphite), the hardware run 12–17 (alternating full-bleed close-ups and a diptych), slide 18 (three lit branch scenes with 60 pt values and proportional bars), and slide 31 (the same demonstrator at dusk). |
+| Text arranged, not art-directed | Large editorial type where it carries the message: 300 pt "5", 150 pt "12V", 130 pt "12.488 V", 110 pt "P = V × I", and the stacked "Designed. / Integrated. / Preliminarily demonstrated." |
+| Timid beige and gold | Midnight graphite #151D26, deep blue #243B63 and ice #F4F6F8 alternate light, dark and image slides. Cobalt #4169E1 marks DC power and structure. Orange #F07838 is kept for the solar source and the focal values. |
 
-1. **New visual identity.** The navy/cyan look is gone. The deck now uses a warm editorial system: an ivory base on 25 slides and deep graphite on 6 cinematic slides (1, 9, 12, 18, 26, 31). Each colour has one meaning: amber = energy/power, steel blue = measurement and control, sage = scope and proposed items.
-2. **Statement titles.** Every slide has a small chapter overline and a sentence-case title that states the point (e.g. *"Every component has a defined role in the energy pathway"*). These replace the capitalised category headings.
-3. **Nine layout families.** No neighbouring slides share a composition. The repeated card grids are replaced with typographic rows, split editorials, comparisons, data grids, process sequences, a staircase, a lightbox and a documentary layout.
-4. **Energy-pathway signature.** A footer hairline whose amber segment grows chapter by chapter across 7 chapters. Its objects share names on every slide so that Morph can advance it.
-5. **Rebuilt diagrams with a consistent line language.** Amber solid = power, charcoal = grid AC, steel solid = measurement (I2C), steel dashed = control/signals. These are used on the block diagram (slide 7), the pin map (10), the supply-path map (13), the measurement chain (15) and detection/indication (16). Only connections in the original diagram or text are drawn.
-6. **New 3D treatment.** All components were re-rendered in a soft studio style on ivory: contact shadows only, with no pedestals, glows or neon. Resolution is about 3–4× the previous renders. The light-aluminium demonstrator model is used on the cover, abstract, applications and closing slides.
-7. **Evidence shown honestly.** Preliminary readings appear as large numbers with "preliminary" / "not yet established" framing (slides 18–20). The before/after renders on slide 21 are captioned as illustrations of programmed behaviour, not test photographs. Applications are tagged "potential uses — not demonstrated functions". Future-scope items are tagged "Proposed".
-8. **Text discipline.** Long paragraphs were cut to short statements. The full original wording of every slide is preserved in the speaker notes, in the original order.
+Diagram colour code: cobalt solid = DC power; white = grid AC; grey solid = measurement / I2C; grey dashed = control signals.
 
 ## What was actually tested
+- The deck was built with pptxgenjs, and `validate.py` (OOXML schema) **passed**.
+- LibreOffice converted it to a 31-page PDF. **All 31 slides were inspected visually**, and every overlap found was fixed.
+- An automated text check found every required fact:
+  - the five names/IDs and the supervisor;
+  - FALL 2026–2027;
+  - 12.488 V, 0.4000 mV, 3.800 mA, ≈ 0.047 W, "12.488 × 0.0038";
+  - SDA 20 / SCL 21, 0x40 / 0x41 / 0x44, pins 7·9·11, 8·10·12, 2·3·4 and 6, LCD 16 × 4;
+  - references [9]–[18];
+  - the required scope and safety phrases.
+- The 3 / 13 / 30 mA values appear only as reported, separate, preliminary readings (slides 18, 20, 23).
+- Other file checks:
+  - 0 external links.
+  - Text fonts are only Aptos Display / Aptos.
+  - All 31 speaker notes are present and mapped to the correct slides.
+  - All images are embedded.
 
-- `validate.py` (OOXML schema validation): **passed**.
-- PDF export with LibreOffice (headless): **31 pages**. All 31 rendered slides were inspected visually twice, and the overlap and wrapping problems found were fixed and re-rendered.
-- Script check of the slide text found every required fact:
-  - the five names and IDs, exactly as in the original
-  - the supervisor, and FALL 2026–2027
-  - 12.488 V, 0.4000 mV, 3.800 mA, 0.047 W, and 12.488 × 0.0038
-  - addresses 0x40, 0x41 and 0x44
-  - SDA 20 / SCL 21, IR 7·9·11, LED 8·10·12, buttons 2·3·4, servo pin 6
-  - 16 × 4
-  - the 3 / 13 / 30 mA readings
-  - references [9]–[18]
-  - the slide 30 captions
-  - the scope, "verified 5V rail", "according to its specification" and certification caveats
-- Speaker notes: 31 notes, each matched to its own original slide.
-- External links: 0. Fonts used in the slides: only Aptos Display and Aptos.
-
-## Limitations not resolved
-
-- **Not opened in Microsoft PowerPoint.** All rendering was done in LibreOffice. Morph transitions and entrance animations were written into the file but have not been played back.
-- **Aptos is not installed in the build environment.** The QA renders used Liberation Sans as a substitute. Aptos is slightly narrower, so text should fit at least as well in PowerPoint, but line breaks may differ a little.
-- **No photographs of the assembled prototype exist in the source deck.** Slide 30 uses the team's circuit layout, the two original slide 30 illustrations, and five component illustrations from the original deck, all captioned as such. No images were invented.
-- **The logo** is the user-supplied transparent file. It is used only on the two dark slides (cover and close) and is not altered. Its resolution (412 × 137 px) limits how large it can be shown.
-- **Pairing of pins to positions.** The original does not state which IR/LED pin belongs to which parking position. The deck therefore lists the pins as sets and does not invent a pairing.
+## Not tested / limitations
+- **Not opened in Microsoft PowerPoint.** Aptos is not installed here, so the renders use Liberation Sans as a substitute. Line breaks may differ slightly in PowerPoint.
+- **Animations not previewed.** The Morph transitions and entrance animations are written into the file but have not been played.
+- **No authentic prototype photographs exist in the source deck.** Every 3D scene is a labelled concept visualisation, not a photo. Slide 30 uses the team's circuit layout and the two component illustrations from the original deck. To make it a true photographic evidence slide, please supply real photographs of the build.
+- **The pin-to-parking-position pairing is not stated in the source,** so none is shown.
+- The logo is the supplied PNG at its original resolution.
+- The results describe one INA219 test plus separately reported currents. No full validation, simultaneous three-channel accuracy or complete charging cycle is claimed.
