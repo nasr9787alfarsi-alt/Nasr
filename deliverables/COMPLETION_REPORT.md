@@ -1,60 +1,43 @@
-# Completion Report — revision 3 (art-direction corrections)
+# Completion Report — Complete Redesign (v4)
 
-## Files
-| File | Size |
-|---|---|
-| `Smart_Solar_EV_Final_Review_Premium.pptx` (editable, 16:9, 31 slides) | 6.6 MB |
-| `Smart_Solar_EV_Final_Review_Premium_preview.pdf` (31 pages) | 5.6 MB |
-| `CREATIVE_PLAN.md` (colour system, line language, slide-by-slide narrative map) | — |
+Files:
+- `Smart_Solar_EV_Final_Review_Premium.pptx` (31 slides, 16:9, 8.0 MB)
+- `Smart_Solar_EV_Final_Review_Premium_preview.pdf` (31 pages)
+- `DESIGN_BLUEPRINT.md` (the audit and the slide-by-slide plan written before the build)
 
-## What changed in this revision
-- **Colour system rebuilt:**
-  - Midnight navy background, with muted teal as the single primary accent.
-  - Muted amber only for electrical power and energy.
-  - Muted terracotta only for limitations.
-  - Pink, saturated green and bright gold removed from every slide and all 3D renders.
-  - The Slow, Medium and Fast branches use one amber family at three intensities.
-  - The background glows are now blue-grey only.
-- **Logo:** your supplied file is used on slides 1 and 31, with no redrawing, recolouring or effects. The old logo is no longer used. The file arrived with a solid black background, not a transparent one, so I made only those black background pixels transparent again. The logo artwork itself is unchanged.
-- **Story:**
-  - Ten chapters, following the concept "From sunlight to smarter mobility".
-  - Every slide's kicker shows its chapter number.
-  - The contents slide is now a chapter roadmap.
-  - Three moves, all explained in CREATIVE_PLAN.md:
-    - Introduction now comes before the Abstract.
-    - The programmed-behaviour slides now come before the charging-modes and evidence slides.
-    - Charging modes now lead into the measured evidence.
-  - All 31 original slides are kept.
-- **Energy pathway:** an amber line across the bottom of every slide fills chapter by chapter, and Morph animates its growth. It is empty on slide 1 and complete on slide 31.
-- **Line language, the same in the 2D diagrams and the 3D model:**
-  - amber solid = battery or solar power;
-  - amber dashed = grid-fed supply;
-  - teal solid = monitoring (INA219 → Arduino);
-  - teal dashed = control and communication.
-- **Bookend:** slide 31 repeats slide 1's 3D framing and logo, and adds the team names, IDs and supervisor.
+## Major design changes
 
-## Content preservation
-- **Speaker notes:** each slide's notes give its chapter, its original slide number and the full, unedited original text.
-- **Facts checked automatically in the final file; all present:**
-  - INA219 test: 12.488 V, 0.4000 mV, 3.800 mA, ≈0.047 W (47 mW)
-  - I2C addresses 0x40/0x41/0x44; SDA 20, SCL 21
-  - Pins: IR 7/9/11, LEDs 8/10/12, buttons 2/3/4, servo pin 6
-  - LCD: 16 × 4
-  - Branch currents: 3/13/30 mA (preliminary)
-  - References [9]–[18]
-  - All five names and IDs exactly as in the original, plus the supervisor's name
-  - The original wording of the slide 30 captions
-- **No overclaims:** the 12V demonstrator scope, the lab-scale labels, readings that were not measured at the same time, and functions not yet implemented are all stated.
+1. **New visual identity.** The navy/cyan look is gone. The deck now uses a warm editorial system: an ivory base on 25 slides and deep graphite on 6 cinematic slides (1, 9, 12, 18, 26, 31). Each colour has one meaning: amber = energy/power, steel blue = measurement and control, sage = scope and proposed items.
+2. **Statement titles.** Every slide has a small chapter overline and a sentence-case title that states the point (e.g. *"Every component has a defined role in the energy pathway"*). These replace the capitalised category headings.
+3. **Nine layout families.** No neighbouring slides share a composition. The repeated card grids are replaced with typographic rows, split editorials, comparisons, data grids, process sequences, a staircase, a lightbox and a documentary layout.
+4. **Energy-pathway signature.** A footer hairline whose amber segment grows chapter by chapter across 7 chapters. Its objects share names on every slide so that Morph can advance it.
+5. **Rebuilt diagrams with a consistent line language.** Amber solid = power, charcoal = grid AC, steel solid = measurement (I2C), steel dashed = control/signals. These are used on the block diagram (slide 7), the pin map (10), the supply-path map (13), the measurement chain (15) and detection/indication (16). Only connections in the original diagram or text are drawn.
+6. **New 3D treatment.** All components were re-rendered in a soft studio style on ivory: contact shadows only, with no pedestals, glows or neon. Resolution is about 3–4× the previous renders. The light-aluminium demonstrator model is used on the cover, abstract, applications and closing slides.
+7. **Evidence shown honestly.** Preliminary readings appear as large numbers with "preliminary" / "not yet established" framing (slides 18–20). The before/after renders on slide 21 are captioned as illustrations of programmed behaviour, not test photographs. Applications are tagged "potential uses — not demonstrated functions". Future-scope items are tagged "Proposed".
+8. **Text discipline.** Long paragraphs were cut to short statements. The full original wording of every slide is preserved in the speaker notes, in the original order.
 
-## Checks actually performed
-- **Package check:** the OOXML validator reports "All validations PASSED".
-- **Opened programmatically (python-pptx):** 31 slides at 16:9; the original-slide order in the notes was verified.
-- **Exported to PDF with LibreOffice:** 31 pages. Every page was inspected visually. Issues found and fixed: the footer wrapping, the logo spacing, the slide 31 line wrap and the pink model-cell wraps.
-- **Links:** no external links. All 54 media files are embedded and duplicates removed.
-- **Fonts:** only Calibri and Courier New are used on the slides.
+## What was actually tested
 
-## Limitations
-- **Not tested in Microsoft PowerPoint.** All visual checks were done with LibreOffice.
-- **Morph and animations not previewed.** LibreOffice cannot play them. PowerPoint 2019, 2021 or 365 should play them; older versions fall back to a fade.
-- **Logo resolution:** the supplied logo is 412 × 137 px once trimmed. It is sharp enough on screen at the size used, but a higher-resolution original would be crisper on a projector.
-- **3D visuals are images.** They are pre-rendered and cannot be rotated in PowerPoint; all text, shapes and tables are editable.
+- `validate.py` (OOXML schema validation): **passed**.
+- PDF export with LibreOffice (headless): **31 pages**. All 31 rendered slides were inspected visually twice, and the overlap and wrapping problems found were fixed and re-rendered.
+- Script check of the slide text found every required fact:
+  - the five names and IDs, exactly as in the original
+  - the supervisor, and FALL 2026–2027
+  - 12.488 V, 0.4000 mV, 3.800 mA, 0.047 W, and 12.488 × 0.0038
+  - addresses 0x40, 0x41 and 0x44
+  - SDA 20 / SCL 21, IR 7·9·11, LED 8·10·12, buttons 2·3·4, servo pin 6
+  - 16 × 4
+  - the 3 / 13 / 30 mA readings
+  - references [9]–[18]
+  - the slide 30 captions
+  - the scope, "verified 5V rail", "according to its specification" and certification caveats
+- Speaker notes: 31 notes, each matched to its own original slide.
+- External links: 0. Fonts used in the slides: only Aptos Display and Aptos.
+
+## Limitations not resolved
+
+- **Not opened in Microsoft PowerPoint.** All rendering was done in LibreOffice. Morph transitions and entrance animations were written into the file but have not been played back.
+- **Aptos is not installed in the build environment.** The QA renders used Liberation Sans as a substitute. Aptos is slightly narrower, so text should fit at least as well in PowerPoint, but line breaks may differ a little.
+- **No photographs of the assembled prototype exist in the source deck.** Slide 30 uses the team's circuit layout, the two original slide 30 illustrations, and five component illustrations from the original deck, all captioned as such. No images were invented.
+- **The logo** is the user-supplied transparent file. It is used only on the two dark slides (cover and close) and is not altered. Its resolution (412 × 137 px) limits how large it can be shown.
+- **Pairing of pins to positions.** The original does not state which IR/LED pin belongs to which parking position. The deck therefore lists the pins as sets and does not invent a pairing.
