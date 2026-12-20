@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root {
+    --gold-hi: #F3E6C4;
+    --gold:    #D6B878;
+    --gold-lo: #A8834A;
+    --ivory:   #F4EDE0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1080px; overflow: hidden; background: #000; }
+
+  .cover {
+    position: relative; width: 1080px; height: 1080px; overflow: hidden;
+    background: var(--bg-edge);
+  }
+  /* Atmosphere: a single soft gallery light from above-centre, deep vignette */
+  .light {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 62% 55% at 50% 40%, var(--bg-glow) 0%, var(--bg-mid) 45%, transparent 78%),
+      radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,.45) 100%);
+  }
+  svg.layer { position: absolute; inset: 0; }
+
+  .stack {
+    position: absolute; left: 0; top: 0; width: 1080px; height: 1080px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .chapter {
+    position: absolute; top: 192px; width: 100%; text-align: center;
+    font: 500 15px/1 'Montserrat', sans-serif; letter-spacing: .52em; text-indent: .52em;
+    color: var(--gold); opacity: .9;
+  }
+  .country {
+    position: absolute; top: 226px; width: 100%; text-align: center;
+    font: 600 46px/1 'Cormorant Garamond', serif; letter-spacing: .34em; text-indent: .34em;
+    color: var(--ivory);
+  }
+
+  /* Flag in a passe-partout: gold hairline mount, soft cast shadow */
+  .mount {
+    position: absolute; left: 50%; top: 314px; transform: translateX(-50%);
+    width: 444px; height: 300px;
+    border: 1px solid rgba(214,184,120,.55);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mount::before, .mount::after { /* tiny corner ticks, like a stamp register */
+    content: ""; position: absolute; width: 7px; height: 7px; background: var(--gold);
+    transform: rotate(45deg); top: 50%; margin-top: -3.5px;
+  }
+  .mount::before { left: -4px; }
+  .mount::after  { right: -4px; }
+  .flag {
+    position: relative; width: 408px; height: 272px; /* exact 2:3 */
+    box-shadow: 0 30px 50px -18px rgba(0,0,0,.75), 0 8px 18px rgba(0,0,0,.35);
+  }
+  .flag svg, .flag img { display: block; width: 408px; height: 272px; }
+  .flag .sheen { /* light falloff only: alters luminance by a few %, never hue or geometry */
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(120deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,.07) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+
+  .year {
+    position: absolute; top: 636px; width: 100%; text-align: center;
+    font-family: 'Bodoni Moda', serif; font-weight: 500;
+    font-variation-settings: 'opsz' 28;
+    font-size: 214px; line-height: 1; letter-spacing: .02em;
+    background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 55%, var(--gold-lo) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,.45));
+  }
+  .coords {
+    position: absolute; top: 878px; width: 100%; text-align: center;
+    font: 400 14px/1 'Montserrat', sans-serif; letter-spacing: .42em; text-indent: .42em;
+    color: var(--ivory); opacity: .55;
+  }
+</style>
+</head>
+<body>
+<div class="cover" id="cover">
+  <div class="light"></div>
+  <svg class="layer" id="guilloche" width="1080" height="1080" viewBox="0 0 1080 1080"></svg>
+  <svg class="layer" width="1080" height="1080" style="mix-blend-mode:overlay;opacity:.22">
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.2 -.1"/></filter>
+    <rect width="1080" height="1080" filter="url(#grain)"/>
+  </svg>
+  <div class="stack">
+    <div class="chapter" id="chapter"></div>
+    <div class="country" id="country"></div>
+    <div class="mount"><div class="flag" id="flag"></div></div>
+    <div class="year" id="year"></div>
+    <div class="coords" id="coords"></div>
+  </div>
+</div>
+
+<script>
+const W = 408, H = 272;
+const FLAGS = {
+  // Thailand (Trairanga): red–white–blue–white–red, heights 1:1:2:1:1, ratio 2:3
+  thailand: `<svg viewBox="0 0 900 600" preserveAspectRatio="none">
+      <rect width="900" height="600" fill="#A51931"/>
+      <rect y="100" width="900" height="400" fill="#F4F5F8"/>
+      <rect y="200" width="900" height="200" fill="#2D2A4A"/></svg>`,
+  // Russia: white–blue–red, three equal horizontal bands, ratio 2:3
+  russia: `<svg viewBox="0 0 900 600" preserveAspectRatio="none">
+      <rect width="900" height="200" fill="#FFFFFF"/>
+      <rect y="200" width="900" height="200" fill="#0039A6"/>
+      <rect y="400" width="900" height="200" fill="#D52B1E"/></svg>`,
+  // Egypt: official artwork (red–white–black with the golden Eagle of Saladin), ratio 2:3
+  egypt: `<img src="flag_egypt.svg" alt="">`
+};
+
+const COUNTRIES = {
+  thailand: { name: 'THAILAND', year: '2025', ch: 'N° 01', coords: '13.75° N · 100.50° E',
+              edge: '#070A1A', mid: '#111735', glow: '#262F5E', ink: '#D6B878' },
+  russia:   { name: 'RUSSIA',   year: '2026', ch: 'N° 02', coords: '55.75° N · 37.62° E',
+              edge: '#14050A', mid: '#2A0C14', glow: '#4F1A26', ink: '#D6B878' },
+  egypt:    { name: 'EGYPT',    year: '2026', ch: 'N° 03', coords: '30.04° N · 31.24° E',
+              edge: '#120B05', mid: '#2E2011', glow: '#5A3F22', ink: '#D6B878' },
+};
+
+const key = (location.hash || '#thailand').slice(1);
+const c = COUNTRIES[key];
+const root = document.documentElement.style;
+root.setProperty('--bg-edge', c.edge);
+root.setProperty('--bg-mid', c.mid);
+root.setProperty('--bg-glow', c.glow);
+document.getElementById('chapter').textContent = c.ch;
+document.getElementById('country').textContent = c.name;
+document.getElementById('year').textContent = c.year;
+document.getElementById('coords').textContent = c.coords;
+document.getElementById('flag').innerHTML = FLAGS[key] + '<div class="sheen"></div>';
+
+// Guilloche rosette — the engraved security pattern of passport pages.
+(function () {
+  const svg = document.getElementById('guilloche');
+  const cx = 540, cy = 464; // centred on the flag
+  const ns = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(ns, 'defs');
+  defs.innerHTML = `<radialGradient id="fade" cx="${cx}" cy="${cy}" r="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset=".78" stop-color="#fff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="m"><rect width="1080" height="1080" fill="url(#fade)"/></mask>`;
+  svg.appendChild(defs);
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('mask', 'url(#m)');
+  svg.appendChild(g);
+
+  function ring(base, amp, lobes, copies, sw, op) {
+    for (let k = 0; k < copies; k++) {
+      const phase = (k / copies) * (2 * Math.PI / lobes);
+      let d = '';
+      for (let i = 0; i <= 1440; i++) {
+        const t = (i / 1440) * 2 * Math.PI;
+        const r = base + amp * Math.sin(lobes * t + phase);
+        const x = cx + r * Math.cos(t), y = cy + r * Math.sin(t);
+        d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
+      }
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d + 'Z');
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', c.ink);
+      p.setAttribute('stroke-width', sw);
+      p.setAttribute('stroke-opacity', op);
+      g.appendChild(p);
+    }
+  }
+  ring(318, 16, 72, 18, .45, .10);
+  ring(318, 16, -72, 18, .45, .10);
+  ring(404, 11, 96, 14, .4, .08);
+  ring(404, 11, -96, 14, .4, .08);
+})();
+
+document.fonts.ready.then(() => { document.body.dataset.ready = '1'; });
+</script>
+</body>
+</html>
