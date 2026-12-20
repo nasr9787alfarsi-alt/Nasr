@@ -2,114 +2,91 @@
 <html>
 <head>
 <meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500&family=Noto+Serif+Thai:wght@500&family=Noto+Serif+JP:wght@500&family=Amiri:wght@400&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Cormorant+Garamond:wght@500;600;700&display=block" rel="stylesheet">
+<!--
+  THE PASSPORT COLLECTION — highlight cover template.
+  Hierarchy: country name (quiet, top) → flag (hero) → year (refined, secondary).
+  Open as cover.html#thailand | #russia | #egypt | #japan
+-->
 <style>
   :root {
-    --gold-hi: #F3E6C4;
-    --gold:    #D6B878;
-    --gold-lo: #A8834A;
-    --ivory:   #F4EDE0;
+    --gold-hi: #F1E3BF;
+    --gold:    #D4B577;
+    --gold-lo: #A9874F;
+    --ivory:   #F7F1E6;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1080px; height: 1080px; overflow: hidden; background: #000; }
 
-  .cover {
-    position: relative; width: 1080px; height: 1080px; overflow: hidden;
-    background: var(--bg-edge);
-  }
-  /* Atmosphere: a single soft gallery light from above-centre, deep vignette */
+  .cover { position: relative; width: 1080px; height: 1080px; overflow: hidden; background: var(--bg-edge); }
+
+  /* Lighting: one soft overhead key light falling on the flag, deep falloff to the edges */
   .light {
     position: absolute; inset: 0;
     background:
-      radial-gradient(ellipse 62% 55% at 50% 40%, var(--bg-glow) 0%, var(--bg-mid) 45%, transparent 78%),
-      radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,.45) 100%);
+      radial-gradient(ellipse 48% 40% at 50% 44%, var(--bg-glow) 0%, var(--bg-mid) 52%, transparent 100%),
+      radial-gradient(circle at 50% 50%, transparent 46%, rgba(0,0,0,.5) 100%);
   }
   svg.layer { position: absolute; inset: 0; }
 
-  .stack {
-    position: absolute; left: 0; top: 0; width: 1080px; height: 1080px;
-    display: flex; flex-direction: column; align-items: center;
-  }
+  .el { position: absolute; left: 0; width: 1080px; text-align: center; }
 
-  .chapter {
-    position: absolute; top: 222px; width: 100%; text-align: center;
-    font: 500 15px/1 'Montserrat', sans-serif; letter-spacing: .5em; text-indent: .5em;
-    color: var(--gold); opacity: .9;
-  }
-  .chapter span { position: relative; display: inline-block; }
-  .chapter span::before, .chapter span::after {
-    content: ""; position: absolute; top: 50%; width: 46px; height: 1px;
-    background: linear-gradient(90deg, rgba(214,184,120,0), rgba(214,184,120,.8));
-  }
-  .chapter span::before { right: calc(100% + 18px); }
-  .chapter span::after  { left: calc(100% + 18px - .5em); transform: scaleX(-1); }
-  .native {
-    position: absolute; top: 850px; width: 100%; text-align: center;
-    font: 500 22px/1.2 'Cormorant Garamond', 'Noto Serif Thai', 'Noto Serif JP', 'Amiri', serif;
-    letter-spacing: .3em; text-indent: .3em; color: var(--gold); opacity: .78;
-  }
-  .native.nospace { letter-spacing: .08em; text-indent: .08em; }
-  .native.ar { font-family: 'Amiri', serif; font-size: 34px; letter-spacing: 0; text-indent: 0; top: 842px; }
-  .native.jp { letter-spacing: .6em; text-indent: .6em; }
-  .washi { position: absolute; inset: 0; }
   .country {
-    position: absolute; top: 254px; width: 100%; text-align: center;
-    font: 600 54px/1 'Cormorant Garamond', serif; letter-spacing: .26em; text-indent: .26em;
-    color: #FBF6EC; text-shadow: 0 2px 10px rgba(0,0,0,.55);
+    top: 222px;
+    font: 600 52px/1 'Cormorant Garamond', serif;
+    letter-spacing: .32em; text-indent: .32em;
+    color: var(--ivory);
+    text-shadow: 0 2px 12px rgba(0,0,0,.5);
   }
 
-  /* Flag in a passe-partout: gold hairline mount, soft cast shadow */
-  .mount {
-    position: absolute; left: 50%; top: 340px; transform: translateX(-50%);
-    width: 416px; height: 282px;
-    border: 1px solid rgba(214,184,120,.55);
-    display: flex; align-items: center; justify-content: center;
+  /* The flag: hero of the composition. Exact 2:3, a whisper of gold mount, real depth. */
+  .flagwrap {
+    position: absolute; left: 50%; top: 356px; transform: translateX(-50%);
+    width: 540px; height: 360px;
   }
-  .mount::before, .mount::after { /* tiny corner ticks, like a stamp register */
-    content: ""; position: absolute; width: 7px; height: 7px; background: var(--gold);
-    transform: rotate(45deg); top: 50%; margin-top: -3.5px;
+  .flagwrap::before { /* hairline gold mount */
+    content: ""; position: absolute; inset: -11px;
+    border: 1px solid rgba(212,181,119,.6);
   }
-  .mount::before { left: -4px; }
-  .mount::after  { right: -4px; }
   .flag {
-    position: relative; width: 384px; height: 256px; /* exact 2:3 */
-    box-shadow: 0 30px 50px -18px rgba(0,0,0,.75), 0 8px 18px rgba(0,0,0,.35);
+    position: relative; width: 540px; height: 360px;
+    box-shadow: 0 46px 70px -26px rgba(0,0,0,.85), 0 12px 24px rgba(0,0,0,.4);
   }
-  .flag svg, .flag img { display: block; width: 384px; height: 256px; }
-  .flag .sheen { /* light falloff only: alters luminance by a few %, never hue or geometry */
+  .flag svg, .flag img { display: block; width: 540px; height: 360px; }
+  .flag .sheen { /* light falloff only — a few % of luminance, never hue or geometry */
     position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(120deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,.04) 100%);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    background: linear-gradient(125deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 32%, rgba(0,0,0,0) 72%, rgba(0,0,0,.05) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
   }
 
+  /* Year: small, refined, set between two fine gold rules like a passport entry stamp */
   .year {
-    position: absolute; top: 646px; left: 0; width: 100%; text-align: center;
+    top: 798px;
+    display: flex; align-items: center; justify-content: center; gap: 26px;
+  }
+  .year .rule { width: 64px; height: 1px; }
+  .year .rule.l { background: linear-gradient(90deg, rgba(212,181,119,0), rgba(212,181,119,.9)); }
+  .year .rule.r { background: linear-gradient(270deg, rgba(212,181,119,0), rgba(212,181,119,.9)); }
+  .year .num {
     font-family: 'Bodoni Moda', serif; font-weight: 500;
-    font-variation-settings: 'opsz' 28; font-variant-numeric: lining-nums tabular-nums;
-    font-size: 184px; line-height: 1; letter-spacing: .02em; text-indent: .02em;
+    font-variation-settings: 'opsz' 24; font-variant-numeric: lining-nums tabular-nums;
+    font-size: 64px; line-height: 1; letter-spacing: .14em; margin-right: -.14em;
     background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 55%, var(--gold-lo) 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 6px 14px rgba(0,0,0,.45));
   }
 </style>
 </head>
 <body>
-<div class="cover" id="cover">
+<div class="cover">
   <div class="light"></div>
-  <svg class="layer washi" id="washi" width="1080" height="1080"></svg>
-  <svg class="layer" id="guilloche" width="1080" height="1080" viewBox="0 0 1080 1080"></svg>
+  <svg class="layer" id="washi" width="1080" height="1080"></svg>
   <svg class="layer" width="1080" height="1080" style="mix-blend-mode:overlay;opacity:.22">
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.2 -.1"/></filter>
     <rect width="1080" height="1080" filter="url(#grain)"/>
   </svg>
-  <div class="stack">
-    <div class="chapter" id="chapter"></div>
-    <div class="country" id="country"></div>
-    <div class="mount"><div class="flag" id="flag"></div></div>
-    <div class="year" id="year"></div>
-    <div class="native" id="native"></div>
-  </div>
+  <div class="el country" id="country"></div>
+  <div class="flagwrap"><div class="flag" id="flag"></div></div>
+  <div class="el year"><span class="rule l"></span><span class="num" id="year"></span><span class="rule r"></span></div>
 </div>
 
 <script>
@@ -133,14 +110,10 @@ const FLAGS = {
 };
 
 const COUNTRIES = {
-  thailand: { name: 'THAILAND', year: '2025', ch: 'N° 01', native: 'ประเทศไทย', cls: 'nospace',
-              edge: '#070A1A', mid: '#111735', glow: '#262F5E', ink: '#D6B878' },
-  russia:   { name: 'RUSSIA',   year: '2026', ch: 'N° 02', native: 'РОССИЯ',
-              edge: '#14050A', mid: '#2A0C14', glow: '#4F1A26', ink: '#D6B878' },
-  egypt:    { name: 'EGYPT',    year: '2026', ch: 'N° 03', native: 'مصر', cls: 'ar',
-              edge: '#120B05', mid: '#2E2011', glow: '#5A3F22', ink: '#D6B878' },
-  japan:    { name: 'JAPAN',    year: '2027', ch: 'N° 04', native: '日本', cls: 'jp', washi: true,
-              edge: '#0B0A09', mid: '#201E1B', glow: '#48423B', ink: '#D6B878' },
+  thailand: { name: 'THAILAND', year: '2025', edge: '#070A1A', mid: '#111735', glow: '#28315F' },
+  russia:   { name: 'RUSSIA',   year: '2026', edge: '#14050A', mid: '#2A0C14', glow: '#521B28' },
+  egypt:    { name: 'EGYPT',    year: '2026', edge: '#120B05', mid: '#2E2011', glow: '#5A3F22' },
+  japan:    { name: 'JAPAN',    year: '2027', edge: '#0B0A09', mid: '#201E1B', glow: '#4A443D', washi: true },
 };
 
 const key = (location.hash || '#thailand').slice(1);
@@ -149,15 +122,12 @@ const root = document.documentElement.style;
 root.setProperty('--bg-edge', c.edge);
 root.setProperty('--bg-mid', c.mid);
 root.setProperty('--bg-glow', c.glow);
-document.getElementById('chapter').innerHTML = '<span>' + c.ch + '</span>';
 document.getElementById('country').textContent = c.name;
 document.getElementById('year').textContent = c.year;
-const nat = document.getElementById('native');
-nat.textContent = c.native; if (c.cls) nat.classList.add(c.cls);
+document.getElementById('flag').innerHTML = FLAGS[key] + '<div class="sheen"></div>';
 
 // Japan only: kozo fibres of handmade washi paper, laid into the charcoal ground.
 if (c.washi) {
-  const svg = document.getElementById('washi');
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let d = '';
   for (let i = 0; i < 900; i++) {
@@ -168,53 +138,9 @@ if (c.washi) {
       d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
     }
   }
-  svg.innerHTML = `<path d="${d}" fill="none" stroke="#EDE6D8" stroke-width=".55" stroke-opacity=".06" stroke-linecap="round"/>`;
+  document.getElementById('washi').innerHTML =
+    `<path d="${d}" fill="none" stroke="#EDE6D8" stroke-width=".55" stroke-opacity=".06" stroke-linecap="round"/>`;
 }
-document.getElementById('flag').innerHTML = FLAGS[key] + '<div class="sheen"></div>';
-
-// Guilloche rosette — the engraved security pattern of passport pages.
-(function () {
-  const svg = document.getElementById('guilloche');
-  const cx = 540, cy = 481; // centred on the flag
-  const ns = 'http://www.w3.org/2000/svg';
-  const defs = document.createElementNS(ns, 'defs');
-  defs.innerHTML = `<radialGradient id="fade" cx="${cx}" cy="${cy}" r="470" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-      <stop offset=".42" stop-color="#fff" stop-opacity=".9"/>
-      <stop offset=".78" stop-color="#fff" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
-    <mask id="m"><rect width="1080" height="1080" fill="url(#fade)"/>
-      <ellipse cx="540" cy="762" rx="290" ry="128" fill="#000" filter="url(#soft)"/></mask>`; // keep the year clear of engraving
-  svg.appendChild(defs);
-  const g = document.createElementNS(ns, 'g');
-  g.setAttribute('mask', 'url(#m)');
-  svg.appendChild(g);
-
-  function ring(base, amp, lobes, copies, sw, op) {
-    for (let k = 0; k < copies; k++) {
-      const phase = (k / copies) * (2 * Math.PI / lobes);
-      let d = '';
-      for (let i = 0; i <= 1440; i++) {
-        const t = (i / 1440) * 2 * Math.PI;
-        const r = base + amp * Math.sin(lobes * t + phase);
-        const x = cx + r * Math.cos(t), y = cy + r * Math.sin(t);
-        d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
-      }
-      const p = document.createElementNS(ns, 'path');
-      p.setAttribute('d', d + 'Z');
-      p.setAttribute('fill', 'none');
-      p.setAttribute('stroke', c.ink);
-      p.setAttribute('stroke-width', sw);
-      p.setAttribute('stroke-opacity', op);
-      g.appendChild(p);
-    }
-  }
-  ring(318, 16, 72, 18, .45, .10);
-  ring(318, 16, -72, 18, .45, .10);
-  ring(404, 11, 96, 14, .4, .08);
-  ring(404, 11, -96, 14, .4, .08);
-})();
 
 document.fonts.ready.then(() => { document.body.dataset.ready = '1'; });
 </script>
