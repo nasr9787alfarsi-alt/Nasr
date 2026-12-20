@@ -1,35 +1,54 @@
-// Builds preview.png: the three covers in Instagram-style highlight circles.
+// Builds the two collection previews:
+//   Preview_Collection.png        – the four square covers side by side
+//   Preview_Highlight_Circles.png – the covers as Instagram-style circular highlights
 const { chromium } = require('playwright');
-const path = require('path');
+const fs = require('fs'), os = require('os'), path = require('path');
 const dir = path.resolve(__dirname, '..');
-const items = [['Thailand_2025','Thailand'],['Russia_2026','Russia'],['Egypt_2026','Egypt']]
-  .map(([f,l]) => ({ src: 'file://' + path.join(dir, f + '.png'), label: l }));
-const row = (bg, fg, ring, size) => `
-  <div style="background:${bg};padding:34px 0 30px;display:flex;justify-content:center;gap:${size*0.42}px">
-   ${items.map(i => `<div style="text-align:center;color:${fg};font:500 ${Math.max(13,size*0.16)}px Inter,sans-serif">
-     <div style="width:${size}px;height:${size}px;border-radius:50%;padding:4px;border:1.5px solid ${ring}">
+const items = [['Thailand_2025', 'Thailand'], ['Russia_2026', 'Russia'], ['Egypt_2026', 'Egypt'], ['Japan_2027', 'Japan']]
+  .map(([f, l]) => ({ src: 'file://' + path.join(dir, f + '.png'), label: l }));
+
+const head = `<head><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Montserrat:wght@400;500&display=block" rel="stylesheet"></head>`;
+const title = (t, sub) => `<div style="text-align:center;padding:56px 0 8px">
+  <div style="font:500 30px 'Cormorant Garamond',serif;letter-spacing:.42em;text-indent:.42em;color:#F4EDE0">${t}</div>
+  <div style="margin-top:14px;font:500 12px Montserrat,sans-serif;letter-spacing:.5em;text-indent:.5em;color:#D6B878">${sub}</div></div>`;
+
+const collection = `<html>${head}<body style="margin:0;width:1880px;background:#0c0b0a">
+  ${title('THE PASSPORT COLLECTION', 'FOUR EDITIONS · 2025 — 2027')}
+  <div style="display:flex;justify-content:center;gap:28px;padding:40px 40px 64px">
+    ${items.map(i => `<img src="${i.src}" style="width:420px;height:420px;display:block;box-shadow:0 24px 48px rgba(0,0,0,.6)">`).join('')}
+  </div></body></html>`;
+
+const profileRow = (bg, fg, ring, size) => `
+  <div style="background:${bg};padding:30px 0 26px;display:flex;justify-content:center;gap:${Math.round(size * .34)}px">
+   ${items.map(i => `<div style="text-align:center;color:${fg};font:400 ${Math.round(size * .17)}px -apple-system,'Helvetica Neue',Inter,sans-serif">
+     <div style="width:${size}px;height:${size}px;border-radius:50%;padding:3px;border:1px solid ${ring};box-sizing:content-box">
        <img src="${i.src}" style="width:100%;height:100%;border-radius:50%;display:block"></div>
-     <div style="margin-top:10px">${i.label}</div></div>`).join('')}
+     <div style="margin-top:8px">${i.label}</div></div>`).join('')}
   </div>`;
-const html = `<body style="margin:0;width:1500px;font-family:Inter,sans-serif;background:#0b0b0d">
-  <div style="color:#d6b878;font:500 14px Montserrat,Inter;letter-spacing:.4em;padding:30px 0 0;text-align:center">THE PASSPORT COLLECTION · HIGHLIGHT CROP PREVIEW</div>
-  <div style="display:flex;justify-content:center;gap:40px;padding:30px">
-   ${items.map(i => `<div style="position:relative;width:440px;height:440px">
-      <img src="${i.src}" style="width:440px;height:440px;border-radius:50%;display:block">
-      <div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.12)"></div></div>`).join('')}
+const caption = t => `<div style="color:#8a847a;font:500 11px Montserrat,sans-serif;text-align:center;letter-spacing:.4em;text-indent:.4em;padding:26px 0 12px">${t}</div>`;
+
+const circles = `<html>${head}<body style="margin:0;width:1880px;background:#0c0b0a">
+  ${title('THE PASSPORT COLLECTION', 'INSTAGRAM HIGHLIGHT · CIRCULAR CROP TEST')}
+  <div style="display:flex;justify-content:center;gap:36px;padding:40px 40px 20px">
+   ${items.map(i => `<img src="${i.src}" style="width:410px;height:410px;border-radius:50%;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.1)">`).join('')}
   </div>
-  <div style="color:#888;font:12px Inter;text-align:center;letter-spacing:.2em;margin-bottom:6px">ACTUAL PROFILE SIZE — LIGHT MODE</div>
-  ${row('#ffffff', '#262626', '#dbdbdb', 74)}
-  <div style="color:#888;font:12px Inter;text-align:center;letter-spacing:.2em;margin:20px 0 6px">ACTUAL PROFILE SIZE — DARK MODE</div>
-  ${row('#000000', '#f5f5f5', '#363636', 74)}
-  <div style="height:24px"></div></body>`;
+  ${caption('ACTUAL PROFILE SIZE — LIGHT MODE')}
+  ${profileRow('#ffffff', '#262626', '#dbdbdb', 77)}
+  ${caption('ACTUAL PROFILE SIZE — DARK MODE')}
+  ${profileRow('#000000', '#f5f5f5', '#363636', 77)}
+  <div style="height:40px"></div></body></html>`;
+
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1500, height: 900 }, deviceScaleFactor: 2 });
-  const fs = require('fs'), os = require('os');
-  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pv-')), 'preview.html');
-  fs.writeFileSync(tmp, html);
-  await p.goto('file://' + tmp); await p.waitForTimeout(600);
-  await p.screenshot({ path: path.join(dir, 'Preview_Highlight_Circles.png'), fullPage: true });
+  const p = await b.newPage({ viewport: { width: 1880, height: 300 }, deviceScaleFactor: 2 });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pv-'));
+  for (const [name, html] of [['Preview_Collection', collection], ['Preview_Highlight_Circles', circles]]) {
+    const f = path.join(tmpDir, name + '.html');
+    fs.writeFileSync(f, html);
+    await p.goto('file://' + f);
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: path.join(dir, name + '.png'), fullPage: true });
+  }
   await b.close();
 })();
