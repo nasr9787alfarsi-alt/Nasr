@@ -85,6 +85,35 @@
   - Mid-animation frames of the 3D videos were checked.
 - **Not tested:** the deck has **not** been opened in Microsoft PowerPoint or Office 365. Morph transitions, timed entrance effects and video autoplay are written in standard PowerPoint XML, but LibreOffice does not play them. Please run the slideshow once in PowerPoint before the review.
 
+## Repair-warning fix (revision 2)
+PowerPoint's Repair prompt came from defects in the file package written by the slide-building library (pptxgenjs), not from the design. I fixed every defect directly in the XML. The slides, text, images, 3D videos, count-ups, animations and transitions are unchanged: LibreOffice renders of the old and new files are pixel-identical on all 31 slides.
+
+| # | Defect found | Fix |
+|---|---|---|
+| 1 | **Duplicate shape IDs on every slide.** The slide-number placeholder always had ID 25, and each video took its relationship number as its ID, so it clashed with other shapes (slides 1, 11, 12, 18, 19, 22). On slides 18 and 19 the animations therefore pointed at ambiguous targets. | Every shape on each slide renumbered uniquely; animations re-linked to the correct shapes |
+| 2 | **The notes master shared the slide master's theme part** (`theme1.xml`) | The notes master now has its own `theme2.xml`, registered in the content types |
+| 3 | `presentation.xml`: `notesMasterIdLst` written after `sldIdLst` (wrong schema order) | Moved to its required position |
+| 4 | Repeated paragraph properties inside multi-format text on slides 1, 6 and 30 (schema violation) | Kept the first, removed the stray duplicates (no visual change) |
+| 5 | `[Content_Types].xml` declared 30 slide masters that do not exist | Removed the phantom entries |
+| 6 | Non-standard `image/jpg` content type | Changed to `image/jpeg` |
+| 7 | Animation timing IDs out of document order; no build list | Renumbered in order, and `grpId` plus `bldLst` added, matching files PowerPoint writes itself |
+
+**Validation of the repaired file**
+- Microsoft Open XML SDK 3.2 validator (`OpenXmlValidator`): **0 errors** for Office 2016 and Microsoft 365. The delivered file had 6 errors.
+- Office XML schema plus package validator from the pptx skill: all checks passed, including the master-theme check that the delivered file would have failed.
+- My own package audit:
+  - unique shape IDs on every slide
+  - every animation target exists
+  - every relationship and media reference resolves
+  - no unreferenced media, no phantom parts, ZIP CRCs OK
+- Opened by three independent readers:
+  - Open XML SDK: 31 slides
+  - python-pptx: 31 slides, 1,651 shapes, 31 sets of notes
+  - LibreOffice: 31 slides rendered; 12 videos and all entrance/transition effects imported
+- Videos: all H.264 High profile, yuv420p, MP4 with fast start.
+
+**Not tested:** I have no Microsoft PowerPoint and no iPhone here, so I could not open the file in PowerPoint for Windows, Mac or iOS. Whether the Repair prompt is gone there is therefore not verified. Every defect that the Microsoft validator, the skill validator and my own audit could find has been removed.
+
 ## Items for the team to confirm
 1. **Logo:** the transparent logo supplied with the brief has not arrived yet, so the logo plate uses the current `logo_user.png`. Swap it if needed.
 2. **LCD size:** slides 15 and 23 say 16 × 4, as written in the source deck. The hardware photo shows a 20 × 4 module ("LCD2004"). Please confirm which is correct.
