@@ -1,6 +1,42 @@
 # Smart Solar EV — Final Review Deck: Design Concept and Quality Control
 
-Revision 4 (current): technical updates from the revised report and a new comparison slide (32 slides). The visual design of revision 3 is unchanged; sections 1–7 describe that design, and section 0 lists what changed in this revision. Slide numbers in sections 3–7 are revision-3 numbers: from slide 7 onward, add 1.
+Revision 5 (current): final finishing pass — Contents, motion and transitions, complete review. Revision 4 below is still accurate for the diagrams and the comparison slide.
+
+## R5. What changed in revision 5
+
+**Contents / roadmap (slide 2).**
+- The roadmap now has nine chapters.
+- The new chapter "03 · Comparison of Published Studies and the Proposed 12 V Prototype" (Slide 7) sits directly after "02 · Goals, Objectives & Scope" (Slides 5–6). It is marked as a filled node on the energy line.
+- The chapters after it are renumbered 04–09. Every slide's eyebrow label (for example "04 · BLOCK & CIRCUIT DIAGRAMS") and every speaker-note header ("Section 0X – …, Slide N of 32") update from that list automatically.
+- The cross-references "(slide 13)" and "(slide 20)" on slides 15, 16 and 26 were checked against their targets.
+
+**Transitions.**
+- The cause of objects "suddenly becoming very large and then small" was the Morph transition on every slide. Morph matches objects across two different slides and resizes and moves them on the way, so a title, panel or 3D image from one slide flew and scaled into an unrelated shape on the next.
+- Morph has been removed everywhere. All 32 slides now use one calm 0.7 s fade, so the deck reads as one continuous piece.
+
+**Video starts.**
+- In the slideshow file, each 3D video (slides 1, 3, 12, 13, 17, 18, 19 and 23) now shows its own first frame before playback. Previously it showed its last frame, so the image visibly jumped back to the start when playback began. Now the slide opens exactly where the motion starts and settles on its final frame.
+- The counters work the same way: an empty field, then a smooth ease-out count to the documented value, after which the editable number appears in the same position.
+- The PDF shows the finished state of every slide.
+
+**Motion language (audited on all 32 slides by script, not only the edited ones).**
+- Entrances use only fade or a directional wipe. Energy paths and progress lines wipe left to right, following the direction of the energy flow. A single wheel is used for the gauge on slide 20.
+- There are no zoom, grow, spin, bounce or motion-path effects.
+- No object is animated twice, and every animated target exists on its slide.
+- Each slide's entrances finish within about 1–5 s, except slides 19 and 23, whose captions wait for their 3D sequence (about 8–10 s).
+- Diagrams reveal in stages: the block diagram in 5 stages that follow the energy path.
+
+**Validation (revision 5).**
+- Open XML SDK 3.2 (Office 2016 and Microsoft 365): 0 errors.
+- pptx skill validator: passed.
+- All 32 slides were rendered and reviewed.
+
+**Could not be tested here.**
+- The slideshow was not played in PowerPoint: there is no PowerPoint in this environment, and LibreOffice cannot show the timing faithfully. The checks above are a structural inspection of the timing, not a run of the slideshow, so please run it once in PowerPoint before presenting.
+- Video playback was not tested, and iPhone/Keynote was not tested.
+- The earlier file you returned had been saved by PowerPoint 16, which shows that version opened there.
+
+Revision 4: technical updates from the revised report and a new comparison slide (32 slides). The visual design of revision 3 is unchanged; sections 1–7 describe that design, and section 0 lists what changed in this revision. Slide numbers in sections 3–7 are revision-3 numbers: from slide 7 onward, add 1.
 
 **Files**
 - `Smart_Solar_EV_Final_Review_32_slides.pptx`: the editable deck (16:9, 32 slides). All media is embedded and there are no external links.
