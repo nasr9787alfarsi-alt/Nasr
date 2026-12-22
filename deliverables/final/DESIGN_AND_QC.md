@@ -1,11 +1,51 @@
 # Smart Solar EV — Final Review Deck: Design Concept and Quality Control
 
-Revision 3: a full creative rebuild under the theme "Energy in Motion — From Sunlight to Smarter Mobility".
+Revision 4 (current): technical updates from the revised report and a new comparison slide (32 slides). The visual design of revision 3 is unchanged; sections 1–7 describe that design, and section 0 lists what changed in this revision. Slide numbers in sections 3–7 are revision-3 numbers: from slide 7 onward, add 1.
 
 **Files**
-- `Smart_Solar_EV_Final_Review_31_slides.pptx`: the editable deck (16:9, 31 slides). All media is embedded and there are no external links.
-- `Smart_Solar_EV_Final_Review_31_slides.pdf`: a matching static export (31 pages). It shows each video's poster frame and each final number.
-- `All_31_slides_preview.jpg`: a contact sheet of all slides.
+- `Smart_Solar_EV_Final_Review_32_slides.pptx`: the editable deck (16:9, 32 slides). All media is embedded and there are no external links.
+- `Smart_Solar_EV_Final_Review_32_slides.pdf`: a matching static export (32 pages).
+- `All_32_slides_preview.jpg`: a contact sheet of all slides.
+
+## 0. Revision 4 — what changed
+
+| Slide | Change | Source |
+|---|---|---|
+| 1 | Subtitle "Using Dynamic Power Management" (your edit, kept) | Your PPTX; report title page |
+| 2 | Roadmap slide ranges updated for 32 slides | — |
+| 7 (new) | **Comparison of Published Studies and the Proposed 12 V Prototype.** All ten studies [9]–[18] with study type, scope/method, main contribution, and gap or relevance to this project. The proposed 12 V demonstrator is a separate navy row. Includes the report's note that gap statements are not claims that the authors failed. | Table 2.2 (your image) and Section 2.2.11 |
+| 8 | Block diagram redrawn from the revised Figure 3.1, built in 5 stages | Figure 3.1, Section 3.1.1 |
+| 9 | Block-diagram explanation rewritten from the ten steps of Section 3.1.1 | Section 3.1.1 |
+| 10 | Circuit image replaced with the revised Figure 4.1, with 13 numbered markers (pushbuttons and LEDs added) | Figure 4.1 |
+| 11 | Circuit explanation rewritten. Adds: LCD 16 × 4 at 0x27; active-low IR sensors; internal pull-ups on the buttons; SG90 servo through 90° | Section 4.2 |
+| 19, 21, 24 | Branch currents 10.3 / 35.6 / 282 mA (your edit), with the counters, bars and 0–300 mA scale redone to match | Your PPTX |
+| 31 | Project Images now shows the revised circuit | Figure 4.1 |
+| Cross-references | "(slide 12/19)" updated to "(slide 13/20)" | — |
+
+**Block diagram as drawn on slide 8.** It follows Figure 3.1; the report's three columns are laid out as three rows.
+- **Solar branch:** Solar Panel → MPPT Controller → Battery → DC–DC → INA219 Sensor → IR Sensor — EV-1 Slow.
+- **Battery branch:** Battery → DC–DC → INA219 → IR Sensor — EV-2 Medium.
+- **Grid branch:** Grid AC → AC–12 V DC Supply → INA219 → IR Sensor — EV-3 Fast.
+- **Signals to the Arduino Mega 2560:** the INA219s over the I2C bus, the IR sensors, and the selection buttons.
+- **Arduino outputs:** the I2C LCD and the indicator LEDs.
+
+**Decisions taken where the report disagrees with itself.** The question dialog was declined, so each of these follows the reading the report supports best. Please confirm or correct:
+1. **Third outlet:** Figure 3.1 labels it "EV-2 (fast)"; step 5 of the text says EV-3. The slide uses **EV-3 Fast**.
+2. **Second battery:** Figure 3.1 draws a second "Battery" box with no input, but step 3 says one storage battery supplies both DC–DC stages, and Figure 4.1 shows two batteries. The slide copies Figure 3.1: two "Battery" boxes, with no connection added. The explanation says "battery-supported DC–DC stages", which is true either way.
+3. **LEDs and buttons:** Figure 3.1 has six boxes labelled "LED", all with arrows into the Arduino. Section 4.2 and Figure 4.1 show 3 LEDs as outputs on pins 8/10/12 and 3 pushbuttons as inputs on pins 2/3/4. The slide shows **Indicator LEDs × 3** (output) and **Selection Buttons × 3** (input).
+4. **Relays:** step 8 says a relay in each branch is controlled by the Arduino, but no relay appears in Figure 3.1 or Figure 4.1. Relays are **not drawn and not mentioned** on the slides.
+5. **INA219 to Arduino:** Figure 3.1 draws no line from the INA219 sensors to the Arduino. The slide adds the I2C bus link, because Section 4.2 describes it (SDA 20, SCL 21, addresses 0x40/0x41/0x44).
+6. **Branch currents:** you changed them to 10.3 / 35.6 / 282 mA in the PPTX, but the report (Sections 5.1 and 6.2) still says 3 / 13 / 30 mA. The deck now uses your values consistently on slides 19, 21 and 24. The speaker notes still contain the earlier original text, marked "UPDATED".
+7. **LCD size:** the text says 16 × 4 (kept on the slides), but the Figure 3.8 caption says 20 × 4.
+
+**Circuit image quality.** The report embeds Figure 4.1 at only 975 × 428 px. The slide uses it enlarged 2× with light sharpening, without editing its content. A higher-resolution original would print sharper.
+
+**Validation (revision 4).**
+- Open XML SDK 3.2 (Office 2016 and Microsoft 365): 0 errors.
+- pptx skill validator: passed.
+- The same anti-Repair fixes are applied.
+- All 32 slides were rendered in LibreOffice and inspected.
+- The file you returned had been saved by Microsoft PowerPoint 16, which shows it opened there. This new file itself has not been opened in PowerPoint.
 
 ## 1. The idea
 
