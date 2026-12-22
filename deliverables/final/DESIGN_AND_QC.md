@@ -1,6 +1,44 @@
 # Smart Solar EV — Final Review Deck: Design Concept and Quality Control
 
-Revision 5 (current): final finishing pass — Contents, motion and transitions, complete review. Revision 4 below is still accurate for the diagrams and the comparison slide.
+Revision 6 (current): the published-studies comparison expanded from one slide to four (35 slides). Revisions 5 and 4 below still apply, except that slide numbers from slide 8 onward move up by 3 (for example, the block diagram is now slide 11).
+
+## R6. Comparison of Published Studies and the Proposed 12 V Prototype — slides 7–10
+
+**Concept: "From research to real prototype".**
+- A four-station research route runs under each title of the section: PV Systems, Storage & EMS → Control & Optimization → Charging & Scheduling → Our 12 V Prototype. The stations already covered are drawn solid and the current one is filled, so the audience always knows where they are.
+- Slides 7–9 show each study as a research exhibit card. Every card keeps the four dimensions of Table 2.2: study / type, scope / method, main contribution, and gap or relevance. Each card also has a short Focus line that states its distinction, taken from your brief.
+- Slide 10 is where the route arrives. The three research areas converge on the proposed project, and the 3D demonstrator visual shows where it ends.
+
+| Slide | Title | Studies |
+|---|---|---|
+| 7 | PV Systems, Storage and Energy Management | [9] Atawi et al. (2021) Experimental · [10] Dan et al. (2022) Simulation · [11] Yap et al. (2022) Review |
+| 8 | Advanced Control and Optimization Approaches | [12] Cabrera-Tobar et al. (2022) Control · [13] Vermeer et al. (2022) Optimization · [14] Bartolucci et al. (2023) Optimization |
+| 9 | Charging Strategies, Scheduling and Practical Validation | [15] Jaman et al. (2023) Scheduling · [16] Ahmed et al. (2023) Simulation · [17] Dukpa et al. (2023) Optimization · [18] Oruganti et al. (2025) Review |
+| 10 | Our Proposed Project: Positioning the 12 V Prototype | The proposed-project row of Table 2.2, plus relevance and limits and a takeaway |
+
+**Accuracy.**
+- A script compared every reference, author, year, study type, scope, contribution and gap statement on slides 7–10 with Table 2.2. All match word for word, including the proposed-project row (scope, contribution, and "Performance remains to be measured; not a real EV charger").
+- One wording follows the table image rather than the retyped brief: [16] reads "Isolated PV/BESS charging; five flow modes", with a semicolon as in the report, where the brief has a comma.
+- Each slide repeats the report's note that the gap statements compare research scope and evidence and are not claims that the authors failed their objectives. The speaker notes repeat it as a point to say aloud.
+- Slide 10 presents V/I verification, local displays and demand control as **planned**, never as proven.
+
+**Presenting.**
+- Slides 7–9 open with the route and empty card outlines. **Each click reveals one study**, in order: reference, author, type, focus, scope, contribution, then gap.
+- On slide 10, the research areas, the project panel and the 3D visual build automatically. Click 1 shows "Relevance and limits", and click 2 shows the takeaway.
+- Speaker notes for slides 7–10 give a short spoken explanation of every study, click by click.
+- Motion is fades and wipes only, consistent with the rest of the deck, with no zoom or scaling.
+
+**Navigation.**
+- The Contents slide reads "03 · Comparison of Published Studies and the Proposed 12 V Prototype — Slides 7–10", directly after Goals, Objectives & Scope.
+- All later ranges were updated (11–14, 15–21, 22–27, 28–29, 30–31, 32–34), along with the speaker-note headers ("Slide N of 35") and the in-slide references "(slide 16)" and "(slide 23)".
+
+**Validation (revision 6).**
+- Open XML SDK 3.2 (Office 2016 and Microsoft 365): 0 errors.
+- pptx skill validator: passed.
+- All 35 slides were rendered and reviewed.
+- The click sequence was checked in the file structure (3 / 3 / 4 / 2 click steps on slides 7–10). It has not been played in PowerPoint.
+
+Revision 5: final finishing pass — Contents, motion and transitions, complete review. Revision 4 below is still accurate for the diagrams and the comparison slide.
 
 ## R5. What changed in revision 5
 
@@ -39,9 +77,9 @@ Revision 5 (current): final finishing pass — Contents, motion and transitions,
 Revision 4: technical updates from the revised report and a new comparison slide (32 slides). The visual design of revision 3 is unchanged; sections 1–7 describe that design, and section 0 lists what changed in this revision. Slide numbers in sections 3–7 are revision-3 numbers: from slide 7 onward, add 1.
 
 **Files**
-- `Smart_Solar_EV_Final_Review_32_slides.pptx`: the editable deck (16:9, 32 slides). All media is embedded and there are no external links.
-- `Smart_Solar_EV_Final_Review_32_slides.pdf`: a matching static export (32 pages).
-- `All_32_slides_preview.jpg`: a contact sheet of all slides.
+- `Smart_Solar_EV_Final_Review_35_slides.pptx`: the editable deck (16:9, 35 slides). All media is embedded and there are no external links.
+- `Smart_Solar_EV_Final_Review_35_slides.pdf`: a matching static export (35 pages).
+- `All_35_slides_preview.jpg`: a contact sheet of all slides.
 
 ## 0. Revision 4 — what changed
 
