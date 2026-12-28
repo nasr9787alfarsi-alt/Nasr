@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto('file://'+__dirname+'/board.html');await p.evaluate(()=>document.fonts.ready);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('.p')].map(e=>{const b=e.getBoundingClientRect();let m=0,l=1e9;e.querySelectorAll('p,h3,.row,td').forEach(x=>{const r=x.getBoundingClientRect();m=Math.max(m,r.bottom);l=Math.min(l,r.left)});return Math.round(b.bottom-m)+'/'+Math.round(l-b.left)}).join(' ')));
+await p.pdf({path:__dirname+'/../storyboard-copper-sky-ar.pdf',preferCSSPageSize:true,printBackground:true});await b.close()})()
