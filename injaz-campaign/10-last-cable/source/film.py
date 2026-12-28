@@ -10,7 +10,7 @@ def pch(K,t): # monotone cubic through (time,value) keys
     for i in range(1,len(x)-1): m[i]=0 if d[i-1]*d[i]<=0 else 2*d[i-1]*d[i]/(d[i-1]+d[i])
     t=min(max(t,x[0]),x[-1]); i=min(int(np.searchsorted(x,t,side="right"))-1,len(h)-1); u=(t-x[i])/h[i]
     return float((2*u**3-3*u*u+1)*y[i]+(u**3-2*u*u+u)*h[i]*m[i]+(-2*u**3+3*u*u)*y[i+1]+(u**3-u*u)*h[i]*m[i+1])
-RUB=mat("rubber",(.006,.007,.009),0,.34,coat=.25); STEEL=mat("steel",(.70,.72,.75),1,.2); PAINT=mat("paint",(.004,.006,.010),.3,.22,coat=1); TYRE=mat("tyre",(.01,.01,.012),0,.7); GLASS=mat("floor",(.004,.009,.018),0,.17); CONC=mat("concrete",(.10,.105,.12),0,.75,bump=.6)
+RUB=mat("rubber",(.006,.007,.009),0,.34,coat=.25); STEEL=mat("steel",(.70,.72,.75),1,.2); PAINT=mat("paint",(.004,.006,.010),.3,.22,coat=1); TYRE=mat("tyre",(.01,.01,.012),0,.7); HUB=mat("hub",(.012,.014,.018),.3,.45); GLASS=mat("floor",(.004,.009,.018),0,.17); CONC=mat("concrete",(.10,.105,.12),0,.75,bump=.6)
 def sun(d,power,col,ang):
     l=bpy.data.lights.new("s","SUN"); l.energy=power; l.color=col; l.angle=ang; o=bpy.data.objects.new("s",l); o.rotation_euler=(-Vector(d)).to_track_quat("-Z","Y").to_euler(); S.collection.objects.link(o)
 def nboxes(L,m,rx=0): # many boxes in one mesh
@@ -25,7 +25,7 @@ def car(M): # dark placeholder silhouette, NOT the final vehicle
     i,j=np.meshgrid(np.arange(139),np.arange(56),indexing="ij"); a=i*56; b=(i+1)*56; o=[mesh("car",np.concatenate(V),np.stack([a+j,a+(j+1)%56,b+(j+1)%56,b+j],-1).reshape(-1,4),PAINT)]
     for x in(-46,46):
         for y in(-22,22):
-            for r,d,m in((16.5,9,TYRE),(11.5,9.6,STEEL)): bpy.ops.mesh.primitive_cylinder_add(vertices=72,radius=r,depth=d,location=(x,y,16.5),rotation=(math.pi/2,0,0)); w=bpy.context.object; w.data.materials.append(m); o.append(w)
+            for r,d,m in((16.5,9,TYRE),(11.6,9.5,STEEL),(11.25,9.8,HUB)): bpy.ops.mesh.primitive_cylinder_add(vertices=72,radius=r,depth=d,location=(x,y,16.5),rotation=(math.pi/2,0,0)); w=bpy.context.object; w.data.materials.append(m); o.append(w)
     for k in o: k.matrix_world=M@k.matrix_world
     return o
 def basis(p,up):
