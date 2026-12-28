@@ -1,6 +1,6 @@
 # low-resolution motion tests for shots 7 to 10. env SHOT = s7a | s7b | s8 | s9 | s10
 SHOT=os.environ["SHOT"]; w0=(P["R_out"]-P["R_in"])/P["turns"]*.47; ZT=w0+.02; ZR=ZT+1.25; N={"s7a":36,"s7b":22,"s8":82,"s9":43,"s10":1}[SHOT]
-def em(n,c,e): m=mat(n,(.6,.8,.6),0,.5,em=e,emc=c,fog=False); return m,m.node_tree.nodes["Principled BSDF"].inputs
+def em(n,c,e): m=mat(n,(.02,.03,.025),0,.5,em=e,emc=c,fog=False); return m,m.node_tree.nodes["Principled BSDF"].inputs
 W1,w1=em("white",(.70,.88,1),5); G1,g1=em("green",(.40,1,.22),0); fog(0)
 sky([(0,(.001,.003,.008)),(.47,(.003,.008,.02)),(.5,(.012,.03,.065)),(.56,(.006,.016,.04)),(1,(.004,.010,.024))])
 def rig(objs): # parent to an empty that carries the animation
@@ -31,23 +31,25 @@ if SHOT=="s7b": # relay contacts meet: the click lands on frame 11
     camkeys(lambda f:poses([(0,(-4.8,-9.6,1.7),(.2,0,.1),40,10.4,.010),(22,(-4.2,-8.6,1.3),(.2,0,.05),40,9.3,.010)],f),N); step=lambda f:None
 if SHOT=="s8": # energy crossing: one move from under the car into the gap
     coil(ZT); pod(ZR); car(Matrix.Translation((14,0,1.2))); mesh("ring",arcv(0,2*math.pi),quads(200,6),G1)
-    r=np.linspace(.3,10,400); B=np.abs(Bfield(r,np.full(400,.6))[1]); pr=B*r; pr/=pr.sum(); n=9000; R_=rng.choice(r,n,p=pr)+rng.normal(0,.03,n); A_=np.round(rng.random(n)*130)/130*2*np.pi+rng.normal(0,.005,n); Z_=rng.random(n); S_=rng.uniform(.5,1.1,n); V_=rng.uniform(.75,1.25,n); lo=ZT+w0+.03; hi=ZR-w0-.03
+    r=np.linspace(.3,10,400); B=np.abs(Bfield(r,np.full(400,.6))[1]); pr=B*r; pr/=pr.sum(); n=6500; GR.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.8; R_=rng.choice(r,n,p=pr)+rng.normal(0,.03,n); ed=rng.random(n)<.40; R_=np.where(ed,rng.uniform(8.2,9.9,n),R_); A_=np.round(rng.random(n)*130)/130*2*np.pi+rng.normal(0,.005,n); Z_=rng.random(n); S_=rng.uniform(.5,1.1,n); V_=rng.uniform(.75,1.25,n); lo=ZT+w0+.03; hi=ZR-w0-.03
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1); t_=bpy.context.object; bv=np.array([q.co[:] for q in t_.data.vertices]); bf=np.array([q.vertices[:] for q in t_.data.polygons]); bpy.data.objects.remove(t_); FF=(bf[None]+(np.arange(n)*len(bv))[:,None,None]).reshape(-1,3)
     CK=[(0,(-9,-34,3.1),(1.2,0,2.0),34,24,.003),(30,(-7.2,-25,2.1),(.9,0,1.3),34,15.5,.003),(62,(-2.9,-13.2,1.05),(.2,0,.86),31,4.2,.004),(82,(-2.2,-11.7,.94),(0,0,.82),30,3.1,.004)]
     def dist(f): return pch([(k[0],k[4]) for k in CK],f)
-    def gv(f,z): s=.0085*(dist(f)/3.1)**.62*S_*np.sin(np.pi*np.clip(z,0,1))**.6*ss(2,22,f); return (np.stack([R_*np.cos(A_),R_*np.sin(A_),lo+(hi-lo)*np.clip(z,0,1)],1)[:,None]+bv[None]*s[:,None,None]).reshape(-1,3)
-    gr=Live("grains",GR); lt=[area((-50,-60,3),(0,0,1),26,9000,(.65,.82,1),3),area((60,60,4),(0,0,1),40,12000,(1,.66,.4),4),area((-14,-22,3.2),(0,0,1.2),3,900,(1,.8,.62),2)]; area((0,0,95),(14,0,40),150,60000,(.6,.78,1),8); mac=[area((-14,-16,.8),(0,-6,.8),5,900,(.65,.82,1),1.2),area((9,-16,1.0),(0,-6,.8),3,520,(1,.66,.4),1)]
+    def gv(f,z): s=.0125*(dist(f)/3.1)**.62*S_*np.sin(np.pi*np.clip(z,0,1))**.6*ss(2,22,f); return (np.stack([R_*np.cos(A_),R_*np.sin(A_),lo+(hi-lo)*np.clip(z,0,1)],1)[:,None]+bv[None]*s[:,None,None]*np.array([.40,.40,3.0])).reshape(-1,3)
+    gr=Live("grains",GR); lt=[area((-50,-60,3),(0,0,1),26,9000,(.65,.82,1),3),area((75,40,30),(0,0,1),30,12000,(1,.66,.4),4),area((-14,-22,3.2),(0,0,1.2),3,900,(1,.8,.62),2)]; area((0,0,95),(14,0,40),150,60000,(.6,.78,1),8); mac=[area((-14,-16,.8),(0,-6,.8),5,900,(.65,.82,1),1.2),area((9,-16,1.0),(0,-6,.8),3,520,(1,.66,.4),1)]
     camkeys(lambda f:poses(CK,f),N)
     def step(f):
-        z=(Z_+f*.014*V_)%1; z1=z+.014*V_; gr.set(gv(f,z),gv(f+1,np.minimum(z1,1)),FF,f); g1["Emission Strength"].default_value=4*ss(0,6,f)*(1-.75*ss(34,60,f)); k=ss(30,64,f)
+        z=(Z_+f*.030*V_)%1; z1=z+.030*V_; gr.set(gv(f,z),gv(f+1,np.minimum(z1,1)),FF,f); g1["Emission Strength"].default_value=1.8*ss(0,8,f)*(1-.97*ss(26,46,f)); k=ss(30,64,f)
         for l,e in zip(mac,(900,520)): l.data.energy=e*k+.001
 if SHOT=="s9": # nothing to unplug: the car leaves, the ring fades
     coil(ZT); mesh("ring",arcv(0,2*math.pi),quads(200,6),G1); e=rig(car(Matrix.Identity(4))+pod(ZR))
     for f in range(-1,N+2): s=max(0,(f+10)/52); kf(e,"location",f,(14+185*s**2.2,70*s**2.8,0)); kf(e,"rotation_euler",f,(0,0,.42*s**1.8))
-    area((-34,34,30),(0,0,0),24,16000,(.7,.84,1),6); area((60,170,90),(60,96,30),120,90000,(.6,.78,1),8); area((-50,60,30),(40,90,20),20,26000,(1,.66,.42),50); area((-30,-60,26),(20,0,16),14,60000,(.62,.8,1),70)
-    camkeys(lambda f:poses([(0,(-58,-165,34),(34,0,17),30,172,.0025),(43,(-40,-128,46),(38,8,10),29,140,.0025)],f),N)
-    def step(f): g1["Emission Strength"].default_value=4*(1-ss(16,30,f))
+    area((-95,60,40),(0,0,0),24,42000,(.7,.84,1),20); area((60,170,90),(60,96,30),120,90000,(.6,.78,1),8); area((-50,60,30),(40,90,20),20,26000,(1,.66,.42),50); area((-30,-60,26),(20,0,16),14,26000,(.62,.8,1),70)
+    camkeys(lambda f:poses([(0,(-34,-112,50),(20,-4,9),27,126,.0025),(43,(-22,-86,62),(12,2,2),27,106,.0025)],f),N)
+    def step(f): g1["Emission Strength"].default_value=2.2*(1-ss(16,30,f))
 if SHOT=="s10": # single plate, coil seen from exactly above, matched to the logo's native size
     coil(ZT); mesh("ring",arcv(0,2*math.pi),quads(200,6),mat("dead",(.5,.52,.55),1,.25)); area((-34,34,40),(0,0,0),14,26000,(.70,.84,1),5); area((44,-14,34),(0,0,0),3,24000,(1,.72,.48),40); area((-30,-6,52),(0,0,0),3.5,13000,(1,.90,.80),70)
-    cam.type="ORTHO"; cam.ortho_scale=20*1920/612; cam.dof.use_dof=False; camkeys(lambda f:look((0,0,100),(0,0,0),(0,1,0),85,100,.0001),N); step=lambda f:None
+    YO=(960-820)*(20*1920/612)/1920; cam.type="ORTHO"; cam.ortho_scale=20*1920/612; cam.dof.use_dof=False; camkeys(lambda f:look((0,-YO,100),(0,-YO,0),(0,1,0),85,100,.0001),N); step=lambda f:None
+for o_ in bpy.data.objects: # studio lamps may reflect in things but must never appear in shot
+    if o_.type=="LIGHT": o_.visible_camera=False
 run(N,step)
