@@ -8,7 +8,7 @@ ir=ld(f"{T}/r/ir_0270.png")
 def irf(k): # the sensor's view: a half-second push, a soft pulse of reflected infrared
     z=1+.05*k/14; a=ir.resize((int(W*z),int(H*z)),Image.LANCZOS); x,y=(a.width-W)//2,(a.height-H)//2; a=np.asarray(a.crop((x,y,x+W,y+H)).convert("L"),float)/255; yy,xx=np.mgrid[0:H,0:W]; d=np.hypot(xx-360,yy-1150)/1150; a=np.clip(a*1.5,0,1)**.6*.75+.10+.38*np.exp(-((d-k/9)/.10)**2)*(d<.75)+g.normal(0,.045,a.shape); a=np.clip(a,0,1)[...,None]; return Image.fromarray((np.clip(np.array([.03,0,.004])*(1-a)+np.array([1,.30,.24])*a,0,1)*255).astype("u1"))
 def src(f):
-    if f<248: return ld(f"{T}/f2/h{f:04d}.png")
+    if f<248: return ld(f"{T}/f3/h{f:04d}.png")
     if f<262: return irf(f-248)
     if f<303: return ld(f"{T}/p/p{f-262:04d}.png")
     for a,p,q in((303,"n/c",""),(471,"r2/s7a_",""),(507,"r2/s7b_",""),(529,"r2/s8_",""),(611,"r2/s9_","")):

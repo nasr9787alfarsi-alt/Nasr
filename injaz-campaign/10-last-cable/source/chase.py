@@ -6,9 +6,9 @@ def nz(x,y,n=7,k=1.):
     return o
 Y1=620.
 def dune(x,y): e=np.clip((y-14)/90,0,1)*(1-sa(500,598,y)); return (1-np.abs(np.sin(nz(x*.42,y*.42)*1.15)))**1.5*11*e+.35*nz(x,y,3,2)*np.clip(y/60,.15,1)*(1-sa(520,600,y))
-def path(y): y=np.asarray(y,float); return (3.2*np.sin(y*.045+.35)*np.clip(y/30,.2,1)+16*np.sin(y*.0145)*np.clip(y/200,0,1))*(1-sa(470,610,y))
+def path(y): y=np.asarray(y,float); return (3.2*np.sin(y*.045+.35)*np.clip(y/30,.2,1)*(1-.8*sa(70,190,y))+16*np.sin(y*.0145)*np.clip(y/200,0,1))*(1-sa(470,610,y))
 def ground(x,y): # the cable runs in a smooth, wide valley so no dune can ever hide it from the camera
-    x=np.asarray(x,float); y=np.asarray(y,float); c=path(y); k=sa(26,52,y); g=sum(dune(c,y+o)*w_ for o,w_ in((-24,.06),(-16,.12),(-8,.19),(0,.26),(8,.19),(16,.12),(24,.06)))*.45+3.2*k*(1-sa(520,596,y)); w=np.exp(-((x-c)/13.)**4)*k; L=1-.78*sa(4,16,c-x)*(1-sa(150,230,c-x))*k; return dune(x,y)*L*(1-w)+g*w
+    x=np.asarray(x,float); y=np.asarray(y,float); c=path(y); k=sa(26,52,y); g=sum(dune(c,y+o)*w_ for o,w_ in((-24,.06),(-16,.12),(-8,.19),(0,.26),(8,.19),(16,.12),(24,.06)))*.45+3.2*k*(1-sa(520,596,y)); w=np.exp(-((x-c)/13.)**4)*k; L=1-.93*sa(4,16,c-x)*(1-sa(150,230,c-x))*k; return dune(x,y)*L*(1-w)+g*w
 R=.70
 def T(f): return f/24.
 def heady(f): return pch([(-1,90),(0,100),(2.2,215),(3.6,330),(5,490),(6,622),(7.2,775),(8.3,905),(9.2,973),(9.9,991),(11,993)],T(f))
@@ -21,7 +21,7 @@ PV=mat("pv",(.004,.012,.05),.2,.08,coat=1); FRM=mat("frame",(.5,.5,.52),1,.3); A
 for y in np.arange(70,560,34):
     for sd in(-1,1):
         for k in range(4):
-            x=float(path(y))+sd*(34+k*47); z=float(ground(np.array(x),np.array(y)))+11; A.append(((x,y,z),(43,21,.5))); D+=[((x+q,y,z-9),(.7,.7,18)) for q in(-14,14)]
+            x=float(path(y))+(sd*(34+k*47) if sd>0 else -(78+k*47)); z=float(ground(np.array(x),np.array(y)))+11; A.append(((x,y,z),(43,21,.5))); D+=[((x+q,y,z-9),(.7,.7,18)) for q in(-14,14)]
             B+=[((x,y,z),(.22,21,.12),(-21.5+q*43/12,0,.3)) for q in range(13)]+[((x,y,z),(43,.22,.12),(0,-10.5+q*7,.3)) for q in range(4)]
 nboxes(A,PV,math.radians(30)); nboxes(B,FRM,math.radians(30)); nboxes(D,FRM)
 # storage hall: closed monolith, entered through a slot
@@ -39,7 +39,7 @@ nboxes([((0,1290,75),(300,4,152))],bpy.data.materials['back'])
 cars=car(Matrix.Translation((14,1023,0))); st=nboxes([((14,995.6,11),(118,.14,.2))],LT)
 qq=np.linspace(0,math.pi,120); cc=np.array([4,990-27,0]); rp=np.stack([cc[0]+12*np.cos(qq),cc[1]+12*np.sin(qq),np.full(120,.08)],1); _,aa,bb=basis(rp,np.array([0,0,1.])); ARC=Live("arc",mat("line2",(.75,.9,1),0,.5,em=5,emc=(.70,.88,1),fog=False))
 sun(Vector((-.95,.42,.21)).normalized(),11,(1,.56,.27),.012); sun(Vector((-.5,-.6,.8)),.55,(.45,.62,1),.6)
-for y in range(650,900,50): area((0,y,57),(0,y,0),5,11000,(.6,.78,1),36)
+for y in range(700,900,50): area((0,y,57),(0,y,0),5,11000,(.6,.78,1),36)
 area((-60,960,60),(10,1000,10),50,60000,(.62,.80,1),10); area((90,985,46),(20,1010,10),14,36000,(1,.70,.45),60); area((0,1010,95),(10,1022,40),150,60000,(.6,.78,1),8)
 SK=[(0,(.05,.03,.03)),(.49,(.55,.22,.09)),(.507,(1.5,.62,.22)),(.54,(.62,.30,.24)),(.62,(.10,.14,.28)),(.8,(.012,.035,.10)),(1,(.004,.012,.04))]
 cab=Live("cable",RUB); cap=Live("cap",STEEL); core=Live("core",CU); NP=900
@@ -53,10 +53,11 @@ def rawcam(f):
     return (gx,y,z),(tx,q[1],tz),(math.sin(roll),0,math.cos(roll)),lens,pch([(0,1.25),(1.2,1.9),(2.6,14),(8.4,20),(9.6,28),(10.5,30)],t),pch([(0,.012),(1.4,.006),(2.6,.0015),(8.4,.002),(10.5,.004)],t)
 def smooth_path(sig=9): # a heavy camera head: it floats over the dunes instead of copying them
     F0,F1=-40,N+40; raw=[rawcam(f) for f in range(F0,F1)]; A=np.array([[*r_[0],*r_[1]] for r_ in raw]); w=np.exp(-.5*(np.arange(-4*sig,4*sig+1)/sig)**2); w/=w.sum(); G=lambda a:np.convolve(np.pad(a,4*sig,mode="edge"),w,"valid"); fr=np.arange(F0,F1); k=sa(8,28,fr)*(1-sa(222,244,fr)); B=A.copy()
-    for c in(0,2,3,5): B[:,c]=G(A[:,c])
-    B[:,4]=A[:,1]+G(A[:,4]-A[:,1])
+    for c in(2,5): B[:,c]=G(A[:,c])
+    B[:,4]=A[:,1]+G(A[:,4]-A[:,1]); B[:,0]=path(A[:,1])+G(A[:,0]-path(A[:,1])); B[:,3]=path(B[:,4])+G(A[:,3]-path(A[:,4])) # smooth the hand, never the pursuit
     gr_=np.array([float(np.max(ground(x+np.array([-2.,0,2]),y+np.array([0.,5,10]))))*(y<600)+1.0 for x,y in B[:,:2]])
-    for _ in range(12): B[:,2]+=G(np.maximum(0,gr_-B[:,2]))*1.6
+    cz=np.array([float(np.max(cpath(y+np.array([-4.,0,4,8]),f)[:,2])) for y,f in zip(B[:,1],fr)]); gr_=np.maximum(gr_,cz+3.4*np.exp(-((B[:,0]-path(B[:,1]))/3.6)**4)-9*(1-sa(16,54,fr))) # never fly through the cable
+    for _ in range(30): B[:,2]+=G(np.maximum(0,gr_-B[:,2]))*1.6
     B[:,5]+=0; B=A*(1-k[:,None])+B*k[:,None]; return {int(f):(b,r_) for f,b,r_ in zip(fr,B,raw)}
 SP=smooth_path()
 def camf(f): b,r_=SP[int(f)]; return look(b[:3],b[3:],r_[2],*r_[3:])
@@ -69,7 +70,7 @@ for m_ in bpy.data.materials:
                 cols=[s_ for s_ in mx_.inputs if s_.type=="RGBA"]; cols[0].default_value=(.75,.32,.16,1); cols[1].default_value=(.02,.05,.11,1); nt.links.new(ge.outputs["Position"],sp.inputs[0]); nt.links.new(sp.outputs["Y"],mr_.inputs[0]); nt.links.new(mr_.outputs[0],mx_.inputs[0]); nt.links.new([s_ for s_ in mx_.outputs if s_.type=="RGBA"][0],nn.inputs[0])
 # the desert follows us in: drifted sand thinning out over the glass, and low sun through the slot
 xs2=np.linspace(-12.5,12.5,90); ys2=np.linspace(Y1-12,Y1+52,200); X2,Y2=np.meshgrid(xs2,ys2); k2=(Y2-Y1+12)/64; Z2=.75*(1-k2)**1.6*(1+.35*np.sin(X2*.5+Y2*.11)+.18*np.sin(X2*1.1-Y2*.23))-.10-.14*k2+.03*np.sin(Y2*2.1+np.sin(X2)); n2,m2=X2.shape; i2,j2=np.meshgrid(np.arange(n2-1),np.arange(m2-1),indexing="ij"); a2=i2*m2+j2; mesh("drift",np.stack([X2,Y2,Z2],-1).reshape(-1,3),np.stack([a2,a2+1,a2+m2+1,a2+m2],-1).reshape(-1,4),SAND)
-area((-9,Y1+3,20),(9,Y1+80,0),14,6500,(1,.60,.34),20)
+area((-9,Y1+3,20),(9,Y1+80,0),14,3000,(1,.60,.34),20)
 camkeys(camf,N)
 if os.environ.get('IRCAM'): camkeys(lambda f:look((2,985,1.0),(10,1012,8.5),(0,0,1),17,24,.001),N)
 def step(f):

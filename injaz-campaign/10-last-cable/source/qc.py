@@ -1,7 +1,7 @@
 """Frame-by-frame measurements on the raw rendered frames (no text). usage: qc.py FRAMES_ROOT OUT.json"""
 import sys,json,numpy as np,cv2
 T,O=sys.argv[1:3]
-SH=dict(chase=[f"{T}/f2/h{i:04d}.png" for i in range(248)],arc=[f"{T}/p/p{i:04d}.png" for i in range(41)],coil=[f"{T}/n/c{i:04d}.png" for i in range(168)],s7a=[f"{T}/r2/s7a_{i:04d}.png" for i in range(36)],s7b=[f"{T}/r2/s7b_{i:04d}.png" for i in range(22)],s8=[f"{T}/r2/s8_{i:04d}.png" for i in range(82)],s9=[f"{T}/r2/s9_{i:04d}.png" for i in range(43)])
+SH=dict(chase=[f"{T}/f3/h{i:04d}.png" for i in range(248)],arc=[f"{T}/p/p{i:04d}.png" for i in range(41)],coil=[f"{T}/n/c{i:04d}.png" for i in range(168)],s7a=[f"{T}/r2/s7a_{i:04d}.png" for i in range(36)],s7b=[f"{T}/r2/s7b_{i:04d}.png" for i in range(22)],s8=[f"{T}/r2/s8_{i:04d}.png" for i in range(82)],s9=[f"{T}/r2/s9_{i:04d}.png" for i in range(43)])
 SH["arc"]+=SH.pop("coil"); R={}
 def an(k):
     out=[]; pr=None; ims=[]
