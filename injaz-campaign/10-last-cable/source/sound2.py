@@ -52,3 +52,4 @@ for d in(.011,.019,.027,.041,.058,.079): k=int(d*SR); wet[k:]+=V[:-k]*.16*np.exp
 lv=np.sqrt(uf(V*V,9600)); du=1-.5*np.clip(lv/.05,0,1); du=uf(uf(du,7000),7000)
 X=M*du+np.stack([V+wet,V+np.roll(wet,190)]); fa=np.ones(n); fa[-int(.5*SR):]=np.linspace(1,0,int(.5*SR)); X*=fa; X*=.98/np.percentile(abs(X),99.98); X=np.where(abs(X)<.75,X,np.sign(X)*(.75+.13*np.tanh((abs(X)-.75)/.13))); sf.write(OUT,X.T,SR,subtype="PCM_16")
 vm=lv>.03; rm=lambda z:20*np.log10(np.sqrt((z**2).mean())); print("voice over music while speaking, dB",round(rm(V[vm])-rm((M*du)[:,vm]),1))
+if len(sys.argv)>3: Y=np.stack([V+wet,V+np.roll(wet,190)]); sf.write(sys.argv[3],(Y*.85/abs(Y).max()).T,SR,subtype="PCM_16") # voice alone
