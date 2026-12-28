@@ -21,7 +21,7 @@ def mat(n,col,metal=0,rough=.5,em=0,emc=None,trans=0,coat=0,bump=0,alpha=1,fog=T
         mu.inputs[1].default_value=0; FOG.append(mu.inputs[1]); lp=N.new("ShaderNodeLightPath"); mm=N.new("ShaderNodeMath"); mm.operation="MULTIPLY"; e=N.new("ShaderNodeEmission"); e.inputs[0].default_value=(.36,.55,.78,1); e.inputs[1].default_value=.75; mx=N.new("ShaderNodeMixShader")
         L=T.links.new; L(cd.outputs["View Distance"],mu.inputs[0]); L(mu.outputs[0],ex.inputs[0]); L(ex.outputs[0],su.inputs[1]); L(su.outputs[0],mm.inputs[0]); L(lp.outputs["Is Camera Ray"],mm.inputs[1]); L(mm.outputs[0],mx.inputs[0]); L(b.outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); L(mx.outputs[0],o.inputs[0])
     return m
-CU=mat("copper",(.87,.40,.22),1,.20,coat=.25,bump=9); BASE=mat("base",(.62,.62,.52),0,.45,trans=.0,bump=3); DARK=mat("dark",(.012,.016,.024),0,.55,bump=2)
+CU=mat("copper",(.89,.42,.24),1,.17,coat=.3); BASE=mat("base",(.62,.62,.52),0,.45,trans=.0,bump=3); DARK=mat("dark",(.012,.016,.024),0,.55,bump=2)
 KAP=mat("kapton",(.85,.40,.03),0,.25,coat=.6); LEAD=mat("lead",(.75,.55,.45),0,.4)
 def mesh(n,v,f,m,smooth=True):
     me=bpy.data.meshes.new(n); v=np.asarray(v,np.float32); f=np.asarray(f,np.int32); k=f.shape[1]
@@ -34,7 +34,7 @@ def tube(p,r,k=7): # swept tube along an (n,3) path
 def coil(z,flip=False,loc=(0,0)):
     pitch=(P["R_out"]-P["R_in"])/P["turns"]; wr=pitch*.47; ns=16; sr=wr*math.sin(math.pi/ns)/(1+math.sin(math.pi/ns)); cr=wr-sr
     th=np.linspace(0,2*np.pi*P["turns"],P["turns"]*520); r=P["R_in"]+wr+(P["R_out"]-P["R_in"]-2*wr)*th/th[-1]; r=r+.018*np.sin(th*3.1)+.012*np.sin(th*7.3+1); s=np.cumsum(r*np.gradient(th)); zz=.02*np.sin(th*2.3+2)
-    V=[];F=[];o=0; twist=2*np.pi*s/2.4
+    V=[];F=[];o=0; twist=2*np.pi*s/11
     for i in range(ns):
         a=twist+2*np.pi*i/ns; rr=r+cr*np.cos(a); p=np.stack([rr*np.cos(th),rr*np.sin(th),zz+cr*np.sin(a)],1); v,f=tube(p,sr*1.06,7); V.append(v);F.append(f+o);o+=len(v)
     ob=mesh("coil",np.concatenate(V),np.concatenate(F),CU); ob.location=(loc[0],loc[1],z); ob.scale.z=-1 if flip else 1; return ob,wr

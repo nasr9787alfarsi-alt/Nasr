@@ -24,7 +24,7 @@ for y in np.arange(70,560,34):
 nboxes(A,PV,math.radians(30)); nboxes(B,FRM,math.radians(30)); nboxes(D,FRM)
 # storage hall: closed monolith, entered through a slot
 GL=[((0,870,-.5),(700,2*(870-Y1)+16,1))]; nboxes(GL,GLASS); q=[]
-for sd in(-1,1): q+=[((sd*(13+38),Y1-2,30),(76,8,110)),((sd*47,762,40),(4,290,100))]
+for sd in(-1,1): q+=[((sd*(13+38),Y1-2,30),(76,8,110)),((sd*47,762,40),(4,290,84))]
 q+=[((0,Y1-2,68),(30,8,74)),((0,762,64),(100,290,4))]
 for y in np.arange(640,905,22): q+=[((sd*31,y,31),(5,4,62)) for sd in(-1,1)]+[((0,y,60),(66,4,5))]
 nboxes(q,CONC)
@@ -32,7 +32,7 @@ CAB=mat("cab",(.016,.02,.028),.6,.32,coat=.5); cy=np.arange(640,900,12.); nboxes
 SE=[]
 for k,y in enumerate(cy): m=mat(f"seam{k}",(1,1,1),0,.5,em=0,emc=(.72,.88,1),fog=False); nboxes([((sd*13.9,y,13.5),(.5,.30,20)) for sd in(-1,1)],m); SE.append((y,m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]))
 LT=mat("line",(.75,.9,1),0,.5,em=0,emc=(.70,.88,1),fog=False); LS=LT.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-nboxes([((0,1300,150),(1400,4,400))],mat("back",(.004,.010,.022),0,.9))
+BACK=nboxes([((0,1300,150),(1400,4,400))],mat("back",(.004,.010,.022),0,.9))
 cars=car(Matrix.Translation((14,1023,0))); st=nboxes([((14,995.6,11),(118,.14,.2))],LT)
 qq=np.linspace(0,math.pi,120); cc=np.array([4,990-27,0]); rp=np.stack([cc[0]+12*np.cos(qq),cc[1]+12*np.sin(qq),np.full(120,.08)],1); _,aa,bb=basis(rp,np.array([0,0,1.])); mesh("arc",tubes(rp,aa,bb,np.full(120,.06),6),quads(120,6),LT)
 sun(Vector((-.95,.42,.21)).normalized(),11,(1,.56,.27),.012); sun(Vector((-.5,-.6,.8)),.55,(.45,.62,1),.6)
@@ -44,17 +44,28 @@ def win(f): y0=cy_(f)-7; h=heady(f); u=np.linspace(0,1,NP); return y0+(h-y0)*(u 
 def cy_(f): return pch([(-1,-3.5),(0,-3.2),(1.3,1.5),(2.2,17),(3.2,122),(4.6,362),(6.0,602),(7.2,755),(8.4,897),(9.3,951),(10,962),(11,964.5)],T(f))
 def mk(f,y): p=cpath(y,f); s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]); return p,s-s[-1]
 def camf(f):
-    t=T(f); y=cy_(f); xo=pch([(0,-1.9),(1.3,-2.3),(2.2,-2.6),(3.4,4.2),(4.7,-4.6),(6,2.4),(7.3,-3.4),(8.5,-4.5),(9.5,-9),(10.5,-11)],t); zo=pch([(0,.75),(1.2,1.1),(2.2,2.8),(3.4,3.0),(4.7,3.4),(6,2.6),(7.3,2.6),(8.6,3.4),(9.6,6.2),(10.5,7.2)],t)
-    b=cpath(np.array([y]),f)[0]; gx=b[0]+xo; gz=float(np.max(ground(gx+np.array([-2.,0,2]),y+np.array([0.,4,9]))))*(y<600); z=max(b[2]+zo,gz+(.55 if t<1.6 else 1.6)); la=pch([(0,3.2),(1.3,6),(2.4,26),(6,24),(8.4,30),(9.6,30),(10.5,28)],t); q=cpath(np.array([y+la]),f)[0]
-    tx,tz=q[0]*1.,q[2]+pch([(0,.1),(1.3,.3),(2.4,3),(6,2.4),(8.4,2.5),(9.6,2.5),(10.5,2)],t); w=ss(9,10,t); tx=tx*(1-w)+2.5*w; roll=.055*math.sin(t*2.1)*ss(2,3,t)*(1-ss(8.4,9.4,t)); lens=pch([(0,26),(1.6,24),(3,17),(6,16),(8.4,19),(10.5,25)],t)
-    return look((gx,y,z),(tx,q[1],tz),(math.sin(roll),0,math.cos(roll)),lens,pch([(0,2.6),(1.4,5),(2.6,14),(8.4,20),(9.6,28),(10.5,30)],t),pch([(0,.012),(1.4,.006),(2.6,.0015),(8.4,.002),(10.5,.004)],t))
+    t=T(f); y=cy_(f); xo=pch([(0,-1.0),(1.2,-1.25),(2.2,-2.6),(3.4,4.2),(4.7,-4.6),(6,2.4),(7.3,-3.4),(8.5,-4.5),(9.5,-9),(10.5,-11)],t); zo=pch([(0,1.05),(1.2,1.35),(2.2,2.8),(3.4,3.0),(4.7,3.4),(6,2.6),(7.3,2.6),(8.6,3.4),(9.6,6.2),(10.5,7.2)],t)
+    b=cpath(np.array([y]),f)[0]; gx=b[0]+xo; gz=float(np.max(ground(gx+np.array([-2.,0,2]),y+np.array([0.,4,9]))))*(y<600); z=max(b[2]+zo,gz+(.55 if t<1.6 else 1.6)); la=pch([(0,1.5),(1.2,2.1),(2.4,26),(6,24),(8.4,30),(9.6,30),(10.5,28)],t); q=cpath(np.array([y+la]),f)[0]
+    tx,tz=q[0]*1.,q[2]+pch([(0,-.1),(1.2,.0),(2.4,3),(6,2.4),(8.4,2.5),(9.6,2.5),(10.5,2)],t); w=ss(9,10,t); tx=tx*(1-w)+2.5*w; roll=.055*math.sin(t*2.1)*ss(2,3,t)*(1-ss(8.4,9.4,t)); lens=pch([(0,42),(1.1,38),(2.4,20),(3,17),(6,16),(8.4,19),(10.5,25)],t)
+    return look((gx,y,z),(tx,q[1],tz),(math.sin(roll),0,math.cos(roll)),lens,pch([(0,1.25),(1.2,1.9),(2.6,14),(8.4,20),(9.6,28),(10.5,30)],t),pch([(0,.012),(1.4,.006),(2.6,.0015),(8.4,.002),(10.5,.004)],t))
+for m_ in bpy.data.materials:
+    if m_.node_tree:
+        nt=m_.node_tree
+        for nn in list(nt.nodes):
+            if nn.type=="EMISSION":
+                ge=nt.nodes.new("ShaderNodeNewGeometry"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); mr_=nt.nodes.new("ShaderNodeMapRange"); mr_.inputs[1].default_value=Y1-4; mr_.inputs[2].default_value=Y1+34; mx_=nt.nodes.new("ShaderNodeMix"); mx_.data_type="RGBA"
+                cols=[s_ for s_ in mx_.inputs if s_.type=="RGBA"]; cols[0].default_value=(.75,.32,.16,1); cols[1].default_value=(.02,.05,.11,1); nt.links.new(ge.outputs["Position"],sp.inputs[0]); nt.links.new(sp.outputs["Y"],mr_.inputs[0]); nt.links.new(mr_.outputs[0],mx_.inputs[0]); nt.links.new([s_ for s_ in mx_.outputs if s_.type=="RGBA"][0],nn.inputs[0])
+# the desert follows us in: drifted sand thinning out over the glass, and low sun through the slot
+xs2=np.linspace(-12.5,12.5,90); ys2=np.linspace(Y1-12,Y1+52,200); X2,Y2=np.meshgrid(xs2,ys2); k2=(Y2-Y1+12)/64; Z2=.75*(1-k2)**1.6*(1+.35*np.sin(X2*.5+Y2*.11)+.18*np.sin(X2*1.1-Y2*.23))-.10-.14*k2+.03*np.sin(Y2*2.1+np.sin(X2)); n2,m2=X2.shape; i2,j2=np.meshgrid(np.arange(n2-1),np.arange(m2-1),indexing="ij"); a2=i2*m2+j2; mesh("drift",np.stack([X2,Y2,Z2],-1).reshape(-1,3),np.stack([a2,a2+1,a2+m2+1,a2+m2],-1).reshape(-1,4),SAND)
+area((-9,Y1+3,20),(9,Y1+80,0),14,16000,(1,.54,.25),20)
 camkeys(camf,N)
 def step(f):
     y=win(f); dy=heady(f+1)-heady(f); y1=y+dy; p0,s0=mk(f,y); p1,s1=mk(f+1,y1); up=np.array([0,0,1.]); v0,q=jacket(p0,s0,R,up); v1,_=jacket(p1,s1,R,up); cab.set(v0,v1,q,f)
     def cp(p,s): # blunt steel collar with bare copper showing
         l=np.array([-2.4,-2.38,-2.2,-.12,0,0,-.1]); r=np.array([.72,.84,.88,.88,.82,.70,.66]); c=np.stack([np.interp(l,s,p[:,i]) for i in range(3)],1); t=p[-1]-p[-4]; t/=np.linalg.norm(t); c=p[-1]+l[:,None]*t; a=np.cross(t,up); a/=np.linalg.norm(a); b=np.cross(a,t); return tubes(c,np.tile(a,(7,1)),np.tile(b,(7,1)),r,48),tubes(np.array([p[-1]-.12*t+(.52*math.cos(k)*a+.52*math.sin(k)*b)*(k>0)+e*t for k in np.linspace(0,2*np.pi,9)[0:] for e in(-.6,0,.001)]),np.tile(a,(27,1)),np.tile(b,(27,1)),np.array([.20,.20,.0]*9),14)
     a0,b0=cp(p0,s0); a1,b1=cp(p1,s1); cap.set(a0,a1,quads(7,48),f); fq=np.concatenate([quads(3,14)+k*42 for k in range(9)]); core.set(b0,b1,fq,f)
-    ins=ss(545,612,cy_(f)); fog(.0034*(1-ins)+.0011*ins); fogcol(tuple(a*(1-ins)+b*ins for a,b in zip((.75,.32,.16),(.02,.05,.11)))); h=heady(f); k=ss(596,640,cy_(f)); sky([(p,tuple(a*(1-k)+b*k for a,b in zip(c,(.003,.008,.018)))) for p,c in SK])
+    BACK.hide_render=cy_(f)<575
+    ins=ss(545,612,cy_(f)); fog(.0034*(1-ins)+.0011*ins);  h=heady(f); k=ss(596,640,cy_(f)); sky([(p,tuple(a*(1-k)+b*k for a,b in zip(c,(.003,.008,.018)))) for p,c in SK])
     for y_,e in SE: e.default_value=26*ss(-6,10,h-y_)
     LS.default_value=5*ss(9.7,10.2,T(f))
 run(N,step)

@@ -12,17 +12,17 @@ def tailpath(rf,z0): # leaves the ring at its lowest point, eases to the floor, 
 def center(f):
     g=state(f); sf=g["sf"]; laid=s_<=sf+1e-6; th=np.interp(s_,st,tt); thf=np.interp(sf,st,tt); r=np.interp(th,tt,rt); u=th/TH; an=-np.pi/2-(thf-th)+g["spin"]; A=g["A"]; rr=r*(1+.42*A*u); ax=A*(u-.35)*34
     b=g["tilt"]; xl,yl=rr*np.cos(an),rr*np.sin(an); p=np.stack([xl,yl*math.sin(b)-ax*math.cos(b),g["zc"]+yl*math.cos(b)+ax*math.sin(b)],1); upv=np.tile([0,-math.cos(b),math.sin(b)],(len(s_),1))
-    G=tailpath(np.interp(thf,tt,rt),g["zc"] if f<106 else 17.5); gl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(G,axis=0),axis=1))]); l=s_-sf; T=~laid; q=np.stack([np.interp(l[T],gl,G[:,i]) for i in range(3)],1); q[:,2]-=g["sink"]*16*np.exp(-0*l[T]); q[:,0]+=g["sink"]*26; p[T]=q; upv[T]=[0,-1,0]
+    G=tailpath(np.interp(thf,tt,rt),g["zc"] if f<106 else 17.5); gl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(G,axis=0),axis=1))]); l=s_-sf; T=~laid; q=np.stack([np.interp(l[T],gl,G[:,i]) for i in range(3)],1); q[:,2]-=g["sink"]*16+300*ss(121,126,f); q[:,0]+=g["sink"]*26; p[T]=q; upv[T]=[0,-1,0]
     bump=np.where(T,np.sin(np.pi*np.clip((l-.6)/16,0,1))**2,0); cr=cr0*(1+g["F"]*15*bump); return p,upv,cr,l,g
 def strands(f):
-    p,up,cr,l,g=center(f); t=np.gradient(p,axis=0); t/=np.linalg.norm(t,axis=1)[:,None]+1e-9; a=np.cross(t,up); a/=np.linalg.norm(a,axis=1)[:,None]+1e-9; b=np.cross(a,t); ph=2*np.pi*s_/2.6; ph=np.where(l>0,ph-0,ph); k=1+.9*(cr/cr0-1)/10
+    p,up,cr,l,g=center(f); t=np.gradient(p,axis=0); t/=np.linalg.norm(t,axis=1)[:,None]+1e-9; a=np.cross(t,up); a/=np.linalg.norm(a,axis=1)[:,None]+1e-9; b=np.cross(a,t); ph=2*np.pi*s_/11; ph=np.where(l>0,ph-0,ph); k=1+.9*(cr/cr0-1)/10; k=np.where((g['sink']>0)&(l>-.16)&(l<.4),1e-4,k)
     # open the lay where the strands bloom, so they read as arcs rather than springs
-    tw=np.ones_like(s_)*2*np.pi/2.6; tw=tw/(1+g["F"]*7*np.where(l>0,np.sin(np.pi*np.clip((l-.6)/16,0,1)),0)); ph=np.concatenate([[0],np.cumsum((tw[1:]+tw[:-1])/2*np.diff(s_))])
+    tw=np.ones_like(s_)*2*np.pi/11; tw=tw/(1+g["F"]*1.2*np.where(l>0,np.sin(np.pi*np.clip((l-.6)/16,0,1)),0)); ph=np.concatenate([[0],np.cumsum((tw[1:]+tw[:-1])/2*np.diff(s_))])
     return np.concatenate([tubes(p+(np.cos(ph+2*np.pi*i/ns)*cr)[:,None]*a+(np.sin(ph+2*np.pi*i/ns)*cr)[:,None]*b,a,b,sr*1.06*k,KS) for i in range(ns)])
 FQ=quads(len(s_),KS,ns)
 jl=np.concatenate([np.arange(0,34,.11),np.arange(34,150,.5)])
 def sleeve(f):
-    g=state(f); thf=np.interp(g["sf"],st,tt); G=tailpath(np.interp(thf,tt,rt),17.5); gl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(G,axis=0),axis=1))]); l=jl+g["peel"]; q=np.stack([np.interp(l,gl,G[:,i]) for i in range(3)],1); q[:,2]-=g["sink"]*16; q[:,0]+=g["sink"]*26; fl=1+.55*g["F"]*np.exp(-jl/1.3); return *jacket(q,jl+g["sf"],.56,UP,fl),q
+    g=state(f); thf=np.interp(g["sf"],st,tt); G=tailpath(np.interp(thf,tt,rt),17.5); gl=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(G,axis=0),axis=1))]); l=jl+g["peel"]; q=np.stack([np.interp(l,gl,G[:,i]) for i in range(3)],1); q[:,2]-=g["sink"]*16+300*ss(121,126,f); q[:,0]+=g["sink"]*26; fl=1+.55*g["F"]*np.exp(-jl/1.3); return *jacket(q,jl+g["sf"],.56,UP,fl),q
 cop=Live("strands",CU); jac=Live("sleeve",RUB); col=Live("collar",STEEL)
 sky([(0,(.001,.003,.008)),(.47,(.003,.008,.02)),(.5,(.012,.03,.065)),(.56,(.006,.016,.04)),(1,(.004,.010,.024))]); fogcol((.01,.03,.07)); fog(.0012)
 box((0,0,-.5),(900,900,1),GLASS,0)
@@ -31,7 +31,7 @@ LT=mat("line",(.75,.9,1),0,.5,em=5,emc=(.70,.88,1),fog=False); LG=mat("lineg",(.
 def arc(a0,a1,m,r=P["R_out"]+1.9): q=np.linspace(a0,a1,140); p=np.stack([r*np.cos(q),r*np.sin(q),np.full_like(q,.10)],1); _,a,b=basis(p,np.array([0,0,1.])); mesh("arc",tubes(p,a,b,np.full(140,.055),6),quads(140,6),m)
 arc(math.pi*.02,math.pi*.98,LT)
 car(Matrix.Translation((6,78,0))); nboxes([((6,50.5,11),(118,.12,.16))],LT)
-area((-34,34,40),(0,0,14),30,30000,(.70,.84,1),12); area((40,-20,26),(0,0,12),5,15000,(1,.62,.34),40); area((-30,-40,14),(0,0,12),3,4200,(.55,.75,1),40); area((0,96,60),(0,78,40),130,42000,(.6,.78,1),8); area((0,-8,60),(0,0,0),5,3600,(1,.9,.8),50)
+area((-34,34,40),(0,0,14),18,30000,(.70,.84,1),5); area((44,-14,34),(0,0,12),3,30000,(1,.72,.48),40); area((-34,-34,22),(0,0,12),2.4,15000,(.62,.80,1),44); area((0,96,60),(0,78,40),130,42000,(.6,.78,1),8); area((-30,-6,52),(0,0,0),3.5,15000,(1,.90,.80),70)
 def camf(f):
     P0=[pch([(0,a),(22,b),(60,c),(100,d),(112,e)],f) for a,b,c,d,e in((-5.5,-8.5,-16,-3,0),(-11,-17,-39,-47,-46),(15.5,14.5,9,13,16.5))]; T0=[pch([(0,a),(22,b),(60,c),(100,d),(112,e)],f) for a,b,c,d,e in((3.2,4.5,5,1.2,0),(0,0,0,0,0),(12.8,12.8,13.5,15.5,16.5))]
     g=state(f); b=g["tilt"]; ax=np.array([0,-math.cos(b),math.sin(b)]); y=np.array([0,math.sin(b),math.cos(b)]); d=pch([(100,47),(124,21),(136,17),(143,24),(154,44),(168,49)],f); c=np.array([0,0,g["zc"]]); off=y*pch([(100,0),(143,0),(168,-13)],f); P1=c+ax*d+off; T1=c-ax*10*(1-ss(136,150,f)); w=ss(100,113,f); p=np.array(P0)*(1-w)+P1*w; t=np.array(T0)*(1-w)+T1*w; lens=pch([(0,30),(30,27),(70,30),(104,32),(124,19),(138,18),(152,34),(168,36)],f)
