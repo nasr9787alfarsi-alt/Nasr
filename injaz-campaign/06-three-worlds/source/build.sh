@@ -1,0 +1,2 @@
+cd "$(dirname "$0")"; n=$1; python3 $n.py && node -e "
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();await Promise.all(['en','ar'].map(async l=>{const p=await b.newPage({viewport:{width:3240,height:1350}});await p.goto('file://'+process.cwd()+'/$n-'+l+'.html');await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(500);await p.screenshot({path:'../$n-'+l+'.png'})}));await b.close()})()"
