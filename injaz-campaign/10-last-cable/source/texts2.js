@@ -5,7 +5,7 @@ const A=(s,y,z,w=700,c='')=>`<div dir="rtl" class="${c}" style="top:${y}px;font-
 const con=`<div dir="rtl" style="top:1452px;font-size:30px;font-weight:500;opacity:.92">تصوّر مستقبلي</div>`;
 const S={s1:SH+A('ماذا لو أصبح شحن سيارتك…<br>بلا أسلاك؟',1270,62)+con,s2:SH+A('من ضوء الشمس…<br>تبدأ الطاقة.',1270,62),s3:SH+A('تُخزَّن<br>لتكون جاهزة للاستخدام.',1270,62),s4:SH+A('من كابل…<br>إلى ملف إرسال في المنصة',1270,58),
 cap:A('نقل الطاقة<br>بالحث الكهرومغناطيسي',1270,66)+A('المسافة مكبّرة للتوضيح',1452,30,500),
-rx:LAB('ملف الاستقبال','في السيارة',868,352,812,892),tx:LAB('ملف الإرسال','في المنصة',980,352,1142,1030),
+rx:LAB('ملف الاستقبال','في السيارة',868,402,822,892),tx:LAB('ملف الإرسال','في المنصة',980,402,1136,1030),
 s5:SH+A('تقنية تفتح آفاقاً جديدة<br>للشحن الذكي.',1270,62)+con,
 logo:`<div style="left:234px;right:auto;top:514px;width:612px;height:612px;border-radius:50%;overflow:hidden"><img src="${F}logo-original.jpg" style="position:absolute;left:-12px;top:-15px;width:640px"></div>`,name:`<div class="c" style="top:1175px;font-size:74px;font-weight:800;letter-spacing:2px">INFINITY VOLT</div>`,tag:A('طاقة الشمس… بلا أسلاك.',1282,58,700,'c'),stu:A('شركة طلابية من عُمان · تصوّر مستقبلي',1400,36,500,'c'),
 label:`<div style="top:62px;left:60px;text-align:left;font-size:23px;font-weight:700">TEST VERSION · NOT FINAL · TEMPORARY VOICE, MUSIC AND SOUND</div>`};

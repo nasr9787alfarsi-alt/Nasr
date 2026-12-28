@@ -31,15 +31,15 @@ def front(y,s_): # glass front with solar spandrels and a tall white portal, so 
     nboxes([((sd*(14+42),y,30),(84,6,60)) for sd in(-1,1)]+[((0,y,72),(196,6,30))],GWL); nboxes([((x,y+s_*3.6,43),(1.0,1.6,88)) for x in np.arange(-98,99,14) if abs(x)>13],FIN); nboxes([((x,y+s_*3.9,62),(12.4,.5,13)) for x in np.arange(-91,92,14)]+[((x,y+s_*3.9,79),(12.4,.5,13)) for x in np.arange(-91,92,14)],PVF)
     nboxes([((sd*15,y+s_*5,22),(3.4,14,46)) for sd in(-1,1)]+[((0,y+s_*5,46.5),(33.4,14,3.4))],WALL); nboxes([((0,y,89),(212,22,4))],WALL)
 front(Y1-2,-1); front(748,1)
-for y in np.arange(480,745,22): nboxes([((0,y,60),(66,4,5))]+[((sd*31,y,31),(5,4,62)) for sd in(-1,1)],PANELW)
-CAB=mat("cab",(.10,.115,.14),.55,.36,coat=.3); FACE=mat("face",(.018,.022,.03),0,.12,coat=1); BW=17.; cy=np.arange(486,742,BW+4)
+for y in np.arange(465,745,42): nboxes([((0,y,60),(66,4,5))]+[((sd*31,y,31),(5,4,62)) for sd in(-1,1)],PANELW)
+CAB=mat("cab",(.10,.115,.14),.55,.36,coat=.3); FACE=mat("face",(.018,.022,.03),0,.12,coat=1); BW=38.; cy=np.arange(486,725,BW+4)
 nboxes([((sd*20.5,y,13),(12,BW,26)) for y in cy for sd in(-1,1)]+[((sd*20.5,y,27.2),(6,6,2.6)) for y in cy for sd in(-1,1)],CAB); nboxes([((sd*14.45,y,13),(.3,BW-2.6,23)) for y in cy for sd in(-1,1)],FACE)
 LV=mat("level",(.02,.05,.03),0,.4,em=0,emc=(.34,1,.22),fog=False) # each battery fills from the bottom once the cable has passed it: one rule, no other effect
 def lvl():
     N_=LV.node_tree.nodes; LV.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(.30,1,.18,1); K=LV.node_tree.links.new; g=N_.new("ShaderNodeNewGeometry"); sp=N_.new("ShaderNodeSeparateXYZ"); K(g.outputs["Position"],sp.inputs[0]); hv=N_.new("ShaderNodeValue"); m=lambda k,a,b:(lambda q:([K(z,q.inputs[i]) if not isinstance(z,(int,float)) else setattr(q.inputs[i],"default_value",z) for i,z in enumerate((a,b))],setattr(q,"operation",k),q.outputs[0])[2])(N_.new("ShaderNodeMath"))
-    lev=m("MULTIPLY",m("SUBTRACT",hv.outputs[0],m("ADD",m("MULTIPLY",m("FLOOR",m("DIVIDE",m("SUBTRACT",sp.outputs["Y"],475.5),21.),0.),21.),486.)),.55); on=m("GREATER_THAN",lev,m("SUBTRACT",sp.outputs["Z"],2.0)); K(m("MULTIPLY",on,1.25),N_["Principled BSDF"].inputs["Emission Strength"]); return hv.outputs[0]
+    lev=m("MULTIPLY",m("SUBTRACT",hv.outputs[0],m("ADD",m("MULTIPLY",m("FLOOR",m("DIVIDE",m("SUBTRACT",sp.outputs["Y"],465.),42.),0.),42.),486.)),.30); on=m("GREATER_THAN",lev,m("SUBTRACT",sp.outputs["Z"],2.0)); K(m("MULTIPLY",on,.62),N_["Principled BSDF"].inputs["Emission Strength"]); return hv.outputs[0]
 HV=lvl(); nboxes([((sd*14.2,y,4.4+k*4.3),(.3,BW-5.5,2.9)) for y in cy for sd in(-1,1) for k in range(5)],LV)
-for f in range(-1,N+2): key(HV,f,heady(f)+26)
+for f in range(-1,N+2): key(HV,f,heady(f)+60)
 LT=mat("line",(.75,.9,1),0,.5,em=0,emc=(.70,.88,1),fog=False); LS=LT.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
 o1=set(bpy.data.objects); RW=mat("ringw",(.02,.03,.03),0,.5,em=4,emc=(.8,.9,1),fog=False); ct=platform_open(RW); e,we,_=rigcar(); e.location=(200,0,0); bpy.context.view_layer.update(); PC=(0,857,.25); group(Matrix.Translation(PC)@Matrix.Rotation(math.pi/2,4,"Z"),o1)
 o1=set(bpy.data.objects); campus_near(); cutpaving(ct)
