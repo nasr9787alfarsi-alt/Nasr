@@ -5,8 +5,10 @@ def nz(x,y,n=7,k=1.):
     for i in range(n): a,p=W[i]; fr=.035*1.75**i*k; o=o+np.sin((x*np.cos(a)+y*np.sin(a))*fr+p+.9*np.sin(y*fr*.6+i))/1.9**i
     return o
 Y1=620.
-def ground(x,y): e=np.clip((y-14)/90,0,1)*(1-sa(500,598,y)); return (1-np.abs(np.sin(nz(x*.42,y*.42)*1.15)))**1.5*11*e+.35*nz(x,y,3,2)*np.clip(y/60,.15,1)*(1-sa(520,600,y))
+def dune(x,y): e=np.clip((y-14)/90,0,1)*(1-sa(500,598,y)); return (1-np.abs(np.sin(nz(x*.42,y*.42)*1.15)))**1.5*11*e+.35*nz(x,y,3,2)*np.clip(y/60,.15,1)*(1-sa(520,600,y))
 def path(y): y=np.asarray(y,float); return (3.2*np.sin(y*.045+.35)*np.clip(y/30,.2,1)+16*np.sin(y*.0145)*np.clip(y/200,0,1))*(1-sa(470,610,y))
+def ground(x,y): # the cable runs in a smooth, wide valley so no dune can ever hide it from the camera
+    x=np.asarray(x,float); y=np.asarray(y,float); c=path(y); k=sa(26,52,y); g=sum(dune(c,y+o)*w_ for o,w_ in((-24,.06),(-16,.12),(-8,.19),(0,.26),(8,.19),(16,.12),(24,.06)))*.45+3.2*k*(1-sa(520,596,y)); w=np.exp(-((x-c)/13.)**4)*k; L=1-.78*sa(4,16,c-x)*(1-sa(150,230,c-x))*k; return dune(x,y)*L*(1-w)+g*w
 R=.70
 def T(f): return f/24.
 def heady(f): return pch([(-1,90),(0,100),(2.2,215),(3.6,330),(5,490),(6,622),(7.2,775),(8.3,905),(9.2,973),(9.9,991),(11,993)],T(f))
@@ -33,6 +35,7 @@ SE=[]
 for k,y in enumerate(cy): m=mat(f"seam{k}",(1,1,1),0,.5,em=0,emc=(.72,.88,1),fog=False); nboxes([((sd*13.9,y,13.5),(.5,.30,20)) for sd in(-1,1)],m); SE.append((y,m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]))
 LT=mat("line",(.75,.9,1),0,.5,em=0,emc=(.70,.88,1),fog=False); LS=LT.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
 BACK=nboxes([((0,1300,150),(1400,4,400))],mat("back",(.004,.010,.022),0,.9))
+nboxes([((0,1290,75),(300,4,152))],bpy.data.materials['back'])
 cars=car(Matrix.Translation((14,1023,0))); st=nboxes([((14,995.6,11),(118,.14,.2))],LT)
 qq=np.linspace(0,math.pi,120); cc=np.array([4,990-27,0]); rp=np.stack([cc[0]+12*np.cos(qq),cc[1]+12*np.sin(qq),np.full(120,.08)],1); _,aa,bb=basis(rp,np.array([0,0,1.])); ARC=Live("arc",mat("line2",(.75,.9,1),0,.5,em=5,emc=(.70,.88,1),fog=False))
 sun(Vector((-.95,.42,.21)).normalized(),11,(1,.56,.27),.012); sun(Vector((-.5,-.6,.8)),.55,(.45,.62,1),.6)
@@ -44,7 +47,7 @@ def win(f): y0=cy_(f)-7; h=heady(f); u=np.linspace(0,1,NP); return y0+(h-y0)*(u 
 def cy_(f): return pch([(-1,-3.5),(0,-3.2),(1.3,1.5),(2.2,17),(3.2,122),(4.6,362),(6.0,602),(7.2,755),(8.4,897),(9.3,951),(10,962),(11,964.5)],T(f))
 def mk(f,y): p=cpath(y,f); s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]); return p,s-s[-1]
 def rawcam(f):
-    t=T(f); y=cy_(f); xo=pch([(0,-1.0),(1.2,-1.25),(2.2,-2.6),(3.4,4.2),(4.7,-4.6),(6,2.4),(7.3,-3.4),(8.5,-4.5),(9.5,-9),(10.5,-11)],t); zo=pch([(0,1.05),(1.2,1.35),(2.2,2.8),(3.4,3.0),(4.7,3.4),(6,2.6),(7.3,2.6),(8.6,3.4),(9.6,6.2),(10.5,7.2)],t)
+    t=T(f); y=cy_(f); xo=pch([(0,-1.0),(1.2,-1.25),(2.2,-2.6),(3.4,4.2),(4.7,-3.0),(6,2.4),(7.3,-3.4),(8.5,-4.5),(9.5,-9),(10.5,-11)],t); zo=pch([(0,1.05),(1.2,1.35),(2.2,2.8),(3.4,3.0),(4.7,3.4),(6,2.6),(7.3,2.6),(8.6,3.4),(9.6,6.2),(10.5,7.2)],t)
     b=cpath(np.array([y]),f)[0]; gx=b[0]+xo; gz=float(np.max(ground(gx+np.array([-2.,0,2]),y+np.array([0.,4,9]))))*(y<600); z=max(b[2]+zo,gz+(.55 if t<1.6 else 1.6)); la=pch([(0,1.5),(1.2,2.1),(2.4,26),(6,24),(8.4,30),(9.6,30),(10.5,28)],t); q=cpath(np.array([y+la]),f)[0]
     tx,tz=q[0]*1.,q[2]+pch([(0,-.1),(1.2,.0),(2.4,3),(6,2.4),(8.4,2.5),(9.6,2.5),(10.5,2)],t); d_=ss(10.2,12.8,t); gx+=2.2*d_; z-=1.0*d_; tz-=1.6*d_; w=ss(9,10,t); tx=tx*(1-w)+2.5*w; roll=.055*math.sin(t*2.1)*ss(2,3,t)*(1-ss(8.4,9.4,t)); lens=pch([(0,42),(1.1,38),(2.4,20),(3,17),(6,16),(8.4,19),(10.5,25)],t)
     return (gx,y,z),(tx,q[1],tz),(math.sin(roll),0,math.cos(roll)),lens,pch([(0,1.25),(1.2,1.9),(2.6,14),(8.4,20),(9.6,28),(10.5,30)],t),pch([(0,.012),(1.4,.006),(2.6,.0015),(8.4,.002),(10.5,.004)],t)
@@ -66,7 +69,7 @@ for m_ in bpy.data.materials:
                 cols=[s_ for s_ in mx_.inputs if s_.type=="RGBA"]; cols[0].default_value=(.75,.32,.16,1); cols[1].default_value=(.02,.05,.11,1); nt.links.new(ge.outputs["Position"],sp.inputs[0]); nt.links.new(sp.outputs["Y"],mr_.inputs[0]); nt.links.new(mr_.outputs[0],mx_.inputs[0]); nt.links.new([s_ for s_ in mx_.outputs if s_.type=="RGBA"][0],nn.inputs[0])
 # the desert follows us in: drifted sand thinning out over the glass, and low sun through the slot
 xs2=np.linspace(-12.5,12.5,90); ys2=np.linspace(Y1-12,Y1+52,200); X2,Y2=np.meshgrid(xs2,ys2); k2=(Y2-Y1+12)/64; Z2=.75*(1-k2)**1.6*(1+.35*np.sin(X2*.5+Y2*.11)+.18*np.sin(X2*1.1-Y2*.23))-.10-.14*k2+.03*np.sin(Y2*2.1+np.sin(X2)); n2,m2=X2.shape; i2,j2=np.meshgrid(np.arange(n2-1),np.arange(m2-1),indexing="ij"); a2=i2*m2+j2; mesh("drift",np.stack([X2,Y2,Z2],-1).reshape(-1,3),np.stack([a2,a2+1,a2+m2+1,a2+m2],-1).reshape(-1,4),SAND)
-area((-9,Y1+3,20),(9,Y1+80,0),14,16000,(1,.54,.25),20)
+area((-9,Y1+3,20),(9,Y1+80,0),14,6500,(1,.60,.34),20)
 camkeys(camf,N)
 if os.environ.get('IRCAM'): camkeys(lambda f:look((2,985,1.0),(10,1012,8.5),(0,0,1),17,24,.001),N)
 def step(f):
