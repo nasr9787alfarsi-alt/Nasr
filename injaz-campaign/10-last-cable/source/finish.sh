@@ -10,5 +10,5 @@ for k in under slit contact leave align; do convert $T/b2/$k.png -quality 90 fra
 convert $T/f/h0251.png -colorspace Gray -contrast-stretch 1%x1% -attenuate .25 +noise Gaussian -colorspace Gray +level-colors '#070001','#ff5a4a' -quality 90 frames/ir.jpg
 python3 storyboard.py
 node pdf.js board.html ../storyboard-the-last-cable.pdf
-python3 brief.py && node pdf.js brief.html ../production-brief.pdf
+python3 brief.py $T/timing.txt && node pdf.js brief.html ../production-brief.pdf
 rm -f board.html brief.html
