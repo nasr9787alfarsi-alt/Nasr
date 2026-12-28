@@ -11,7 +11,7 @@ def note(f,d=1.6,b=.35): t=T(d); return sum(np.sin(2*np.pi*f*k*t)*np.exp(-t*k*1.
 def swell(d,lo,hi,curve=2): t=T(d); return bp(noise(d),lo,hi)*(t/d)**curve
 def click(): t=T(.09); return (bp(noise(.09),1800,9000)*np.exp(-t/.004)*2+np.sin(2*np.pi*2300*t)*np.exp(-t/.012)*.5+np.sin(2*np.pi*240*t)*np.exp(-t/.02)*.7)
 def seg(a,b,x,amp,fi=.4,fo=.4): t=T(b-a); x=x[:len(t)]; e=np.minimum(1,t/fi)*np.minimum(1,(b-a-t)/fo); add(x*e,a,amp)
-add(boom(1.8),0,.8); seg(0,2.3,bp(noise(2.3),900,5200)*(.6+.4*np.sin(T(2.3)*9)),.10,.02,.6)
+add(boom(1.8),0,.8); seg(0,2.3,bp(noise(2.3),900,5200)*(.6+.4*np.sin(T(2.3)*9)),.30,.02,.6)
 t=T(8.2); seg(.4,8.6,np.sin(2*np.pi*41*t)*.6+np.sin(2*np.pi*61.5*t+.4*np.sin(t*1.3))*.3,.34,1.6,.3); seg(1.6,6.05,bp(noise(4.5),160,900),.20,1.5,.05)
 x=2.0
 while x<6.0: add(boom(.35,150,58),x,.50+.05*x); add(bp(noise(.12),2500,9000)*np.exp(-T(.12)/.02),x+.0,.10,.5*np.sin(x*9)); x+=.5 if x<3.5 else .25
@@ -37,6 +37,10 @@ for i,f in enumerate((220,293.7,440)): add(note(f,2.0,.4),F+i*.28,.26,(i-1)*.4)
 add(boom(1.8),F+.56,.6)
 for d,a in((.083,.22),(.171,.15),(.29,.10)): k=int(d*SR); L[k:]+=R[:-k]*a; R[k:]+=L[:-k]*a*.9
 q1,q2=int(10.16*SR),int(10.9*SR); w=np.ones(n); w[q1:q2]=np.maximum(0,1-np.arange(q2-q1)/(.22*SR)); L*=w;R*=w
-m=max(abs(L).max(),abs(R).max()); X=np.tanh(np.stack([L,R],1)/m*1.9)*.89; X[-int(.05*SR):]*=np.linspace(1,0,int(.05*SR))[:,None]
+def phone(x): # small speakers cannot play deep bass: add its overtones so the pulse is still heard
+    l=bp(x,30,220); h=bp(np.tanh(l*5),260,1500); return x+h*.42
+m0=w<1; L,R=phone(L)*w,phone(R)*w
+gain=np.interp(np.arange(n)/SR,[0,8.3,10.9,11,18.2,18.5,25.3,25.6,27,27.3,30],[1.15,1.05,1,2.0,1.7,1.0,1.5,2.4,2.2,1.2,1.2]); L*=gain; R*=gain
+m=max(abs(L).max(),abs(R).max()); X=np.tanh(np.stack([L,R],1)/m*2.6)*.87; X[-int(.05*SR):]*=np.linspace(1,0,int(.05*SR))[:,None]
 f=wave.open(sys.argv[1],"wb"); f.setnchannels(2); f.setsampwidth(2); f.setframerate(SR); f.writeframes((X*32767).astype("<i2").tobytes()); f.close()
 rms=lambda a,b:20*np.log10(np.sqrt((X[int(a*SR):int(b*SR)]**2).mean())+1e-9); print("RMS dB per section",{k:round(rms(*v),1) for k,v in dict(skin=(0,2),chase=(2,6),hall=(6,8.4),strike=(8.4,10.1),silence=(10.3,10.85),recognise=(10.9,12.6),transform=(12.6,18),snap=(18.55,19.2),click=(C,C+.1),crossing=(22.5,25),end=(27.5,29.5)).items()}); print("click",round(C,3),"snap",round(B+143/24,3))
