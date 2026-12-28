@@ -47,3 +47,23 @@ def campus_fade(f0,f1,NF,ss): # the campus recedes into clean navy so only the t
         for q,a,b in zip(E,A,B): q.color=(*[a[i]*(1-u)+b[i]*u for i in range(3)],1); q.keyframe_insert("color",frame=f)
         for mu,ec in T_:
             for s_,v in((mu.inputs[1],-.00028-.12*u**3),(ec.inputs[0],(*[c0[i]*(1-u)+c1[i]*u for i in range(3)],1)),(ec.inputs[1],.75+.25*u)): s_.default_value=v; s_.keyframe_insert("default_value",frame=f)
+
+def campus_near(clear=False): # the campus around the cable's route: paving, lawns, trees, glass buildings on both sides
+    global SKYD
+    STONE=cmat("stone",(.44,.45,.46),0,.40,bump=.02); SEAM=cmat("seam_",(.17,.18,.19),0,.7); LAWN=cmat("lawn",(.055,.13,.035),0,.85); LEAF=cmat("leaf",(.075,.17,.045),0,.55); BARK=cmat("bark",(.13,.095,.07),0,.85); DK=cmat("dkstone",(.12,.13,.145),0,.35,bump=.05); GWALL=cmat("gwall",(.035,.075,.11),.55,.045,coat=1); MULL=cmat("mull",(.55,.58,.61),.9,.3); WHT=cmat("white",(.74,.75,.75),0,.38); INT=cmat("interior",(.3,.25,.2),0,.5,em=.5,emc=(1,.80,.56)); PVB=cmat("pvb",(.012,.030,.085),.4,.15,coat=1)
+    box((0,200,-1.02),(5000,5000,2),STONE,0); nboxes([((x,200,.0),(.35,1700,.05)) for x in np.arange(-620,621,40) if abs(x)>30]+[((0,y,.0),(1300,.35,.05)) for y in np.arange(-60,1300,40)],SEAM)
+    xs=np.linspace(-1,1,2); ys=np.linspace(-30,456,240); c_=path(ys); v=np.stack([np.stack([c_+sd*7.5,ys,np.full(240,.06)],1) for sd in(-1,1)],1).reshape(-1,3); i=np.arange(239)*2; mesh("lane",v,np.stack([i,i+1,i+3,i+2],1),DK); box((0,775,.0),(34,60,.14),DK,0)
+    for sd in(-1,1):
+        box((sd*250,200,.3),(210 if sd<0 else 120,470,1.4),LAWN,.4)
+        for y0,h,fl in((130,150,3),(420,190,4),(820,170,3),(1150,190,4)):
+            x=sd*(430 if y0<700 else 330); o0=set(bpy.data.objects); w=250; d=150; fh=h/fl; nboxes([((0,0,h/2),(d,w,h))],GWALL); nboxes([((0,0,k*fh),(d+18,w+18,5)) for k in range(1,fl+1)],WHT); nboxes([((-sd*(d/2+1),y,h/2),(2.4,1.3,h)) for y in np.arange(-w/2,w/2+1,25)]+[((xx,-w/2-1,h/2),(1.3,2.4,h)) for xx in np.arange(-d/2,d/2+1,25)],MULL); nboxes([((-sd*(d/2+.4),y,k*fh+fh*.8),(.4,21,5)) for k in range(fl) for y in np.arange(-w/2+12,w/2,25) if rng.random()<.7]+[((xx,-w/2-.4,k*fh+fh*.8),(21,.4,5)) for k in range(fl) for xx in np.arange(-d/2+12,d/2,25) if rng.random()<.7],INT); nboxes([((-sd*(d/2+1.8),y,k*fh-10),(.8,23,12)) for k in range(1,fl+1) for y in np.arange(-w/2+12,w/2,25)]+[((xx,-w/2-1.8,k*fh-10),(23,.8,12)) for k in range(1,fl+1) for xx in np.arange(-d/2+12,d/2,25)],PVB); group(Matrix.Translation((x,y0,0)),o0)
+    o0=set(bpy.data.objects); nboxes([((0,0,95),(420,120,190))],GWALL); nboxes([((0,-6,k*47.5),(440,140,5)) for k in range(1,5)],WHT); nboxes([((x,-61,95),(1.3,2.4,190)) for x in np.arange(-210,211,28)],MULL); nboxes([((x,-60.5,k*47.5+38),(24,.4,5)) for k in range(4) for x in np.arange(-196,200,28) if rng.random()<.7],INT); nboxes([((x,-62,k*47.5-10),(26,.8,12)) for k in range(1,5) for x in np.arange(-196,200,28)],PVB); group(Matrix.Translation((0,1420,0)),o0)
+    cl=[(0,0,60,22,22,18),(-13,6,50,16,16,13),(14,-5,52,17,16,13),(2,12,70,15,15,13),(-5,-11,68,15,14,12),(8,4,79,12,12,10)]; t1=foliage("tree1",cl,8000,1.7,LEAF,1); q=np.linspace(0,1,14); tk=line(np.stack([np.sin(q*4),.8*np.sin(q*3),q*53],1),BARK,1.5)
+    if not clear or True:
+        o0=set(bpy.data.objects); L=[(-60+k*46,96,13) for k in range(6)]; nboxes([((x,y,z),(43,25,.8)) for x,y,z in L],PVB,math.radians(32)); nboxes([((x,y,z+.1),(.35,25,.9),(q,0,0)) for x,y,z in L for q in(-21.5,-10.7,0,10.7,21.5)]+[((x,y,z+.1),(43,.35,.9),(0,q,0)) for x,y,z in L for q in(-12.4,0,12.4)],MULL,math.radians(32)); nboxes([((x,y,z-8),(1.2,1.2,14)) for x,y,z in L],MULL); group(Matrix.Translation((0,857,.25))@Matrix.Rotation(math.pi/2,4,'Z'),o0) # solar field beside the platform
+    for i,(x,y) in enumerate([(sd*(205 if sd>0 else 232),y) for y in range(20,440,62) for sd in(-1,1)]+[(sd*x,y) for y,x in((790,125),(860,150),(930,150),(1010,120),(1080,100),(1090,170),(1150,60),(1190,130)) for sd in(-1,1)]):
+        if clear and x>0 and 700<y<1100: continue # keeps the lens clear in the side views
+        for src in(t1,tk): o=src.copy(); S.collection.objects.link(o); s=.95+.5*((i*37)%10)/10; o.location=(x,y,0); o.rotation_euler=(0,0,i*1.7); o.scale=(s,s,s*1.05)
+    for o in(t1,tk): o.location=(0,0,-900)
+    for sd in(-1,1): box((sd*150,930,.5),(150,200,1.6),LAWN,.4)
+    fog(0); [setattr([n for n in m.node_tree.nodes if n.type=="MATH" and n.operation=="MULTIPLY" and not n.inputs[1].is_linked][0].inputs[1],"default_value",-.00045) for m in CAMP]; fogcol((.70,.78,.90)); sky(SKYD)
