@@ -4,7 +4,8 @@ import os,sys
 SH,OD,WD,SP=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]); F0,F1=int(sys.argv[5]),int(sys.argv[6]); ST=int(sys.argv[7]) if len(sys.argv)>7 else 1; FL=[int(a) for a in sys.argv[8].split(",")] if len(sys.argv)>8 else list(range(F0,F1,ST))
 exec(open(__file__.replace("anim.py","world.py")).read())
 _s=open(__file__.replace("anim.py","shots.py")).read(); U=.029; u=lambda p:np.array([x*U for x in p]); exec(_s[_s.index("T=lambda"):_s.index('if SH=="1"')].replace("def coil_tray(ring=WL)","def coil_tray(ring=WL)"))
-LEN={"1":96,"2":72,"3":96,"4":96,"5":162,"6":120}; NF=LEN[SH]; R_=range(-1,NF+2)
+# HND: extra frames at the end, for the blend into the next scene
+LEN={"1":96,"2":72,"3":96,"4":96,"5":162,"6":102}; HND=0 if SH=="6" else 10; NF=LEN[SH]; R_=range(-1,NF+HND+2)
 def ss(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
 def pch(K,t): # smooth path through (frame,value) keys, no overshoot
     x=np.array([k[0] for k in K],float); y=np.array([k[1] for k in K],float); h=np.diff(x); d=np.diff(y)/h; m=np.zeros(len(x))
@@ -84,11 +85,15 @@ if SH=="4":
     P0=np.stack(frame(full)); live=[]; FE=head(); FE.rotation_mode="QUATERNION"
     def step(f):
         for o in live: m=o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(m)
-        live.clear(); H=min(hs(f),tot-.01); a=max(0,H-Lsp+.05); i0,i1=int(a/D),int(H/D); p=full[i0:i1+1]; T_,A_,B_=(q[i0:i1+1] for q in P0); s=np.arange(i0,i1+1)*D; ns=22; sr=CR*math.sin(math.pi/ns)/(1+math.sin(math.pi/ns))*1.10; R=CR-sr; ph=2*np.pi*(s-H)/.30; n=len(p)
+        live.clear(); H=min(hs(f),tot-.01); a=max(0,H-Lsp+.05); i0,i1=int(a/D),int(H/D); p=full[i0:i1+1]; T_,A_,B_=(q[i0:i1+1] for q in P0); s=np.arange(i0,i1+1)*D; ns=22; sr=CR*math.sin(math.pi/ns)/(1+math.sin(math.pi/ns))*1.10; R=CR-sr; ph=2*np.pi*s/.30; n=len(p)
         def bundle(off,Rr,rr,k): c=p[None]+(np.cos(ph[None]+off[:,None])*Rr)[...,None]*A_[None]+(np.sin(ph[None]+off[:,None])*Rr)[...,None]*B_[None]; q=np.arange(k)*2*np.pi/k; v=c[:,:,None]+rr*(np.cos(q)[None,None,:,None]*A_[None,:,None]+np.sin(q)[None,None,:,None]*B_[None,:,None]); i,j=np.meshgrid(np.arange(n-1),np.arange(k),indexing="ij"); j2=(j+1)%k; F=np.stack([i*k+j,i*k+j2,(i+1)*k+j2,(i+1)*k+j],-1).reshape(-1,4); return v.reshape(-1,3),(F[None]+(np.arange(len(off))*n*k)[:,None,None]).reshape(-1,4)
         live.append(mesh("strands",*bundle(np.arange(ns)*2*np.pi/ns,R,sr,5),CU,True)); live.append(mesh("core",*sweep(p,A_,B_,R*.93,12),CUD,True)); live.append(mesh("trace",*bundle((np.array([0,7,14])+.5)*2*np.pi/ns,R+sr*.18,sr*.34,4),GOLD,True))
-        FE.location=p[-1]; FE.rotation_quaternion=Vector(T_[-1]).to_track_quat("Z","Y")
-    SUB=2
+    pq=None
+    for f in np.arange(-1,NF+HND+1,.25): # the tip moves up to a tenth of a turn per frame: quarter-frame keys give a true curved blur
+        i=min(int(min(hs(f),tot-.01)/D),len(full)-1); q=Vector(P0[0][i]).to_track_quat("Z","Y")
+        if pq and q.dot(pq)<0: q.negate()
+        pq=q.copy(); FE.location=full[i]; FE.rotation_quaternion=q; FE.keyframe_insert("location",frame=f); FE.keyframe_insert("rotation_quaternion",frame=f)
+    FE.cycles.use_motion_blur=True; FE.cycles.motion_steps=3
     cams([(-1,(-2.42,-.50,1.40),(.30,-.10,.16),24.5,2.5,5),(0,(-2.42,-.50,1.40),(.30,-.10,.16),24.5,2.5,5),(52,(-2.15,-.42,1.22),(.27,-.10,.13),24.5,2.2,5),(98,(-1.92,-.62,.98),(.25,-.06,.12),24.5,1.95,5)],8)
 if SH=="5":
     RG=mat("ringG",(.2,.6,.2),0,.5,em=2.,emc=(.86,.93,1)); RX=mat("ringR",(.2,.4,.2),0,.5,em=0.,emc=(.42,1,.34)); src=_s[_s.index('if SH=="5":'):_s.index('if SH=="6"')]; src="\n".join(l[4:] for l in src.split("\n")[1:]).replace("coil_tray(GREEN)","coil_tray(RG)").replace("RO+.046,zr-.0125)],GREEN","RO+.046,zr-.0125)],RX").replace("    car(0,","car(0,")
@@ -120,7 +125,7 @@ if SH=="6":
     RG=mat("ringG",(.2,.6,.2),0,.5,em=3.,emc=(.42,1,.34)); daylight(238,30); paving_open(); coil_tray(RG); coil(-.040+CR+.002); campus_open(); r=car(0,brake=2.5); W=rig(r)
     key(P(RG).inputs["Emission Color"],lambda f:tuple(a+(b-a)*ss(6,34,f) for a,b in zip((.42,1,.34,1),(.86,.93,1,1)))); key(ems(RG),lambda f:2.+3*ss(6,34,f)); key(ems(bpy.data.materials["Brakelight"]),lambda f:2.5-1.9*ss(5,10,f))
     ac=2.75; drive(r,W,lambda f:-.5*ac*(max(0,f-9)/24)**2-.0*f)
-    cams([(-1,(-5.35,-5.75,2.05),(-.70,0,.50),29,7.0,8),(0,(-5.35,-5.75,2.05),(-.70,0,.50),29,7.0,8),(46,(-5.3,-5.3,2.25),(-1.10,0,.40),29,6.4,8),(84,(-2.6,-3.35,3.25),(-.12,-.06,.0),29.5,5.0,8),(118,(0,-1.05,4.02),(0,-.25,0),30,4.1,8),(122,(0,-1.05,4.02),(0,-.25,0),30,4.1,8)],9)
+    cams([(-1,(-5.35,-5.75,2.05),(-.70,0,.50),29,7.0,8),(0,(-5.35,-5.75,2.05),(-.70,0,.50),29,7.0,8),(40,(-5.3,-5.3,2.25),(-1.10,0,.40),29,6.4,8),(72,(-2.6,-3.35,3.25),(-.12,-.06,.0),29.5,5.0,8),(100,(0,-1.05,4.02),(0,-.25,0),30,4.1,8),(104,(0,-1.05,4.02),(0,-.25,0),30,4.1,8)],9)
 # ---------- render loop
 S.render.engine="CYCLES"; y=S.cycles; y.samples=SP; y.use_adaptive_sampling=False; y.use_denoising=True; y.max_bounces=6; y.transparent_max_bounces=110 if SH=="5" else 256 if SH in "23" else 16; y.transmission_bounces=4; y.glossy_bounces=4; y.diffuse_bounces=2; y.sample_clamp_indirect=5; y.caustics_reflective=False; y.caustics_refractive=False; S.render.resolution_x=WD; S.render.resolution_y=WD*16//9; S.view_settings.view_transform="AgX"; S.view_settings.look="AgX - Medium High Contrast"; S.render.use_persistent_data=True; S.render.image_settings.file_format="PNG"; S.render.use_motion_blur=SUB==1; S.render.motion_blur_shutter=.42; S.render.fps=24
 for a in bpy.data.actions: # straight interpolation between the per-frame keys
