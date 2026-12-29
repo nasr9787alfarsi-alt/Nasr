@@ -11,7 +11,7 @@ def campus_open(): # view towards +x, +y
     for i,(k,x,y,s) in enumerate([("jacaranda_tree",13,18.5,.44),("jacaranda_tree",27,19,.50),("jacaranda_tree",43,17,.42),("tree_small_02",8,12,1.25),("tree_small_02",18,11,1.45),("jacaranda_tree",56,14,.45),("jacaranda_tree",24,-10,.40),("jacaranda_tree",42,-10,.46),("jacaranda_tree",-6,21,.46),("tree_small_02",27,12,1.35),("jacaranda_tree",64,-14,.44)]): tree(k,x,y,s,i*1.9,.05)
 def coil_tray(ring=WL): platform(False,ring,.040)
 if SH=="1":
-    daylight(238,30); paving_open(); platform(); campus_open(); post(2.35,1.85); car(6.0); camera(u((-140,-101,48)),u((56,-7,16)),23.5,7.0,8)
+    daylight(238,30); paving_open(); platform(); campus_open(); car(6.0); camera(u((-140,-101,48)),u((56,-7,16)),23.5,7.0,8)
 if SH=="2":
     daylight(222,34); paving(); hall(True,True); boxes([((-67,0,.002),(44,2.6,.010))],GRAN,0,"lane")
     x=np.linspace(-78,-20,6000); f=np.clip((-47-x)/12,0,1); f=f*f*(3-2*f); cable(even(np.c_[x,.40*np.sin((x+72.4)*.36)*f,np.full(6000,CR+.007)],.012),trace=3)
@@ -39,13 +39,13 @@ if SH=="5":
     boxes([((-.08,0,.745),(1.86,1.80,.075))],ch,.012,"tray"); boxes([((-.08,s*.88,.715),(1.80,.05,.05)) for s in(-1,1)],ALU,.006); boxes([((x,s*.80,.703),(.05,.05,.012)) for x in np.arange(-.9,.8,.2) for s in(-1,1)],STEEL,.004)
     lathe([(1e-4,zr+.024),(RO+.05,zr+.024)],FER,256); lathe([(RO+.028,zr+.05),(RO+.028,zr-.012),(RO+.055,zr-.012),(RO+.055,zr+.05)],ALU,256,name="house"); lathe([(RO+.036,zr-.0125),(RO+.046,zr-.0125)],GREEN,256); coil(zr,up=-1,name="rx")
     boxes([((x,0,.43),(.03,1.70,.62)) for x in(-1.035,.875)],mat("bulk",(.020,.032,.055),0,.95,Specular_IOR_Level=.06),.008,"bulkhead"); boxes([((x,-.845,.43),(.045,.012,.60)) for x in(-1.035,.875)],ALU,.004,"edge")
-    field(z0+CR,zr-CR)
+    waves(z0+CR,zr-CR); field(z0+CR,zr-CR,power=0.,base=.05)
     glow=area((0,8.6,1.6),(0,20,1.6),9,1); bpy.data.objects.remove(glow); area((0,5.5,2.2),(0,9,1.8),5,420,(.28,.55,1),2.2)
     area((-2.4,-3.4,3.2),(0,0,.95),2.6,260,(1,.95,.88)); area((3.2,-2.6,1.6),(.8,0,.6),1.6,120,(.80,.90,1)); area((0,3.2,2.9),(0,0,.9),3.5,220,(.62,.80,1),.8)
     area((0,-1.5,.06),(0,.2,.68),2.6,9,(1,.86,.70),.5); area((0,.0,.02),(0,0,.68),.42,3.0,(1,.86,.70)); area((0,0,.625),(0,0,0),.42,1.6,(1,.86,.70)); area((0,1.7,.10),(0,0,.68),2.6,16,(1,.84,.68),.5); area((0,1.9,.60),(0,0,0),2.6,14,(1,.84,.68),.5); area((0,2.2,.55),(0,-.2,0),2.4,7,(1,.92,.84),.4)
     area((-2.9,-2.2,.7),(-1.5,-.9,.4),1.0,60,(1,.96,.9)); camera((-.20,-2.22,.345),(-.10,0,.46),13.6,1.9,11)
 if SH=="6":
-    daylight(238,30); paving_open(); coil_tray(); coil(-.040+CR+.002); campus_open(); car(-3.45,brake=2.5); post(2.35,1.85); camera((-5.3,-5.3,2.25),(-1.22,.0,.42),29,6.2,8)
+    daylight(238,30); paving_open(); coil_tray(); coil(-.040+CR+.002); campus_open(); car(-3.45,brake=2.5); camera((-5.3,-5.3,2.25),(-1.22,.0,.42),29,6.2,8)
 if SH=="7": # copper turn that settles around the untouched logo (transparent picture, placed behind the text layout)
     W=bpy.data.worlds.new("w"); S.world=W; next(x for x in W.node_tree.nodes if x.type=="BACKGROUND").inputs[0].default_value=(.05,.08,.13,1); S.render.film_transparent=True
     th=np.linspace(0,2*np.pi*2.0,6000); r=1.0+.050*th/(2*np.pi)+.9*np.clip((th/(2*np.pi)-1.55)/.45,0,1)**2.2; a0=math.radians(-60); cable(even(np.c_[r*np.cos(a0+th),r*np.sin(a0+th),np.zeros(6000)],.006),ns=22,trace=2)

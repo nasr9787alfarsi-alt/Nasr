@@ -74,7 +74,7 @@ def camera(p,t,lens,focus=None,f=5.6,roll=0): # lens values match the film (24 m
     if focus: c.dof.use_dof=True; c.dof.focus_distance=focus; c.dof.aperture_fstop=f
     return o
 def render(out,w=540,spp=48):
-    S.render.engine="CYCLES"; y=S.cycles; y.samples=spp; y.use_adaptive_sampling=True; y.adaptive_threshold=.02; y.use_denoising=True; y.max_bounces=8; y.transparent_max_bounces=24; y.transmission_bounces=6; y.glossy_bounces=5; y.diffuse_bounces=3; y.sample_clamp_indirect=6; y.caustics_reflective=False; y.caustics_refractive=False; S.render.resolution_x=w; S.render.resolution_y=w*16//9; S.view_settings.view_transform="AgX"; S.view_settings.look="AgX - Medium High Contrast"; S.render.use_persistent_data=False; S.render.filepath=out; S.render.image_settings.file_format="PNG"; bpy.ops.render.render(write_still=True)
+    S.render.engine="CYCLES"; y=S.cycles; y.samples=spp; y.use_adaptive_sampling=True; y.adaptive_threshold=.02; y.use_denoising=True; y.max_bounces=8; y.transparent_max_bounces=160; y.transmission_bounces=6; y.glossy_bounces=5; y.diffuse_bounces=3; y.sample_clamp_indirect=6; y.caustics_reflective=False; y.caustics_refractive=False; S.render.resolution_x=w; S.render.resolution_y=w*16//9; S.view_settings.view_transform="AgX"; S.view_settings.look="AgX - Medium High Contrast"; S.render.use_persistent_data=False; S.render.filepath=out; S.render.image_settings.file_format="PNG"; bpy.ops.render.render(write_still=True)
 # ---------- free assets
 def append(f):
     with bpy.data.libraries.load(f"{A}/bl/{f}.blend") as (a,b): b.objects=list(a.objects)
@@ -227,16 +227,27 @@ def post(x,y,r=0): # slim station post with one status light
 
 # ---------- storage hall: x from HX0 to HX1, corridor along x
 HX0,HX1=-45.,-12.
-PITCH=2.62
-def cabinet(x,sd,level=.62): # storage unit: thick steel housing, two flat battery modules set back in it, one battery-shaped level gauge
+PITCH=2.62; BACK=Matrix.Translation((0,.075,0))
+def cabinet(x,sd,level=.62): # battery energy-storage unit: heavy steel housing, 3 x 2 large modules with their cells and copper links in view, one battery-shaped level gauge
     M=Matrix.Translation((x,sd*1.28,0))@Matrix.Rotation(0 if sd>0 else math.pi,4,"Z") # front faces local -y
-    W=2.46; boxes([((s*(W/2-.05),.44,1.17),(.10,.92,2.26)) for s in(-1,1)]+[((0,.44,z),(W,.92,.10)) for z in(.19,2.25)]+[((0,.47,1.2),(W-.1,.80,2.0))],CAB,.014,"cab",M); boxes([((0,.47,.07),(W-.08,.84,.14))],DARK,.004,"plinth",M); boxes([((s*(W/2-.05),-.022,.05+.12*k),(.10,.004,.05)) for s in() for k in range(2)] or [((0,.5,.07),(.1,.1,.1))],DARK,0,"x",M)
-    boxes([((s*.565,.030,1.22),(1.10,.05,1.90)) for s in(-1,1)],CABD,.012,"module",M)
-    boxes([((-.565+dx,.000,1.22),(.030,.03,1.62)) for dx in np.arange(-.42,.43,.14)],CABD,.008,"rib",M) # pressed ribs, as on a sealed battery module
-    boxes([((.565+.46,-.012,1.15),(.026,.034,.34)),((-.08,-.012,1.15),(.026,.034,.34))],STEEL,.006,"handle",M); boxes([((.565,.002,.52+k*.042),(.74,.012,.016),0,.5) for k in range(4)],DARK,0,"vent",M)
-    G=(.50,0,1.33); boxes([((.50,.002,1.33),(.50,.022,1.00)),((.50,.002,1.86),(.20,.022,.07))],STEEL,.018,"gframe",M); boxes([((.50,-.010,1.33),(.44,.008,.94))],BLACKG,.006,"gauge",M)
-    n=10; bx=lambda k:((.50,-.0155,.915+k*.092),(.36,.003,.074)); boxes([bx(k) for k in range(n) if (k+.5)/n<=level],LEVEL,0,"lvl",M); boxes([bx(k) for k in range(n) if (k+.5)/n>level],LEVOFF,0,"lvo",M)
-    boxes([((s*(W/2-.05),-.024,z),(.03,.012,.03)) for s in(-1,1) for z in(.3,.9,1.5,2.1)],STEEL,.004,"bolt",M); boxes([((0,.50,2.38),(.40,.34,.18))],DARK,.01,"stub",M); boxes([((dx,.50,2.52),(.05,.10,.20)) for dx in(-.12,0,.12)],CUF,.004,"drop",M)
+    W=2.46; boxes([((s*(W/2-.055),.44,1.17),(.11,.92,2.26)) for s in(-1,1)]+[((0,.44,z),(W,.92,.13)) for z in(.17,2.235)]+[((0,.58,1.2),(W-.1,.64,2.0)),((.575,.40,1.2),(.07,.80,2.0))],CAB,.016,"cab",M); boxes([((0,.47,.05),(W-.08,.84,.10))],DARK,.004,"plinth",M)
+    boxes([((s*(W/2-.055),-.024,z),(.034,.014,.034)) for s in(-1,1) for z in(.3,.9,1.5,2.1)],STEEL,.004,"bolt",M)
+    B=lambda L,m,b,n: boxes(L,m,b,n,M@BACK); body=[];lid=[];rib=[];foot=[];neg=[];pos=[];mark=[];bar=[];hv=[];col=[]; mw,mh=.76,.62
+    boxes([((-.28,.40,1.165),(1.70,.80,.13)),((-.283,.40,1.2),(.075,.80,2.0)),((.575,.40,1.2),(.07,.80,2.0))],CAB,.012,"bays",M) # every battery block sits in its own closed bay
+    boxes([((-.28,.255,z),(1.66,.01,.90)) for z in(.70,1.70)],BAYB,0,"bayback",M); boxes([((cx,.05,z),(.62,.03,.014)) for cx in(-.71,.135) for z in(1.093,2.163)],BAYL,0,"baylight",M)
+    for cx in(-.71,.135):
+        for z0 in(.245,1.24):
+            body.append(((cx,.10,z0+mh/2),(mw,.30,mh))); lid.append(((cx,.10,z0+mh+.012),(mw+.016,.316,.05))); foot.append(((cx,.10,z0+.022),(mw+.016,.316,.044)))
+            rib+=[((cx+d,-.054,z0+.195),(.052,.016,.23)) for d in np.linspace(-.29,.29,6)]
+            for sx,L_ in((-1,neg),(1,pos)): col.append(((cx+sx*.235,.02,z0+mh+.048),(.135,.13,.03))); L_.append(((cx+sx*.235,.02,z0+mh+.088),(.075,.075,.07)))
+            mark+=[((cx+.235,-.056,z0+.465),(.165,.012,.040)),((cx+.235,-.056,z0+.465),(.040,.012,.165)),((cx-.235,-.056,z0+.465),(.165,.012,.040))]
+    for z0 in(.245,1.24): bar.append(((-.2875,.02,z0+mh+.132),(.47,.050,.018))); hv.append(((.135+.36,.02,z0+mh+.132),(.32,.034,.024)))
+    B(body,CELL,.028,"body"); B(lid,LID,.012,"lid"); B(foot,LID,.008,"foot"); B(rib,CELL,.010,"rib"); B(col,DARK,.006,"collar"); B(neg,ALU,.012,"neg"); B(pos,REDP,.012,"pos"); B(mark,MARK,.003,"mark"); B(bar,CUF,.004,"bar"); B(hv,ORANGE,.008,"hv")
+    boxes([((.86,.030,1.20),(.50,.05,1.93))],CABD,.012,"gdoor",M); boxes([((.86,.002,1.36),(.36,.022,.98)),((.86,.002,1.88),(.15,.022,.07))],STEEL,.018,"gframe",M); boxes([((.86,-.010,1.36),(.30,.008,.92))],BLACKG,.006,"gauge",M)
+    n=8; bx=lambda k:((.86,-.0155,.965+k*.113),(.235,.003,.092)); boxes([bx(k) for k in range(n) if (k+.5)/n<=level],LEVEL,0,"lvl",M); boxes([bx(k) for k in range(n) if (k+.5)/n>level],LEVOFF,0,"lvo",M)
+    boxes([((.86,-.005,.60),(.026,.034,.30))],STEEL,.006,"handle",M); o=mesh("hvsign",[(.78,-.0,.33),(.94,-.0,.33),(.86,-.0,.468)],[(0,1,2)],YEL); o.matrix_world=M
+    boxes([((0,.50,2.36),(.40,.34,.16))],DARK,.01,"stub",M); boxes([((dx,.50,2.52),(.05,.10,.20)) for dx in(-.12,0,.12)],CUF,.004,"drop",M)
+CELL=mat("cell",(.030,.088,.20),.1,.42,coat=.35,var=.05); ORANGE=mat("hvorange",(.62,.17,.03),0,.45,coat=.2); REDP=mat("positive",(.60,.035,.02),0,.4); MARK=mat("mark",(.80,.82,.84),0,.5); LID=mat("lid",(.42,.45,.48),.3,.4); BAYB=mat("bayback",(.20,.23,.27),.2,.6); BAYL=mat("baylight",(1,1,1),0,.5,em=3,emc=(1,.97,.92)); YEL=mat("hvyellow",(.85,.55,.03),0,.5)
 CUF=mat("busbar",(.80,.40,.23),1,.27,var=.06)
 CAB=mat("cab",(.050,.066,.092),.5,.38,var=.05); CABD=mat("cabdoor",(.40,.425,.45),.55,.36,coat=.15,var=.05); LEVEL=mat("level",(.1,.3,.1),0,.4,em=1.25,emc=(.52,1,.46)); LEVOFF=mat("leveloff",(.03,.05,.04),0,.3)
 def hall(front=True,inside=True):
@@ -263,7 +274,7 @@ def hall(front=True,inside=True):
         boxes([((x+s_*.45,s*1.54,1.75),(1.2,.02,3.4)) for s in(-1,1)],WL if 0 else WHITE,0,"reveal")
 GLASSD=pane("paned",(.10,.13,.15),.24)
 # ---------- field between the coils: a clear shell with a few thin, soft ripples that travel upwards
-def field(z0,z1,r=.40,n=7,power=1.):
+def field(z0,z1,r=.40,n=7,power=1.,base=.030):
     m=bpy.data.materials.new("field"); N=m.node_tree.nodes; N.clear(); K=m.node_tree.links.new; g=N.new("ShaderNodeNewGeometry"); sp=N.new("ShaderNodeSeparateXYZ"); K(g.outputs["Position"],sp.inputs[0]); r_=N.new("ShaderNodeMapRange"); r_.inputs[1].default_value=z0; r_.inputs[2].default_value=z1; K(sp.outputs[2],r_.inputs[0])
     def M(op,a,b=None):
         q=N.new("ShaderNodeMath"); q.operation=op
@@ -273,6 +284,16 @@ def field(z0,z1,r=.40,n=7,power=1.):
             else: K(v,q.inputs[i])
         return q.outputs[0]
     h=r_.outputs[0]; an=M("ARCTAN2",sp.outputs[1],sp.outputs[0]); ph=M("ADD",M("POWER",h,.82),M("ADD",M("MULTIPLY",M("SINE",M("ADD",M("MULTIPLY",an,2),.6)),.007),M("MULTIPLY",M("SINE",M("ADD",M("MULTIPLY",an,5),2.)),.0025))); cs=M("ADD",M("MULTIPLY",M("COSINE",M("MULTIPLY",ph,2*math.pi*n)),.5),.5); w=M("ADD",M("POWER",cs,70.),M("MULTIPLY",M("POWER",cs,7.),.10)); lw=N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=.5; rim=M("ADD",M("MULTIPLY",M("POWER",lw.outputs["Facing"],1.6),.75),.22)
-    env=M("POWER",M("SINE",M("MULTIPLY",M("ADD",M("MULTIPLY",h,.94),.03),math.pi)),.55); st=M("MULTIPLY",M("MULTIPLY",M("ADD",M("MULTIPLY",w,1.0*power),.030*power),rim),env)
+    env=M("POWER",M("SINE",M("MULTIPLY",M("ADD",M("MULTIPLY",h,.94),.03),math.pi)),.55); st=M("MULTIPLY",M("MULTIPLY",M("ADD",M("MULTIPLY",w,1.0*power),base),rim),env)
     e=N.new("ShaderNodeEmission"); e.inputs[0].default_value=(.45,1,.36,1); K(st,e.inputs[1]); t=N.new("ShaderNodeBsdfTransparent"); a=N.new("ShaderNodeAddShader"); K(e.outputs[0],a.inputs[0]); K(t.outputs[0],a.inputs[1]); o=N.new("ShaderNodeOutputMaterial"); K(a.outputs[0],o.inputs[0])
     q=np.linspace(0,1,160); lathe([(r+.075*math.sin(math.pi*x),z0+(z1-z0)*x) for x in q],m,256,name="field")
+
+def waves(z0,z1,n=4,R0_=.50,R1_=.40): # wavefronts leaving the ground coil: soft domes, crisp on the leading (upper) face, fading behind; they rise towards the car
+    for k in range(n):
+        u=(k+.5)/n; zb=z0+(z1-z0)*(k+.12)/n; R=R0_+(R1_-R0_)*u; H=.080
+        for j,(dz,st) in enumerate([(-.0035*q_,1. if q_==0 else .20*(1-q_/12)**1.6) for q_ in range(12)]):
+            m=bpy.data.materials.new("wave"); N=m.node_tree.nodes; N.clear(); K=m.node_tree.links.new; g=N.new("ShaderNodeNewGeometry"); ln=N.new("ShaderNodeVectorMath"); ln.operation="LENGTH"; fl=N.new("ShaderNodeVectorMath"); fl.operation="MULTIPLY"; fl.inputs[1].default_value=(1/R,1/R,0); K(g.outputs["Position"],fl.inputs[0]); K(fl.outputs[0],ln.inputs[0])
+            r=N.new("ShaderNodeMapRange"); r.interpolation_type="SMOOTHSTEP"; r.inputs[1].default_value=1.; r.inputs[2].default_value=.62; K(ln.outputs["Value"],r.inputs[0]); lw=N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=.5; p=N.new("ShaderNodeMath"); p.operation="POWER"; p.inputs[1].default_value=WP; K(lw.outputs["Facing"],p.inputs[0]); a=N.new("ShaderNodeMath"); a.operation="MULTIPLY"; K(p.outputs[0],a.inputs[0]); K(r.outputs[0],a.inputs[1]); b=N.new("ShaderNodeMath"); b.operation="MULTIPLY"; b.inputs[1].default_value=WS*st; K(a.outputs[0],b.inputs[0])
+            e=N.new("ShaderNodeEmission"); e.inputs[0].default_value=(.45,1,.36,1); K(b.outputs[0],e.inputs[1]); t=N.new("ShaderNodeBsdfTransparent"); ad=N.new("ShaderNodeAddShader"); K(e.outputs[0],ad.inputs[0]); K(t.outputs[0],ad.inputs[1]); o=N.new("ShaderNodeOutputMaterial"); K(ad.outputs[0],o.inputs[0])
+            q=np.linspace(1e-3,1,60); w=lathe([(R*x,zb+dz+H*(1-x*x)) for x in q],m,192,name="wave"); w.visible_shadow=False; w.visible_diffuse=False
+WP,WS=16.,1.10
