@@ -23,8 +23,11 @@ TH=np.radians(-58); NX,NY=np.cos(TH),np.sin(TH)
 def strand(d,l):
     n=np.sqrt(np.clip(1-d*d,0,1)); a=np.arcsin(np.clip(d,-1,1)); st=abs(np.sin(a*4.2+l*.0055)); sh=.25+.75*np.clip(n*.75-d*.45,0,1); sp=np.clip(n*.8-d*.6,0,1)**22; c=(.42+.58*st**.6)*sh
     return np.stack([c*88,c*132,c*214],-1)+(sp*st*150)[...,None]*np.float32([.72,.88,1.])
-def whip(e,f): # 1 to 2: the camera swings from the platform to the solar field, same direction on both sides of the cut
-    q=(lambda t:ss(-9,3,t-e)**1.6) if f<e else (lambda t:1-ss(-3,10,t-e)); im=load(1,f-AT[0]) if f<e else load(2,f-e); return blurred(lambda t:warp(im,[[1,0,(-1040*q(t) if f<e else 1040*(1-ss(-3,10,t-e)))],[0,1,0]]),f,21,.8)
+def whip(e,f): # 1 to 2: one fast pan from the platform to the solar field; the two places stand side by side, melted together where they meet and streaked by the speed
+    a=load(1,f-AT[0]); b=load(2,f-e); q=lambda t:ss(-8,8,t-e); ov=int(460*np.sin(np.pi*q(f))) if 0<q(f)<1 else 0; r=np.linspace(0,1,ov,dtype=np.float32); r=(r*r*(3-2*r))[None,:,None]; D_=2*W-ov
+    L=np.concatenate([a[:,:W-ov],a[:,W-ov:]*(1-r)+b[:,:ov]*r,b[:,ov:]],1); o=lambda t:(W-ov)*q(t); v=.75*W*(q(f+.5)-q(f-.5)); w=int(min(560,max(0,v-6)*4.6))|1
+    if w>2: w1=max(3,int(w*.62)|1); P0=cv2.copyMakeBorder(L,0,0,w,w,cv2.BORDER_REPLICATE); P0=cv2.blur(cv2.blur(P0,(w1,1)),(w1,1)); L=P0[:,w:w+D_]
+    return cv2.warpAffine(L,np.float32([[1,0,-o(f)],[0,1,0]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 DOOR=(518.,880.)
 def door(e,f): # 2 to 3: through the entrance; the door frame passes close to the lens and uncovers the first storage unit
     a=load(2,f-AT[1]); b=load(3,f-e); hw=300.

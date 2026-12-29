@@ -37,7 +37,7 @@ def drive(root,W,xf,rad=.372): # xf(frame): position along x; the car faces -x. 
     x0=xf(0); z0=root.location.z; ac=np.array([xf(f+2)-2*xf(f)+xf(f-2) for f in R_])/4*576; ac=np.convolve(np.pad(ac,4,mode="edge"),np.ones(9)/9,"valid")
     for f,a in zip(R_,ac):
         x=xf(f); root.location=(x,0,z0); root.rotation_euler=(max(-.006,min(.006,-a*.0011)),0,-math.pi/2); root.keyframe_insert("location",frame=f); root.keyframe_insert("rotation_euler",frame=f)
-        for w,q,s in W: w.rotation_quaternion=q@Quaternion((1,0,0),s*(x0-x)/rad); w.keyframe_insert("rotation_quaternion",frame=f)
+        for w,q,s in W: n_=q@Quaternion((1,0,0),s*(x0-x)/rad); w.rotation_quaternion=-n_ if f!=R_[0] and n_.dot(w.rotation_quaternion)<0 else n_; w.keyframe_insert("rotation_quaternion",frame=f)
 def head(): # steel ferrule that closes the front end of the cable; its local +z points forward
     return lathe([(1e-4,.034),(.010,.034),(.0165,.028),(.0215,.018),(.0215,-.030),(.0200,-.034)],STEEL,48,name="ferrule")
 def reveal(hf): # the cable exists only behind its head (x < head): shader cut, the geometry never changes
