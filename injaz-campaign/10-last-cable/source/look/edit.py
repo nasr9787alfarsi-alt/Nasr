@@ -54,7 +54,7 @@ def match(f): # 4 to 5: daylight falls away around the coil, then a hard cut wit
     im=load("5",f-360); e=1-(1-ss(-6,18,f-360))/(1-ss(-6,18,0)); z=lerp(1.9,1.,e); return warp(im,zoom(*C5,z,lerp(C4[0],C5[0],e),lerp(C4[1],C5[1],e)))
 def wave(f): # 5 to 6: one more wavefront leaves the coils and opens the next scene
     a=load("5",min(f-360,171)); b=load("6",f-522); u=(f-521)/12; r=lerp(5,1120,u**1.7); asp=lerp(.55,1.,min(1,u*1.3)); d=np.hypot(X-280,(Y-515)/asp)-r; so=lerp(34,120,u)
-    m=np.clip(.5-d/so,0,1)[...,None]; m=m*m*(3-2*m); g=(np.exp(-(d/(so*.33))**2)*.34*(1-.6*u))[...,None]; im=a*(1-m)+b*m; return im+(np.float32([190,255,200])-im)*g
+    m=np.clip(.5-d/so,0,1)[...,None]; m=m*m*(3-2*m)*ss(520,526,f); g=(np.exp(-(d/(so*.33))**2)*.34*(1-.6*u))[...,None]; im=a*(1-m)+b*m; return im+(np.float32([190,255,200])-im)*g
 def coil(f): # 6 to 7: the last coil turns, unwinds into the copper ring, and the logo lands on the spoken name
     n=f-(END-XF); g=load("6",min(f-522,101)); e=ss(602,622,f); cx,cy,rx,ry=C6; R=334*RS; sx,sy=lerp(1,R/rx,e),lerp(1,R/ry,e); tx,ty=lerp(cx,CX,e),lerp(cy,CY,e)
     M=np.float32([[sx,0,tx-cx*sx],[0,sy,ty-cy*sy]]); im=warp(g,M); d=np.hypot((X-tx)/(rx*sx),(Y-ty)/(ry*sy)); k=ss(604,617,f); m=(np.clip((d-1.0)/.12,0,1)*k)[...,None]; inn=(np.clip((.42-d)/.06,0,1)*k)[...,None]; im=im*(1-m)+NAVY*m; im=im*(1-inn)+NAVY*inn
@@ -79,6 +79,7 @@ def frame(f):
     else: sh,a,n=next(s for s in SHOTS if s[1]<=f<s[1]+s[2]); im=load(sh,f-a)
     for k,a,b in TX:
         if a<=f<b: im=over(im,P[k],ss(0,9,f-a+1)*(1-ss(0,7,f-(b-8)) if b<900 else 1))
+    if f>=626: im=warp(im,zoom(270,480,1+.035*(f-626)**2/((f-626)+20)/82,270,480),cv2.BORDER_REPLICATE) # the end card keeps breathing: one slow push, never a freeze
     return np.clip(over(im,P["mark"],1 if f<END-XF else 0),0,255).astype(np.uint8)
 if __name__=="__main__":
     w=wave.open(VO); sr=w.getframerate(); v=np.frombuffer(w.readframes(-1),np.int16).reshape(-1,w.getnchannels()).mean(1)/32768; a=np.zeros(30*sr)
