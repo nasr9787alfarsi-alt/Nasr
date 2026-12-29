@@ -1,4 +1,4 @@
-# Asset sources and licences: improved stills for "The Last Cable"
+# Asset sources and licences: "The Last Cable"
 
 Nothing here was bought. Checked on 29 December 2026.
 
@@ -40,6 +40,17 @@ From Poly Haven, all CC0 (public domain): https://polyhaven.com/license
 ## Made for this project
 
 Buildings, paving, charging platform, solar panels, storage hall and battery units, cable, coils, magnetic-field ripples, hedges and grass. Source: `source/look/`.
+
+## Sound (no credit required, nothing bought)
+
+| Part | Source | Licence |
+|---|---|---|
+| Narration | Computer-generated female voice made with VoxCPM2 by OpenBMB (https://huggingface.co/openbmb/VoxCPM2). The voice was invented from a written description. No recording of a real person was given to the engine | Apache License 2.0, commercial use allowed |
+| Music | Original composition written for this film: `source/look/audio/music.py`. No existing tune or loop | Our own work |
+| Instruments in the music | MuseScore General soundfont, played with FluidSynth | MIT License (some parts CC0 or public domain) |
+| Sound effects | All synthesised for this film: `source/look/audio/sfx.py`. No recordings or sample packs | Our own work |
+
+The advertisement supplied as a voice reference was used only to study performance. No sound from it is in the film.
 
 ## Fonts
 

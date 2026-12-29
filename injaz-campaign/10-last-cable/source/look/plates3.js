@@ -4,6 +4,7 @@ const css=`@font-face{font-family:M;font-weight:200 800;src:url(${F}manrope-lati
 const T={1:['ماذا لو أصبح شحن سيارتك…<br>بلا أسلاك؟','تصوّر مستقبلي'],2:['من ضوء الشمس…<br>تبدأ الطاقة.'],3:['تُخزَّن<br>لتكون جاهزة للاستخدام.'],4:['من كابل…<br>إلى ملف إرسال في المنصة'],5:['',''],6:['تقنية تفتح آفاقاً جديدة<br>للشحن الذكي.','تصوّر مستقبلي']};
 const E=(c,st,x)=>`<div class="${c}" style="${st}">${x}</div>`,S={};
 for(const k of [1,2,3,4,5,6])S['s'+k]=E('sh','','')+E('t','',T[k][0])+(T[k][1]?E('s','',T[k][1]):'');
+const lt='top:1040px;height:880px;background:linear-gradient(#01162e00,#01162e96 20%,#01162e9c 44%,#01162e30 66%,#01162e00 88%)';for(const k of [2,3])S['s'+k]=E('sh',lt,'')+E('t','',T[k][0]);
 S.s4=E('','position:absolute;left:0;right:0;top:470px;height:480px;background:linear-gradient(#01162e00,#01162e9a 32%,#01162e9a 66%,#01162e00)','')+E('t','top:592px;left:60px;right:60px;font-size:76px',T[4][0]);S.s6=E('sh','','')+E('t','top:1272px;font-size:74px',T[6][0])+E('s','top:1474px;font-size:36px',T[6][1]);
 const C='left:0;right:0;text-align:center;';S.s5=E('sh','top:1250px;height:670px','')+E('t','top:1376px;font-size:64px;left:30px;right:30px','نقل الطاقة بالحث الكهرومغناطيسي')+E('s','top:1462px;font-size:38px;left:0;right:0','المسافة مكبّرة للتوضيح');
 S.tx=E('l',C+'top:1286px','ملف الإرسال');S.rx=E('l',C+'top:604px','ملف الاستقبال');

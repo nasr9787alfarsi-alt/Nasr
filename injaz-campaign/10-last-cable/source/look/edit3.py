@@ -29,8 +29,8 @@ DOOR=(518.,880.)
 def door(e,f): # 2 to 3: through the entrance; the door frame passes close to the lens and uncovers the first storage unit
     a=load(2,f-AT[1]); b=load(3,f-e); hw=300.
     def g(t):
-        k=max(0,min(1,(t-(e-18))/24)); z=1+2.6*k**2.2; im=warp(a,zoom(*DOOR,z,lerp(DOOR[0],500,k),lerp(DOOR[1],940,k))); p=lerp(W+hw+80,-hw-80,(t-(e-7))/14); d=(X-p)/hw; m=np.clip((1-abs(d))*hw/80,0,1)[...,None]; base=np.where((d>0)[...,None],b,im)
-        sh=np.clip(.62-.40*d,0.15,1.)[...,None]*np.float32([150,146,140]); return base*(1-m)+sh*m
+        k=max(0,min(1,(t-(e-18))/24)); z=1+2.6*k**2.2; im=warp(a,zoom(*DOOR,z,lerp(DOOR[0],500,k),lerp(DOOR[1],940,k))); p=lerp(W+hw+80,-hw-80,(t-(e-7))/14); d=(X-p)/hw; m=np.clip((1-abs(d))*hw/26,0,1)[...,None]; base=np.where((d>0)[...,None],b,im)
+        sh=np.where(d<.42,.92-.10*d,.50-.16*(d-.42))[...,None]*np.float32([205,210,212])*np.clip(1.08-Y/H*.30,0,1)[...,None]; return base*(1-m)+sh*m
     return blurred(g,f,9,.8)
 def sweep(e,f): # 3 to 4: the cable itself passes the lens and leaves the platform behind it
     a=load(3,f-AT[2]); b=load(4,f-e); HW=500.; R=1120+HW
