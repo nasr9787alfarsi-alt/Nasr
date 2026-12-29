@@ -52,7 +52,9 @@ travel("s3",3,[(0,-36.2),(30,-33.4),(60,-26.5),(96,-9.5)],.13,-.1,.1)
 # ---- 4 winding: everything below is driven by the turning of the coil in the picture
 tr=lambda f:np.where(f>22,pch([(22,0),(40,.55),(56,2.1),(72,4.7),(86,6.9),(102,8.),(112,8.)],np.maximum(f,22)),0.); f4=frames(4); n4=slow(lambda i:tr(f4[i])); v4=vel(tr,4); w=np.clip(v4/4.5,0,1.2); m=cut(4,.03,.12)
 add("s4",flt(nz(30),[600,2400])*ss(0,8,f4)*(1-ss(17,22,f4))*m,0,.10,.1); lock=shot(4,22); add("s4",clunk(150),lock,.42); add("s4",bell(523,1.2,.28,((1,1),(2.76,.6),(5.4,.35),(8.93,.18))),lock+.004,.11)
-ph=n4*2*np.pi; pa=.45*np.sin(ph); fr=flt(nz(30),[1100,3600])*w**.7*(.6+.4*np.sin(ph)**2)+flt(nz(30),[3600,9000])*w**1.2*.45+flt(nz(30),[140,420])*w*.7; add("s4",fr*m,0,.15,pa) # copper drawn over the groove
+ph=n4*2*np.pi; pa=.45*np.sin(ph); wl=.17*n4+.0085*n4*n4; gr=np.maximum(0,np.sin(2*np.pi*wl*150))**6 # strands of the cable pass the groove one by one: the grain rate is the length really drawn in
+exc=nz(30)*(.12+gr)*np.clip(w,0,1.2)**.8; fr=sum(a_*flt(exc,[q_*.965,q_*1.035]) for q_,a_ in((410,1.1),(735,1.5),(1180,1.6),(1870,1.25),(2790,.8)))*2.2+flt(exc,[140,420])*.8+flt(exc,[3600,8000])*.10 # resonances of a copper bundle, almost no hiss
+add("s4",fr*m,0,.21,pa) # copper drawn over the groove
 sg=(osc(196*2**(n4/8*7/12))*.5+osc(392.8*2**(n4/8*7/12))*.28+osc(196*2.76*2**(n4/8*7/12))*.16)*np.clip(w*1.3,0,1)*(.8+.2*np.sin(ph*2)); add("s4",sg*m,0,.075,-pa*.6) # the metal sings and climbs a fifth
 drum=(osc(46+9*w)+.4*osc(92+18*w))*np.clip(w*1.4,0,1); add("s4",drum*m,0,.17)
 F=np.linspace(22,102,8000); C=tr(F); L=.17*C+.0085*C*C; L/=L[-1]
@@ -63,15 +65,16 @@ end=shot(4,102); add("s4",clunk(110),end,.38); add("s4",bell(440,1.6,.45,((1,1),
 # ---- 5 the transfer
 H5=T0[4]; add("s5",boom(82,36,2.8,.8),H5,.42); add("s5",bell(293.7,2.6,.7,((1,1),(2.0,.5),(2.76,.35),(5.4,.15))),H5,.09)
 x5=lambda f:2.1*np.maximum(0,1-f/30)**2; a,b,c=ev(vel(x5,5)); add("s5",(a*.5+b*.5+c*.8)*cut(5,.02,.1),0,.36,np.interp(tt,[H5,H5+1.3],[.5,0])); f5=frames(5); op=ss(34,56,f5); gop=slow(lambda i:np.gradient(op[i])); gop/=gop.max(); add("s5",(flt(nz(30),[500,2600])*.5+osc(210+260*op)*.20)*np.sqrt(np.clip(gop,0,1)),0,.10) # the body opens
-en=ss(58,70,f5)*cut(5,.02,.22,post=.12); up=ss(58,140,f5); bed=np.zeros((2,N))
-for i,(k,a_) in enumerate(((1,.5),(2,.42),(3,.24),(4,.15),(6,.10),(8,.06))): # the field: two coils a hair apart in pitch, so the space between them slowly beats
-    for c,d in((0,-.0035),(1,.0035)): bed[c]+=osc(58.27*k*(1+d*(1+.4*i))*np.ones(N)*2**(up*2/12))*a_*(.7+.3*np.sin(2*np.pi*(1.333+.11*i)*tt+i+c))
-fm=np.sin(2*np.pi*np.cumsum(174.6*2**(up*2/12)*np.ones(N))/SR+(1.1+1.3*up)*np.sin(2*np.pi*np.cumsum(87.3*2**(up*2/12)*np.ones(N))/SR)); bed+=np.stack([fm,np.roll(fm,310)])*.13; add("s5",bed*en*(.55+.45*up),0,.165)
+en=ss(58,70,f5)*cut(5,.02,.22,post=.12); up=ss(58,140,f5); bed=np.zeros((2,N)); bs=np.interp(tt,[0,16.80,16.95,18.67,18.83,30],[58.27,58.27,87.31,87.31,130.81,130.81]) # follows the harmony upward: Bb, F, C
+for i,(k,a_) in enumerate(((1,.5),(2,.42),(3,.24),(4,.15),(6,.10),(8,.05))): # the field: two coils a hair apart in pitch, so the space between them slowly beats
+    for c,d in((0,-.0035),(1,.0035)): bed[c]+=osc(bs*k*(1+d*(1+.4*i)))*a_*(.7+.3*np.sin(2*np.pi*(1.333+.11*i)*tt+i+c))
+cf=np.interp(tt,[0,16.80,16.95,18.67,18.83,30],[116.54,116.54,174.61,174.61,196.,196.]); fm=np.sin(2*np.pi*np.cumsum(cf)/SR+(.9+.9*up)*np.sin(2*np.pi*np.cumsum(cf/2)/SR)); bed+=np.stack([fm,np.roll(fm,310)])*.11; add("s5",bed*en*(.55+.45*up),0,.165)
 for k in range(5): # one rising sound for every wavefront: born at the ground coil, ends at the receiver, which answers
     fb=58+18*k; ta,tb=shot(5,fb),shot(5,fb+50)
     if ta>T0[5]-.4: break
-    d=tb-ta+.12; q=T(d); u_=np.clip(q/(tb-ta),0,1); gl=110*2**(u_*19/12); e=np.sin(np.pi*np.clip(u_*.96+.02,0,1))**.8*np.exp(-np.maximum(0,q-(tb-ta))/.03); y=osc(gl)*.5+osc(gl*2.004)*.32+osc(gl*3.01)*.14; ar=flt(nz(d),[300,1400])*(1-u_)+flt(nz(d),[1400,6000])*u_; g_=(.72,.8,.88,.95,1)[k]; add("s5",np.stack([y,np.roll(y,260)])*e+ar*e*.22,ta,.15*g_); add("s5",boom(64,43,.9,.2),ta,.16*g_)
-    if tb<T0[5]+.05: add("s5",bell((880,1046.5,1174.7,1318.5,1760)[k],1.8,.5),tb,.085*g_,(.25,-.25,.15,-.15,0)[k]); add("s5",osc(np.full(int(.5*SR),146.8))*ex(.5,.01,.14),tb,.12*g_)
+    d=tb-ta+.12; q=T(d); u_=np.clip(q/(tb-ta),0,1); e=np.sin(np.pi*np.clip(u_*.96+.02,0,1))**.8*np.exp(-np.maximum(0,q-(tb-ta))/.03); rt=87.31 if ta<18.67 else 130.81; kc=2+(1400/rt-2)*u_**1.3 # nothing slides: the overtones of one low note light up one after another, from the ground coil to the receiver
+    y=np.stack([sum(np.sin(2*np.pi*rt*h*q*(1+c*.0012)+h*h)*np.exp(-((h-kc)/1.7)**2)*(1.15-.03*h) for h in range(2,int(1400/rt)+3)) for c in(-1,1)]); ar=flt(nz(d),[300,1400])*(1-u_)+flt(nz(d),[1400,5000])*u_; g_=(.72,.8,.88,.95,1)[k]; add("s5",y*e*.52+ar*e*.10,ta,.15*g_); add("s5",boom(64,43,.9,.2),ta,.16*g_)
+    if tb<T0[5]+.05: add("s5",bell((784.,1046.5,880.,1318.5,1760)[k],1.8,.5),tb,.085*g_,(.25,-.25,.15,-.15,0)[k]); add("s5",osc(np.full(int(.5*SR),146.8))*ex(.5,.01,.14),tb,.12*g_)
 # ---- 6 departure, seen from behind: near, then away
 def go(f): t=np.maximum(0,f-8)/24; return .5*2.9*t*t*np.minimum(1,t/.9)**.6
 f6=frames(6); i=np.arange(0,N,240); dist=np.interp(np.arange(N),i,go(f6[i])); v=np.minimum(vel(go,6),11); a,b,c=ev(v); far=1/(1+(dist/3.2)**1.25); air=np.interp(dist,[0,6,25],[1,.6,.12]); m=cut(6,.10,.30); x=(a*1.1+b*.9)*far+(flt(c,3200,"low",1)*(1-air)+c*air)*far; add("s6",x*m,0,.62,np.interp(dist,[0,2,8,30],[-.05,-.15,-.30,-.10]))

@@ -12,6 +12,10 @@ SEG=[(0.,.0,None,0),(2.97,3.31,4.05,0),(5.46,5.72,7.02,0),(8.40,8.72,11.62,0),(1
 on=np.argmax(abs(v)>.05*abs(v).max())/SR; SEG[0]=(0.,on,.60,0); vo=np.zeros(N); LINES=[]
 for i,(c,s,p,l) in enumerate(SEG):
     e=SEG[i+1][0] if i+1<len(SEG) else len(v)/SR; x=v[int(c*SR):int(e*SR)].copy(); k=int(.05*SR); r=.5-.5*np.cos(np.pi*np.arange(k)/k); x[:k]*=r; x[-k:]*=r[::-1]; j=int((p-(s-c))*SR); a=max(0,-j); j=max(0,j); m=min(N-j,len(x)-a); vo[j:j+m]+=x[a:a+m]*db(l); LINES.append((round(p,2),round(j/SR+m/SR,2)))
+# two words get help by hand, like a dialogue editor would: the soft end of al-hathth and the falling end of la-silkiyyan are lifted, nothing is replaced
+def lift(x,a,b,gd,lo=None):
+    e=np.interp(tt,[a-.018,a+.012,b-.012,b+.025],[0,1,1,0]); y=flt(x,lo,"high",2) if lo else x; return x+y*(db(gd)-1)*e
+o1,o2=11.62-8.72,15.95-10.94; vo=lift(vo,9.325+o1,9.46+o1,9.,1500); vo=lift(vo,9.46+o1,9.53+o1,1.5); vo=lift(vo,12.55+o2,13.02+o2,4.5)
 # voice: rumble out, a little presence and air, two gentle stages of level control, soft de-essing, a very small room
 vo=flt(vo,70,"high"); vo=vo+.10*flt(vo,[2200,4800])+.10*flt(vo,8500,"high",1)-.10*flt(vo,[220,420])
 def env(x,a,r):
@@ -25,9 +29,10 @@ L=int(.30*SR); q=np.arange(L)/SR; rm=np.stack([flt(flt(g.normal(0,1,L),5000,"low
 mu=np.load(f"{D}/music.npy").astype(float); fx=np.load(f"{D}/sfx.npy").astype(float)
 # ducking from the voice itself: looks 120 ms ahead, holds through words, releases slowly; deepest in the speech band
 a=env(vo,.01,.18); act=np.clip((20*np.log10(a+1e-9)-(ref-22))/12,0,1); h=int(.42*SR); act=maximum_filter1d(act[::48],h//48); act=gaussian_filter1d(act,90); act=np.interp(np.arange(N)-0,np.arange(len(act))*48,act)
-def duck(x,full,band): b=flt(x,[260,5200],o=1); return (x-b*(1-db(-band*act)))*db(-full*act)
+def duck(x,full,band,top=0.): h=flt(x,3000,"high",1); x=x-h*(1-db(-top*act)); b=flt(x,[260,5200],o=1); return (x-b*(1-db(-band*act)))*db(-full*act) # consonants need the top free too
+key=np.interp(tt,[11.9,12.05,12.5,12.65,16.95,17.1,18.1,18.3],[0,1,1,0,0,1,1,0]) # al-hathth, la-silkiyyan
 GM,GF=float(sys.argv[4]) if len(sys.argv)>4 else 1.45,float(sys.argv[5]) if len(sys.argv)>5 else .80; GV=1.0
-ride=np.interp(tt,[0,11.4,11.7,13.3,13.7,14.25,14.36,15.0,15.9,25.5,25.62,25.95,26.3,27.4,28],[0,0,-3.2,-3.2,0,0,-2.6,-2.0,0,0,-1.2,-1.5,-2.2,-1.5,0]); fx=duck(fx,2.6,4.0)*db(ride); mu=duck(mu,4.0,6.5)*db(ride*.8); x=VO*GV*.74+mu*GM+fx*GF
+ride=np.interp(tt,[0,11.4,11.7,13.3,13.7,14.25,14.36,15.0,15.9,25.5,25.62,25.95,26.3,27.4,28],[0,0,-3.2,-3.2,0,0,-2.6,-2.0,0,0,-1.2,-1.5,-2.2,-1.5,0]); fx=duck(fx,2.6,4.0,6.)*db(ride-3.5*key-np.interp(tt,[15.75,15.95,20.15,20.4,20.75,21.1],[0,3.5,3.5,-1.5,-1.5,0])); mu=duck(mu,4.0,6.5,3.)*db(ride*.8-3.*key-np.interp(tt,[15.7,16.,20.1,20.5],[0,1.8,1.8,0])); x=VO*GV*.74+mu*GM+fx*GF
 def meter(p): t=subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",p,"-af","ebur128=peak=true","-f","null","-"],capture_output=True,text=True).stderr; t=t[t.rindex("Summary"):]; return [float(re.search(k+r":\s+(-?[\d.]+)",t).group(1)) for k in("I","LRA","Peak")]
 def save(p,x): w=wave.open(p,"wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.round((x+g.uniform(-.5,.5,x.shape)/32768).T*32767).clip(-32768,32767).astype("<i2").tobytes()); w.close()
 def limit(x,c): # look-ahead limiter on the 4x oversampled peak
