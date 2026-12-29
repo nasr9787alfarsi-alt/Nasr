@@ -23,9 +23,11 @@ if SH=="2":
     for i,(k,x,y,s) in enumerate([("jacaranda_tree",-43,18,.42),("jacaranda_tree",-41,-19,.45),("jacaranda_tree",-34,22,.5),("jacaranda_tree",-32,-23,.48),("tree_small_02",-49,16.5,1.4),("tree_small_02",-49,-16.8,1.5)]): tree(k,x,y,s,i*2.1)
     camera((-72.4,.12,.34),(-50,.0,1.75),22,1.6,10)
 if SH=="3":
-    daylight(238,34,sky=.9); hall(); paving_open(); platform(); campus_open(); car(5.6)
-    x=np.linspace(-44.5,-4,3000); cable(even(np.c_[x,.10*np.sin((x+41)*.5),np.full(3000,CR+.004)],.012),trace=3)
-    camera((-40.6,.0,.74),(-20,0,1.02),19,2.6,8)
+    daylight(238,34,sky=.9); bess_hall(); paving_open(); platform(); campus_open(); car(5.6)
+    for x in(-30.6,-24.6,-18.6):
+        for s in(-1,1): bess(x,s*3.22,math.radians(-90+s*51),.62,flip=s<0)
+    x=np.linspace(-46,-4,3400); cable(even(np.c_[x,.10*np.sin((x+41)*.5),np.full(3400,CR+.004)],.012),trace=3)
+    camera((-41.4,.0,1.28),(-22,0,1.20),19,9,8)
 if SH=="4":
     daylight(238,34); paving_open(); coil_tray(); campus_open(); car(5.7)
     n=4.7; z=-.040+CR+.002; a=np.pi*1.0-2*np.pi*n; sp=spiral(n,z,a); e=sp[-1]; t=sp[-1]-sp[-2]; t/=np.linalg.norm(t); w=np.linspace(0,1,900)[1:,None]; p0=e; m0=t*1.5; p1=np.array([-1.9,-.62,CR+.007]); m1=np.array([-1.5,-.12,0]); h=(2*w**3-3*w*w+1)*p0+(w**3-2*w*w+w)*m0+(-2*w**3+3*w*w)*p1+(w**3-w*w)*m1; h[:,2]+=.20*np.sin(np.pi*np.clip(w[:,0]*1.0,0,1))**2; v=np.linspace(0,1,600)[1:,None]; g=p1+np.array([-1.5,-.12,0])*v*2.2

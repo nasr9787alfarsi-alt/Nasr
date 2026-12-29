@@ -39,7 +39,7 @@ From Poly Haven, all CC0 (public domain): https://polyhaven.com/license
 
 ## Made for this project
 
-Buildings, paving, charging platform, station post, solar panels, storage hall and battery units, cable, coils, magnetic-field ripples, hedges and grass. Source: `source/look/`.
+Buildings, paving, charging platform, solar panels, storage hall and battery units, cable, coils, magnetic-field ripples, hedges and grass. Source: `source/look/`.
 
 ## Fonts
 

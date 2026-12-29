@@ -74,7 +74,7 @@ def camera(p,t,lens,focus=None,f=5.6,roll=0): # lens values match the film (24 m
     if focus: c.dof.use_dof=True; c.dof.focus_distance=focus; c.dof.aperture_fstop=f
     return o
 def render(out,w=540,spp=48):
-    S.render.engine="CYCLES"; y=S.cycles; y.samples=spp; y.use_adaptive_sampling=True; y.adaptive_threshold=.02; y.use_denoising=True; y.max_bounces=8; y.transparent_max_bounces=160; y.transmission_bounces=6; y.glossy_bounces=5; y.diffuse_bounces=3; y.sample_clamp_indirect=6; y.caustics_reflective=False; y.caustics_refractive=False; S.render.resolution_x=w; S.render.resolution_y=w*16//9; S.view_settings.view_transform="AgX"; S.view_settings.look="AgX - Medium High Contrast"; S.render.use_persistent_data=False; S.render.filepath=out; S.render.image_settings.file_format="PNG"; bpy.ops.render.render(write_still=True)
+    S.render.engine="CYCLES"; y=S.cycles; y.samples=spp; y.use_adaptive_sampling=True; y.adaptive_threshold=.02; y.use_denoising=True; y.max_bounces=8; y.transparent_max_bounces=160 if SH=="5" else 24; y.transmission_bounces=6; y.glossy_bounces=5; y.diffuse_bounces=3; y.sample_clamp_indirect=6; y.caustics_reflective=False; y.caustics_refractive=False; S.render.resolution_x=w; S.render.resolution_y=w*16//9; S.view_settings.view_transform="AgX"; S.view_settings.look="AgX - Medium High Contrast"; S.render.use_persistent_data=False; S.render.filepath=out; S.render.image_settings.file_format="PNG"; bpy.ops.render.render(write_still=True)
 # ---------- free assets
 def append(f):
     with bpy.data.libraries.load(f"{A}/bl/{f}.blend") as (a,b): b.objects=list(a.objects)
@@ -291,9 +291,48 @@ def field(z0,z1,r=.40,n=7,power=1.,base=.030):
 def waves(z0,z1,n=4,R0_=.50,R1_=.40): # wavefronts leaving the ground coil: soft domes, crisp on the leading (upper) face, fading behind; they rise towards the car
     for k in range(n):
         u=(k+.5)/n; zb=z0+(z1-z0)*(k+.12)/n; R=R0_+(R1_-R0_)*u; H=.080
-        for j,(dz,st) in enumerate([(-.0035*q_,1. if q_==0 else .20*(1-q_/12)**1.6) for q_ in range(12)]):
+        for j,(dz,st) in enumerate([(-.0035*q_,1. if q_==0 else .13*(1-q_/12)**1.4) for q_ in range(12)]):
             m=bpy.data.materials.new("wave"); N=m.node_tree.nodes; N.clear(); K=m.node_tree.links.new; g=N.new("ShaderNodeNewGeometry"); ln=N.new("ShaderNodeVectorMath"); ln.operation="LENGTH"; fl=N.new("ShaderNodeVectorMath"); fl.operation="MULTIPLY"; fl.inputs[1].default_value=(1/R,1/R,0); K(g.outputs["Position"],fl.inputs[0]); K(fl.outputs[0],ln.inputs[0])
-            r=N.new("ShaderNodeMapRange"); r.interpolation_type="SMOOTHSTEP"; r.inputs[1].default_value=1.; r.inputs[2].default_value=.62; K(ln.outputs["Value"],r.inputs[0]); lw=N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=.5; p=N.new("ShaderNodeMath"); p.operation="POWER"; p.inputs[1].default_value=WP; K(lw.outputs["Facing"],p.inputs[0]); a=N.new("ShaderNodeMath"); a.operation="MULTIPLY"; K(p.outputs[0],a.inputs[0]); K(r.outputs[0],a.inputs[1]); b=N.new("ShaderNodeMath"); b.operation="MULTIPLY"; b.inputs[1].default_value=WS*st; K(a.outputs[0],b.inputs[0])
+            r=N.new("ShaderNodeMapRange"); r.interpolation_type="SMOOTHSTEP"; r.inputs[1].default_value=1.; r.inputs[2].default_value=.15; K(ln.outputs["Value"],r.inputs[0]); lw=N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value=.5; p=N.new("ShaderNodeMath"); p.operation="POWER"; p.inputs[1].default_value=WP; K(lw.outputs["Facing"],p.inputs[0]); a=N.new("ShaderNodeMath"); a.operation="MULTIPLY"; K(p.outputs[0],a.inputs[0]); K(r.outputs[0],a.inputs[1]); b=N.new("ShaderNodeMath"); b.operation="MULTIPLY"; b.inputs[1].default_value=WS*st; K(a.outputs[0],b.inputs[0])
             e=N.new("ShaderNodeEmission"); e.inputs[0].default_value=(.45,1,.36,1); K(b.outputs[0],e.inputs[1]); t=N.new("ShaderNodeBsdfTransparent"); ad=N.new("ShaderNodeAddShader"); K(e.outputs[0],ad.inputs[0]); K(t.outputs[0],ad.inputs[1]); o=N.new("ShaderNodeOutputMaterial"); K(ad.outputs[0],o.inputs[0])
             q=np.linspace(1e-3,1,60); w=lathe([(R*x,zb+dz+H*(1-x*x)) for x in q],m,192,name="wave"); w.visible_shadow=False; w.visible_diffuse=False
-WP,WS=16.,1.10
+WP,WS=13.,.62
+
+# ---------- scene 3, rebuilt: a wide daylight hall with a few container-size battery units set at an angle, like machines on a floor, not cabinets in a row
+def bess(x,y,rot,level=.62,flip=False): # 4.4 m wide, 2.75 m high, 2.1 m deep; front faces local -y
+    M=Matrix.Translation((x,y,0))@Matrix.Rotation(rot,4,"Z"); W,H,D=4.4,2.55,2.1; z=.22; fx=-1 if flip else 1; b=lambda L,m,bev,n: boxes([((q[0][0]*fx,q[0][1],q[0][2]),q[1]) for q in L],m,bev,n,M)
+    b([((0,D/2,.11),(W+.30,D+.30,.22))],CONCR,.02,"pad"); bx0,bx1=-W/2+.24,W/2-1.12; bw=bx1-bx0; cx=(bx0+bx1)/2; bh=H-.52
+    # steel shell around one deep battery bay and a solid control end
+    b([((-W/2+.12,D/2,z+H/2),(.24,D,H)),((W/2-.56,D/2,z+H/2),(1.12,D,H)),((cx,D/2,z+.13),(bw+.02,D,.26)),((cx,D/2,z+H-.13),(bw+.02,D,.26)),((cx,D/2+.45,z+H/2),(bw+.02,D-.9,H-.1))],SHELL,.035,"shell")
+    b([((sx*(W/2-.05),sy,z+H/2),(.18,.18,H+.06)) for sx in(-1,1) for sy in(.05,D-.05)]+[((0,sy,zz),(W+.02,.14,.14)) for sy in(.03,D-.03) for zz in(z+.05,z+H-.03)],NAVYS,.02,"castings")
+    b([((sx*(W/2+.012),D*(k+.5)/9,z+H/2),(.05,.10,H-.42)) for sx in(-1,1) for k in range(1,8)],SHELL,.015,"corrug")
+    # four very large battery modules, two over two
+    mw=(bw-.18)/2; mh=.70; body=[];lid=[];rib=[];pos=[];neg=[];mark=[];bar=[]
+    for i in(0,1):
+        X=bx0+.06+mw/2+i*(mw+.06)
+        for z0 in(z+.30,z+.30+1.0):
+            body.append(((X,.36,z0+mh/2),(mw,.52,mh))); lid+=[((X,.36,z0+mh),(mw+.012,.535,.07)),((X,.36,z0+.03),(mw+.012,.535,.06))]; rib+=[((X+d,.093,z0+.23),(.085,.022,.26)) for d in np.linspace(-mw*.38,mw*.38,6)]
+            neg.append(((X-mw*.30,.24,z0+mh+.085),(.15,.15,.12))); pos.append(((X+mw*.30,.24,z0+mh+.085),(.15,.15,.12)))
+            q=z0+.53; mark+=[((X+mw*.30,.092,q),(.20,.018,.050)),((X+mw*.30,.092,q),(.050,.018,.20)),((X-mw*.30,.092,q),(.20,.018,.050))]
+    for z0 in(z+.30,z+1.30): bar.append(((cx,.24,z0+mh+.155),(mw*.40+.24,.09,.028)))
+    b(body,CELL,.045,"body"); b(lid,LID,.018,"lid"); b(rib,CELL,.016,"rib"); b(neg,ALU,.02,"neg"); b(pos,REDP,.02,"pos"); b(mark,MARK,.004,"mark"); b(bar,CUF,.006,"bar"); b([((cx,.07,z+H-.275),(bw-.2,.05,.02))],BAYL,0,"baylight")
+    # one large battery-shaped level on the solid end
+    gx=W/2-.60; gz=z+1.42; b([((gx,-.012,gz),(.70,.05,1.30)),((gx,-.012,gz+.70),(.30,.05,.12))],NAVYS,.03,"gframe"); b([((gx,-.042,gz),(.58,.012,1.18))],BLACKG,.01,"gauge"); n=5; sg=lambda k:((gx,-.051,gz-.472+k*.236),(.48,.006,.196)); f=level*n
+    b([sg(k) for k in range(n) if k+.5<=f],LEVEL,.004,"lvl"); b([sg(k) for k in range(n) if k+.5>f],LEVOFF,.004,"lvo")
+    # roof: two cooling units with fans
+    for rx in(-1.15,1.15):
+        b([((rx,D/2,z+H+.17),(1.55,1.35,.30))],SHELL,.03,"cool"); b([((rx,D/2-.68,z+H+.17),(1.35,.02,.18))],DARK,.004,"grill")
+        for q in(-.37,.37): o=lathe([(1e-4,.012),(.26,.012),(.28,.035),(.31,.035),(.31,-.01)],DARK,48,name="fan"); o.matrix_world=M@Matrix.Translation((rx+q,D/2,z+H+.32))
+CEILN=mat("ceilnavy",(.17,.20,.245),0,.6); SHELL=mat("shell",(.66,.68,.69),.15,.38,coat=.15,var=.05); NAVYS=mat("navysteel",(.022,.040,.075),.4,.38)
+def bess_hall():
+    x0,x1=-47.,HX1; L=x1-x0; xc=(x0+x1)/2; Y=9.; H=7.2; FL=tiles("hallfloor2",(.125,.135,.15),(.11,.12,.135),(.04,.04,.045),3.0,3.0,.22,mort=.004,bump=.2); PW=mat("hallwall2",(.70,.71,.71),0,.5,bump=.1,bs=150)
+    boxes([((xc,0,.0005),(L,2*Y,.004))],FL,0,"hallfloor"); boxes([((xc,s*Y,H/2),(L,.3,H)) for s in(-1,1)]+[((x0,0,H/2),(.3,2*Y,H))],PW,0,"walls"); boxes([((xc,s*(Y-.17),1.3),(L,.04,2.6)) for s in(-1,1)],NAVYS,0,"dado")
+    sky=mat("skylight",(1,1,1),0,.5,em=1.5,emc=(.72,.86,1)); boxes([((xc,s*5.6,H),(L,6.4,.25)) for s in(-1,1)],CEILN,0,"ceil"); boxes([((xc,0,H+.5),(L,4.8,.02))],sky,0,"skylight") # one continuous roof light over the aisle
+    boxes([((x,0,H-.12),(.12,2*Y,.34)) for x in np.arange(x0+1.2,x1,3.6)]+[((xc,s*2.4,H-.05),(L,.10,.40)) for s in(-1,1)],NAVYS,.01,"trusses")
+    boxes([((xc,s*1.25,.0035),(L,.05,.002)) for s in(-1,1)],STEEL,0,"track")
+    # glazed end with the opening to the platform
+    boxes([((x1,s*(1.75+(Y-1.75)*k/5),H/2),(.14,.09,H)) for s in(-1,1) for k in range(6)]+[((x1,s*(1.75+(Y-1.75)/2),zz),(.12,Y-1.75,.09)) for s in(-1,1) for zz in(3.55,H-.05)],FRAMEM,0,"mull"); boxes([((x1,0,zz),(.12,3.5,.10)) for zz in(3.55,5.4)],FRAMEM,0,"mull2")
+    V=[(x1,s*a,z_) for s in(-1,1) for a,z_ in((1.75,0),(Y,0),(Y,H),(1.75,H))]+[(x1,-1.75,3.6),(x1,1.75,3.6),(x1,1.75,H),(x1,-1.75,H)]; mesh("endglass",V,[(0,1,2,3),(4,5,6,7),(8,9,10,11)],GLASS)
+    boxes([((x1,s*1.80,1.78),(.5,.16,3.56)) for s in(-1,1)]+[((x1,0,3.6),(.5,3.76,.16))],WHITE,.02,"portal")
+    for x in np.arange(x0+4,x1,8.): area((x,0,H-.4),(x,0,0),4.4,95,(1,.96,.90),7)
+    area((-45,0,5.2),(-32,0,1.0),4,280,(1,.93,.84)) # soft light on the fronts that face the lens
