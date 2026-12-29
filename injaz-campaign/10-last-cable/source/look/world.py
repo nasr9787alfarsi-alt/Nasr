@@ -89,6 +89,7 @@ def tree(k,x,y,s,r,z=0):
                 N=m.node_tree.nodes; K=m.node_tree.links.new; I=P(m).inputs["Base Color"]
                 if I.links: q=I.links[0].from_socket; g=N.new("ShaderNodeMix"); g.data_type="RGBA"; g.blend_type="MULTIPLY"; g.clamp_result=False; g.inputs[0].default_value=1; g.inputs[7].default_value=(2.3,2.2,1.5,1); K(q,g.inputs[6]); K(g.outputs[2],I)
     return inst(TREES[k],x,y,z,s,r)
+CLIPZ=[]
 def car(x=0,spin=0.,clip=None,lights=6.,brake=1.2):
     O=append("car"); root=link(bpy.data.objects.new("car",None))
     for o in O: link(o)
@@ -120,7 +121,7 @@ def car(x=0,spin=0.,clip=None,lights=6.,brake=1.2):
             N=m.node_tree.nodes; K=m.node_tree.links.new; ou=next(q for q in N if q.type=="OUTPUT_MATERIAL"); l=ou.inputs[0].links[0].from_socket; g=N.new("ShaderNodeNewGeometry"); sp=N.new("ShaderNodeSeparateXYZ"); K(g.outputs["Position"],sp.inputs[0]); cur=None
             for i in range(3):
                 for op,v in(("GREATER_THAN",lo[i]),("LESS_THAN",hi[i])):
-                    q=N.new("ShaderNodeMath"); q.operation=op; K(sp.outputs[i],q.inputs[0]); q.inputs[1].default_value=v
+                    q=N.new("ShaderNodeMath"); q.operation=op; K(sp.outputs[i],q.inputs[0]); q.inputs[1].default_value=v; (CLIPZ.append(q) if (i,op)==(2,"LESS_THAN") else 0)
                     if cur: z=N.new("ShaderNodeMath"); z.operation="MULTIPLY"; K(cur,z.inputs[0]); K(q.outputs[0],z.inputs[1]); cur=z.outputs[0]
                     else: cur=q.outputs[0]
             t=N.new("ShaderNodeBsdfTransparent"); x_=N.new("ShaderNodeMixShader"); K(cur,x_.inputs[0]); K(l,x_.inputs[1]); K(t.outputs[0],x_.inputs[2]); K(x_.outputs[0],ou.inputs[0])
@@ -261,7 +262,9 @@ def hall(front=True,inside=True):
     boxes([((x,s*.55,3.36),(2.3,.10,.04)) for x in np.arange(HX0+3.0,HX1-1,3.24) for s in(-1,1)],mat("ceil",(1,1,1),0,.5,em=7,emc=(1,.97,.93)),0,"lights")
     if inside:
         for x in np.arange(HX0+3.0,HX1-1,6.48): area((x,0,3.3),(x,0,0),3,70,(1,.97,.93),1.6)
-    for x,s_ in((HX0,-1),(HX1,1)): # fronts: white portal, curtain wall with solar spandrels
+    hall_fronts(((HX0,-1),(HX1,1)))
+def hall_fronts(L_):
+    for x,s_ in L_: # fronts: white portal, curtain wall with solar spandrels
         W=13.; H=7.6; O=[(x+s_*.0,s*(1.75+(W-1.75)/2),H/2) for s in(-1,1)]
         n=6; bw=(W-1.95)/n
         for s in(-1,1):
@@ -317,16 +320,16 @@ def bess(x,y,rot,level=.62,flip=False): # 4.4 m wide, 2.75 m high, 2.1 m deep; f
     for z0 in(z+.30,z+1.30): bar.append(((cx,.24,z0+mh+.155),(mw*.40+.24,.09,.028)))
     b(body,CELL,.045,"body"); b(lid,LID,.018,"lid"); b(rib,CELL,.016,"rib"); b(neg,ALU,.02,"neg"); b(pos,REDP,.02,"pos"); b(mark,MARK,.004,"mark"); b(bar,CUF,.006,"bar"); b([((cx,.07,z+H-.275),(bw-.2,.05,.02))],BAYL,0,"baylight")
     # one large battery-shaped level on the solid end
-    gx=W/2-.60; gz=z+1.42; b([((gx,-.012,gz),(.70,.05,1.30)),((gx,-.012,gz+.70),(.30,.05,.12))],NAVYS,.03,"gframe"); b([((gx,-.042,gz),(.58,.012,1.18))],BLACKG,.01,"gauge"); n=5; sg=lambda k:((gx,-.051,gz-.472+k*.236),(.48,.006,.196)); f=level*n
-    b([sg(k) for k in range(n) if k+.5<=f],LEVEL,.004,"lvl"); b([sg(k) for k in range(n) if k+.5>f],LEVOFF,.004,"lvo")
+    gx=W/2-.60; gz=z+1.42; b([((gx,-.012,gz),(.70,.05,1.30)),((gx,-.012,gz+.70),(.30,.05,.12))],NAVYS,.03,"gframe"); b([((gx,-.042,gz),(.58,.012,1.18))],BLACKG,.01,"gauge"); n=5; sg=lambda k:((gx,-.051,gz-.472+k*.236),(.48,.006,.196)); f=(level or 0)*n
+    (b([sg(k) for k in range(n)],LVA,.004,"lvl") if level is None else (b([sg(k) for k in range(n) if k+.5<=f],LEVEL,.004,"lvl"),b([sg(k) for k in range(n) if k+.5>f],LEVOFF,.004,"lvo")))
     # roof: two cooling units with fans
     for rx in(-1.15,1.15):
         b([((rx,D/2,z+H+.17),(1.55,1.35,.30))],SHELL,.03,"cool"); b([((rx,D/2-.68,z+H+.17),(1.35,.02,.18))],DARK,.004,"grill")
         for q in(-.37,.37): o=lathe([(1e-4,.012),(.26,.012),(.28,.035),(.31,.035),(.31,-.01)],DARK,48,name="fan"); o.matrix_world=M@Matrix.Translation((rx+q,D/2,z+H+.32))
 CEILN=mat("ceilnavy",(.17,.20,.245),0,.6); SHELL=mat("shell",(.66,.68,.69),.15,.38,coat=.15,var=.05); NAVYS=mat("navysteel",(.022,.040,.075),.4,.38)
-def bess_hall():
-    x0,x1=-47.,HX1; L=x1-x0; xc=(x0+x1)/2; Y=9.; H=7.2; FL=tiles("hallfloor2",(.125,.135,.15),(.11,.12,.135),(.04,.04,.045),3.0,3.0,.22,mort=.004,bump=.2); PW=mat("hallwall2",(.70,.71,.71),0,.5,bump=.1,bs=150)
-    boxes([((xc,0,.0005),(L,2*Y,.004))],FL,0,"hallfloor"); boxes([((xc,s*Y,H/2),(L,.3,H)) for s in(-1,1)]+[((x0,0,H/2),(.3,2*Y,H))],PW,0,"walls"); boxes([((xc,s*(Y-.17),1.3),(L,.04,2.6)) for s in(-1,1)],NAVYS,0,"dado")
+def bess_hall(x0=-47.,door=False):
+    x1=HX1; L=x1-x0; xc=(x0+x1)/2; Y=9.; H=7.2; FL=tiles("hallfloor2",(.125,.135,.15),(.11,.12,.135),(.04,.04,.045),3.0,3.0,.22,mort=.004,bump=.2); PW=mat("hallwall2",(.70,.71,.71),0,.5,bump=.1,bs=150)
+    boxes([((xc,0,.0005),(L,2*Y,.004))],FL,0,"hallfloor"); boxes([((xc,s*Y,H/2),(L,.3,H)) for s in(-1,1)]+([((x0,s*(1.95+(Y-1.95)/2),H/2),(.3,Y-1.95,H)) for s in(-1,1)]+[((x0,0,3.7+(H-3.7)/2),(.3,3.9,H-3.7))] if door else [((x0,0,H/2),(.3,2*Y,H))]),PW,0,"walls"); boxes([((xc,s*(Y-.17),1.3),(L,.04,2.6)) for s in(-1,1)],NAVYS,0,"dado")
     sky=mat("skylight",(1,1,1),0,.5,em=1.5,emc=(.72,.86,1)); boxes([((xc,s*5.6,H),(L,6.4,.25)) for s in(-1,1)],CEILN,0,"ceil"); boxes([((xc,0,H+.5),(L,4.8,.02))],sky,0,"skylight") # one continuous roof light over the aisle
     boxes([((x,0,H-.12),(.12,2*Y,.34)) for x in np.arange(x0+1.2,x1,3.6)]+[((xc,s*2.4,H-.05),(L,.10,.40)) for s in(-1,1)],NAVYS,.01,"trusses")
     boxes([((xc,s*1.25,.0035),(L,.05,.002)) for s in(-1,1)],STEEL,0,"track")
