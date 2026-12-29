@@ -27,7 +27,7 @@ mu=np.load(f"{D}/music.npy").astype(float); fx=np.load(f"{D}/sfx.npy").astype(fl
 a=env(vo,.01,.18); act=np.clip((20*np.log10(a+1e-9)-(ref-22))/12,0,1); h=int(.42*SR); act=maximum_filter1d(act[::48],h//48); act=gaussian_filter1d(act,90); act=np.interp(np.arange(N)-0,np.arange(len(act))*48,act)
 def duck(x,full,band): b=flt(x,[260,5200],o=1); return (x-b*(1-db(-band*act)))*db(-full*act)
 GM,GF=float(sys.argv[4]) if len(sys.argv)>4 else 1.45,float(sys.argv[5]) if len(sys.argv)>5 else .80; GV=1.0
-fx=duck(fx,2.0,3.0); mu=duck(mu,4.0,6.5); x=VO*GV*.74+mu*GM+fx*GF
+ride=np.interp(tt,[0,14.25,14.36,15.0,15.9,25.5,25.62,25.95,26.3,27.4,28],[0,0,-2.6,-2.0,0,0,-1.2,-1.5,-2.2,-1.5,0]); fx=duck(fx,2.6,4.0)*db(ride); mu=duck(mu,4.0,6.5)*db(ride*.8); x=VO*GV*.74+mu*GM+fx*GF
 def meter(p): t=subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",p,"-af","ebur128=peak=true","-f","null","-"],capture_output=True,text=True).stderr; t=t[t.rindex("Summary"):]; return [float(re.search(k+r":\s+(-?[\d.]+)",t).group(1)) for k in("I","LRA","Peak")]
 def save(p,x): w=wave.open(p,"wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.round((x+g.uniform(-.5,.5,x.shape)/32768).T*32767).clip(-32768,32767).astype("<i2").tobytes()); w.close()
 def limit(x,c): # look-ahead limiter on the 4x oversampled peak
