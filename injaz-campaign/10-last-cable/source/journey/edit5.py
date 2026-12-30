@@ -17,7 +17,7 @@ def load(s,F):
     for g in [F]+[F+d*k for d in range(1,9) for k in(-1,1)]:
         im=cv2.imread(f"{D}/s{s}_{g:04d}.png") if g>=0 and os.path.exists(f"{D}/s{s}_{g:04d}.png") else None
         if im is not None: break
-    im=cv2.resize(im,(W,H),interpolation=cv2.INTER_LANCZOS4).astype(np.float32); im=im+.38*(im-cv2.GaussianBlur(im,(0,0),1.2)); im=(im-127.5)*1.06+127.5; g=im@np.array([.114,.587,.299],np.float32); return np.clip(g[...,None]+(im-g[...,None])*1.08,0,255)
+    nat=im.shape[1]==W; im=(im if nat else cv2.resize(im,(W,H),interpolation=cv2.INTER_LANCZOS4)).astype(np.float32); im=im+(.18 if nat else .38)*(im-cv2.GaussianBlur(im,(0,0),.9 if nat else 1.2)); im=(im-127.5)*1.06+127.5; g=im@np.array([.114,.587,.299],np.float32); return np.clip(g[...,None]+(im-g[...,None])*1.08,0,255)
 def warp(im,M,b=cv2.BORDER_REFLECT_101): return cv2.warpAffine(im,np.float32(M),(W,H),flags=cv2.INTER_LINEAR,borderMode=b)
 def zoom(cx,cy,z,tx,ty): return [[z,0,tx-cx*z],[0,z,ty-cy*z]]
 def blurred(fn,f,n=9,sh=.6): return sum(fn(f+sh*(k/(n-1)-.5)) for k in range(n))/n

@@ -152,6 +152,7 @@ for n_ in FL:
     f=local(n_)
     out=f"{OD}/s{SH}_{n_:04d}.png"
     if os.path.exists(out): continue
+    if time.time()>float(os.environ.get("DEADLINE","1e12")): break
     t0=time.time()
     if SUB==1: S.frame_set(math.floor(f),subframe=f-math.floor(f)); (step(f) if step else 0); S.render.filepath=out; bpy.ops.render.render(write_still=True)
     else:
