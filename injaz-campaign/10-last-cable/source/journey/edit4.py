@@ -25,7 +25,7 @@ JN={2:(88,93),3:(158,165),4:(237,244),6:(489,502)} # first and last mixed frame 
 def join(n,F): a,b=JN[n]; k=ss(a-1,b+1,F); return load(n-1,F)*(1-k)+load(n,F)*k
 CC=lambda F:(np.interp(F,[336,345,350,356],[455,450,425,390]),np.interp(F,[336,345,350,356],[1080,1100,1090,1100]))
 def dusk(F): # 4 to 5: camera, coil and car carry on; daylight draws in from the edges of the picture towards the coil, the copper is the last thing to change
-    cx,cy=CC(F); k=ss(338,353,F); d=np.hypot((X-cx)/560,(Y-cy)/420); e=lerp(3.6,-.9,k); m=np.clip((d-e)/.9,0,1); m=(m*m*(3-2*m))[...,None]; return load(4,F)*(1-m)+load(5,F)*m
+    cx,cy=CC(F); d=np.hypot((X-cx)/560,(Y-cy)/420); e=float(np.interp(F,[337,346.5,354.4],[3.6,1.05,-.9])); m=np.clip((d-e)/.9,0,1); m=(m*m*(3-2*m))[...,None]; return load(4,F)*(1-m)+load(5,F)*m
 C6T=np.array([[float(v) for v in l.split()] for l in open(os.environ['C6'])])
 def logo(e,f): # 6 to 7: the real coil turns, its inner turns leave, the last turn stays as the ring. Only then the logo appears, once
     n=f-e; g=load(6,f); q=ss(-24,4,n); cx,cy,rx,ry=[float(np.interp(f,C6T[:,0],C6T[:,q_])) for q_ in(1,2,3,4)]; R=334*RS; sx,sy=lerp(1,R/rx,q),lerp(1,R/ry,q); tx,ty=lerp(cx,CX,q),lerp(cy,CY,q); im=warp(g,[[sx,0,tx-cx*sx],[0,sy,ty-cy*sy]]); d=np.hypot((X-tx)/(rx*sx),(Y-ty)/(ry*sy)); k=ss(-22,0,n)
@@ -42,7 +42,7 @@ def frame(f):
     s=next(i for i in range(7) if AT[i]<=f<AT[i+1])+1; e=AT
     n=next((n for n,(a,b) in JN.items() if a<=f<=b),0)
     if n: im=join(n,f)
-    elif 338<=f<=353: im=dusk(f)
+    elif 338<=f<=354: im=dusk(f)
     elif f-e[6]>=-22: im=logo(e[6],f)
     else: im=load(s,f)
     for k,p,a,b in TX:
@@ -57,7 +57,7 @@ if __name__=="__main__":
         with mp.Pool(int(os.environ.get("J",3))) as pool:
             for f,b in zip(fs,pool.imap(one,fs)): cv2.imwrite(f"{OUT}/{f:04d}.jpg",np.frombuffer(b,np.uint8).reshape(H,W,3))
     else:
-        p=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","bgr24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-c:v","libx264","-preset","slow","-crf","16","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709","-vf","scale=out_color_matrix=bt709","-movflags","+faststart",OUT],stdin=subprocess.PIPE)
+        p=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","bgr24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-c:v","libx264","-preset","slow","-crf","15","-level","4.2","-pix_fmt","yuv420p","-color_primaries","bt709","-color_trc","bt709","-colorspace","bt709","-vf","scale=out_color_matrix=bt709","-movflags","+faststart",OUT],stdin=subprocess.PIPE)
         with mp.Pool(int(os.environ.get("J",4))) as pool:
             for b in pool.imap(one,range(720),4): p.stdin.write(b)
         p.stdin.close(); p.wait()
