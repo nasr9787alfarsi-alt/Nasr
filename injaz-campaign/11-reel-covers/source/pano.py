@@ -49,10 +49,10 @@ def ann(r0,r1,m):
 SK=.90; p=.0690*SK; ann(0,.56*SK,YEL)
 for k in range(7): c=.56*SK+p*(k+1); w=p*(.62*(1-k/7.)**.9+.05); ann(c-w/2,c+w/2,YEL)
 CGL=mat("cityglass",(.010,.026,.062),.35,.16,coat=.6); CED=mat("cityedge",(.10,.15,.23),.6,.3); CWN=mat("citywarm",(0,0,0),0,.5,em=1.5,emc=(1,.62,.28)); CGN=mat("citygreen",(0,0,0),0,.5,em=.9,emc=(.2,1,.12)); gc=np.random.default_rng(4)
-for i,(x,yb,w,h_) in enumerate(((.98,8.6,.30,.20),(1.36,8.3,.26,.31),(1.74,8.6,.20,.47),(2.10,8.2,.30,.29),(2.48,8.6,.19,.62),(2.80,8.1,.28,.37),(3.16,8.5,.20,.52),(3.44,8.0,.24,.25),(5.00,8.0,.24,.24),(5.30,8.4,.20,.47),(5.62,8.1,.26,.66),(6.02,8.5,.22,.40),(6.34,8.2,.24,.74))):
-    M_=Matrix.Translation((x,yb,0))@Matrix.Rotation(math.radians(-10+5*(i%3)),4,"Z"); sb=h_*(.80 if i%2 else 1)
-    boxes([((0,.12,sb/2),(w,.24,sb))]+([((-w*.14,.12,h_/2),(w*.62,.20,h_))] if i%2 else []),CGL,.012,"city",M_)
-    boxes([((0,.12,sb+.004),(w+.010,.25,.008))]+([((-w*.14,.12,h_+.004),(w*.62+.010,.21,.008))] if i%2 else []),CED,.002,"city",M_)
+for i,(x,yb,w,h_) in enumerate(((1.82,8.6,.20,.47),(2.10,8.2,.30,.29),(2.48,8.6,.19,.62),(2.80,8.1,.28,.37),(3.16,8.5,.20,.52),(3.44,8.0,.24,.25),(5.00,8.0,.24,.24),(5.30,8.4,.20,.47),(5.62,8.1,.26,.66),(6.02,8.5,.22,.40),(6.34,8.2,.24,.74))):
+    M_=Matrix.Translation((x,yb,0))@Matrix.Rotation(math.radians(-10+5*(i%3)),4,"Z"); sb=h_*(.80 if i%2==0 else 1)
+    boxes([((0,.12,sb/2),(w,.24,sb))]+([((-w*.14,.12,h_/2),(w*.62,.20,h_))] if i%2==0 else []),CGL,.012,"city",M_)
+    boxes([((0,.12,sb+.004),(w+.010,.25,.008))]+([((-w*.14,.12,h_+.004),(w*.62+.010,.21,.008))] if i%2==0 else []),CED,.002,"city",M_)
     L_=[]; k_=.045
     while k_<sb-.03:
         a=-w/2+.015
@@ -62,7 +62,7 @@ for i,(x,yb,w,h_) in enumerate(((.98,8.6,.30,.20),(1.36,8.3,.26,.31),(1.74,8.6,.
             a+=q
         k_+=.038
     if L_: boxes(L_,CWN,0,"city",M_)
-    if i in(3,8,11): boxes([((0,.0,sb+.012),(w,.02,.008))],CGN,0,"city",M_)
+    if i in(1,6,9): boxes([((0,.0,sb+.012),(w,.02,.008))],CGN,0,"city",M_)
 # --- smartphone floating in front of the copper ring, tilted in three axes (generic body; the picture on the screen is added in comp.py)
 PHW,PHH=.665,1.385; e_=lambda k,d:float(os.environ.get(k,d)); PHM=Matrix.Translation((e_("PX",-.27),e_("PY",-.62),e_("PZ",1.13)))@Matrix.Rotation(math.radians(e_("YAW2",27)),4,"Z")@Matrix.Rotation(math.radians(e_("PIT",-9)),4,"X")@Matrix.Rotation(math.radians(e_("ROLL",15)),4,"Y")
 def slab(w,h,rc,y0,y1,m,bev,name="phone"):
@@ -89,7 +89,7 @@ area((4.3,8.9,.6),(4.3,20,.5),4.6,75,(1,.27,.03),1.0)
 area((CXc-3.6,CYc-3.5,3.4),(CXc,CYc-1,.6),2.6,210,(.90,.95,1),.9); area((CXc+2.9,CYc-2.6,2.6),(CXc,CYc-1,.6),2.2,120,(1,.96,.9),.6); area((CXc,CYc+1.4,4.2),(CXc,CYc-.6,.8),3.2,260,(.62,.80,1),1.1); area((CXc,CYc-7,.9),(CXc,CYc,.5),4,55,(.7,.85,1),.35)
 area((-2.6,-3.0,3.4),(PX,PY,0),2.0,95,(1,.93,.85)); area((-1.2,-4.2,3.4),(0,0,1),2.2,120,(1,.93,.84)); area((1.7,-2.2,3.0),(0,0,1.1),1.2,75,(1,.70,.38)); area((0,2.4,3.2),(0,0,1.4),2.4,80,(.45,.68,1),.5)
 # phone: a long soft strip that draws one diagonal reflection across the glass, and an edge light for the frame
-pc=PHM.translation; nn=(PHM.to_3x3()@Vector((0,-1,0))).normalized(); dv=(pc-Vector((0,-12,3.7))).normalized(); rv=dv-2*dv.dot(nn)*nn; sd=PHM.to_3x3()@Vector((1,0,.0)); lp=pc+rv*3.2+sd*e_("LX",-1.25); q=area(lp,pc,.75,e_("LP",13),(.86,.93,1),4.0); q.rotation_euler=(q.rotation_euler.to_matrix()@Matrix.Rotation(math.radians(e_("LR",35)),3,"Z")).to_euler()
+pc=PHM.translation; nn=(PHM.to_3x3()@Vector((0,-1,0))).normalized(); dv=(pc-Vector((0,-12,3.7))).normalized(); rv=dv-2*dv.dot(nn)*nn; sd=PHM.to_3x3()@Vector((1,0,.0)); lp=pc+rv*3.2+sd*e_("LX",-1.25); q=area(lp,pc,.75,e_("LP",9),(.86,.93,1),4.0); q.rotation_euler=(q.rotation_euler.to_matrix()@Matrix.Rotation(math.radians(e_("LR",35)),3,"Z")).to_euler()
 area((-1.7,-1.9,2.3),(-.1,-.6,1.1),.5,26,(1,.90,.78),1.6)
 area((5.4,3.2,2.6),lane(4.6,0,.4),1.6,70,(1,.80,.60),.6); area((1.7,2.2,2.3),lane(4.4,0,.4),1.3,42,(.65,.82,1),.6); area(lane(4.8,0,3.6),lane(4.7,0,.3),1.8,60,(.75,.88,1),.8); area((2.7,-2.2,3.0),lane(0),1.6,60,(1,.92,.84))
 # --- camera: level, shifted down, so the emblem ring stays a true circle
@@ -98,7 +98,9 @@ c.shift_y=-((960+ (Z*K1-FY))/3240); c.clip_end=500
 S.render.engine="CYCLES"; y=S.cycles; y.samples=SP; y.use_adaptive_sampling=True; y.adaptive_threshold=.015; y.use_denoising=True; y.max_bounces=8; y.transparent_max_bounces=24; y.sample_clamp_indirect=5; y.caustics_reflective=False; y.caustics_refractive=False
 S.render.resolution_x=WD; S.render.resolution_y=WD*1920//3240; S.view_settings.view_transform="AgX"; S.view_settings.look="AgX - Medium High Contrast"; S.render.filepath=OUT; S.render.image_settings.file_format="PNG"
 if os.environ.get("MASK"):
-    w_=mat("mw_",(0,0,0),em=1,emc=(1,1,1)); k_=mat("mk_",(0,0,0))
+    def flat(n,c):
+        m=bpy.data.materials.new(n); m.use_nodes=True; N=m.node_tree.nodes; N.clear(); e=N.new("ShaderNodeEmission"); e.inputs[0].default_value=(*c,1); u=N.new("ShaderNodeOutputMaterial"); m.node_tree.links.new(e.outputs[0],u.inputs[0]); m.cycles.emission_sampling="NONE"; return m
+    w_=flat("mw_",(1,1,1)); k_=flat("mk_",(0,0,0))
     for o in list(S.objects):
         if o.type=="LIGHT": o.hide_render=True
         elif o.type=="MESH":
@@ -107,8 +109,8 @@ if os.environ.get("MASK"):
             f=w_ if (o.name.split(".")[0] in("cable","cablecore","coil","coilcore","collar","light","fieldring","phone","energy","carb") or t.name=="car" or (t.parent is None and t.name.startswith("car"))) else k_
             if not o.data.materials: o.data.materials.append(f)
             for i in range(len(o.material_slots)): o.material_slots[i].material=f
-    m=mat("ms_",(0,0,0),em=1,emc=(1,0,0)); bpy.data.objects["screen"].material_slots[0].material=m
-    b_=mat("mb_",(0,0,0),em=1,emc=(0,0,1))
+    m=flat("ms_",(1,0,0)); bpy.data.objects["screen"].material_slots[0].material=m
+    b_=flat("mb_",(0,0,1))
     for o in S.objects:
         if o.name.split(".")[0]=="sun" and o.type=="MESH": o.material_slots[0].material=b_
     bg.inputs[1].default_value=0; S.view_settings.view_transform="Standard"; S.view_settings.look="None"; y.use_denoising=False; y.max_bounces=0; y.samples=SP; y.use_adaptive_sampling=False
