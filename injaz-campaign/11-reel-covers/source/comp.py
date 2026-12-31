@@ -20,29 +20,34 @@ a=np.clip((half-d_col)*F*Q+.5,0,1)*(half>.05)
 col=np.where((t==0)[...,None],L,np.where((t==2)[...,None],Y,P))
 bw=sm(60,320,h)*300+1e-3; m1=sm(-1,1,(X-1080)/bw)[...,None]; m2=sm(-1,1,(X-2160)/bw)[...,None]; col=np.where(h[...,None]>0,(L*(1-m1)+P*m1)*(1-m2)+Y*m2,col)
 base=sm(0,1,1-h/ (top*.62))[...,None] # navy ground of the posts, melting into the 3D floor
-MASK=cv2.imread(R.replace(".png","_m.png"),0) if __import__('os').path.exists(R.replace(".png","_m.png")) else np.zeros((4,4),np.uint8)
-MASK=cv2.resize(cv2.medianBlur(np.clip((MASK.astype(np.float32)-90)*2.2,0,255).astype(np.uint8),3),(W,H),interpolation=cv2.INTER_LINEAR); keep=1-(MASK.astype(np.float32)/255) # objects stand in front of the lines
+MASK=cv2.imread(R.replace(".png","_m.png"))[...,2] if __import__('os').path.exists(R.replace(".png","_m.png")) else np.zeros((4,4),np.uint8)
+MASK=cv2.resize(cv2.medianBlur(np.clip((MASK.astype(np.float32)-165)*3.2,0,255).astype(np.uint8),3),(W,H),interpolation=cv2.INTER_LINEAR); keep=1-(MASK.astype(np.float32)/255)*(Yp<1440) # objects stand in front of the lines
 sh=np.clip(im.mean(2)/60,.55,1.15)
 im=im*(1-base*keep[...,None])+N*base*keep[...,None]
 a=a*keep; im=im*(1-a[...,None])+col*a[...,None]
 # --- sun: same place as in the 3D scene, exact campaign yellow
-K1=415.4; D=12.; Z=3.7; FY=1390; oy=FY-Z*K1; pj=lambda x,y,z:(1620+x*K1*D/(D+y),oy+(Z-z)*K1*D/(D+y)); u,v=pj(2.95,1.6,.42); f=K1*D/(D+1.6); fl=pj(0,1.6,0)[1]
-rr=np.hypot(X-u,Yp-v)/f; al=np.clip((.50-rr)*f*Q+.5,0,1); p=.0690
-for i in range(12): c=.50+p*(i+1); w=p*(.62*(1-i/12.)**.9+.05); al=np.maximum(al,np.clip((w/2-np.abs(rr-c))*f*Q+.5,0,1))
-al*=np.clip((fl-Yp)*Q+.5,0,1); im=im*(1-al[...,None])+Y*al[...,None]
-# --- phone screen: PLACEHOLDER, only the supplied logo on white; SCREEN=picture puts a real app screenshot here
-import os
-f=K1*D/(D-.36-.0045); w,hh=.93-.072,1.95-.072; lx=1620; ly=oy+(Z-1.95/2)*f; rc=.100*f; w*=f; hh*=f
-qx=np.maximum(np.abs(X-lx)-(w/2-rc),0); qy=np.maximum(np.abs(Yp-ly)-(hh/2-rc),0); al=np.clip((rc-np.hypot(qx,qy))*Q+.5,0,1)[...,None]
-im=im*(1-al)+255*al
-def put(path,cw,cx,cy,sx,sy):
-    lg=cv2.imread(path,-1).astype(np.float32); k=cw*Q/sx; n=(int(round(lg.shape[1]*k)),int(round(lg.shape[0]*k)))
-    if lg.shape[2]==4: lg[...,:3]*=lg[...,3:]/255
-    lg=cv2.resize(lg,n,interpolation=cv2.INTER_AREA); x0=int(round(cx*Q-n[0]/2)); y0=int(round(cy*Q-n[1]*sy)); z=im[y0:y0+n[1],x0:x0+n[0]]; la=lg[...,3:]/255 if lg.shape[2]==4 else 1
-    z[:]=z*(1-la)+lg[...,:3]
-if os.environ.get("SCREEN"): raise SystemExit("screenshot placement is added when the real screens arrive")
-put("logo-supplied.png",w*.90,lx,ly,1155,.49)
-hd=np.clip((11-np.hypot(X-lx,Yp-(ly-hh/2+30)))*Q+.5,0,1)[...,None]; im=im*(1-hd)+np.array([14,10,8],np.float32)*hd
+K1=415.4; D=12.; Z=3.7; FY=1390; oy=FY-Z*K1; pj=lambda x,y,z:(1620+x*K1*D/(D+y),oy+(Z-z)*K1*D/(D+y)); 
+mc=cv2.resize(cv2.imread(R.replace(".png","_m.png")).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); al=np.clip((mc[...,0]-mc[...,1]-40)/170,0,1)[...,None]*(X>2160)[...,None] # sun discs, seen past the skyline and the car
+im=im*(1-al)+Y*al
+# --- phone screen in true perspective. PLACEHOLDER: campaign rings and the supplied logo; SCREEN=picture puts a real app screenshot here
+import os,math
+SW,SH_=1080,int(round(1080*(1.385-.058)/(.665-.058)))
+if os.environ.get("SCREEN"):
+    sc=cv2.imread(os.environ["SCREEN"]).astype(np.float32); k=max(SW/sc.shape[1],SH_/sc.shape[0]); sc=cv2.resize(sc,None,fx=k,fy=k,interpolation=cv2.INTER_AREA)[:SH_,:SW]
+else:
+    v,u_=np.mgrid[0:SH_,0:SW].astype(np.float32); dd=np.hypot(u_-SW/2,v-SH_*.46); sc=np.zeros((SH_,SW,3),np.float32)+N
+    ph=np.abs((dd-455+27)%54-27); wd=13*np.clip(1-(dd-455)/900,0,1)**1.1; al=(np.clip(wd-ph+.5,0,1)*(dd>468))[...,None]; sc=sc*(1-al*.5)+L*al*.5
+    al=np.clip(440-dd+.5,0,1)[...,None]; sc=sc*(1-al)+255*al
+    lg=cv2.imread("logo-supplied.png",-1).astype(np.float32); lg[...,:3]*=lg[...,3:]/255; n=int(1254*700/1155); lg=cv2.resize(lg,(n,n),interpolation=cv2.INTER_AREA); x0=int(SW/2-n/2); y0=int(SH_*.46-n*.483); z=sc[y0:y0+n,x0:x0+n]; z[:]=z*(1-lg[...,3:]/255)+lg[...,:3]
+def rot(ax,d):
+    a=math.radians(d); c_,s_=math.cos(a),math.sin(a); return np.array({"X":[[1,0,0],[0,c_,-s_],[0,s_,c_]],"Y":[[c_,0,s_],[0,1,0],[-s_,0,c_]],"Z":[[c_,-s_,0],[s_,c_,0],[0,0,1]]}[ax])
+E_=lambda k,d:float(os.environ.get(k,d)); RM=rot("Z",E_("YAW2",27))@rot("X",E_("PIT",-9))@rot("Y",E_("ROLL",15)); T0=np.array([E_("PX",-.27),E_("PY",-.62),E_("PZ",1.13)])
+q=np.float32([pj(*(RM@np.array([a*(.665-.058)/2,-.0045,b*(1.385-.058)/2])+T0)) for a,b in((-1,1),(1,1),(1,-1),(-1,-1))])*Q
+Hm=cv2.getPerspectiveTransform(np.float32([[0,0],[SW,0],[SW,SH_],[0,SH_]]),q); k=2 # drawn at double size, then reduced, for clean edges
+wp=cv2.warpPerspective(sc,np.diag([k,k,1.])@Hm,(W*k,H*k),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE); wp=cv2.resize(wp,(W,H),interpolation=cv2.INTER_AREA)
+mc=cv2.resize(cv2.imread(R.replace(".png","_m.png")).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); al=np.clip((mc[...,2]-mc[...,1]-40)/170,0,1)[...,None]
+refl=im*al; im=im*(1-al)+al*(wp*.97+refl*(1-wp/255)*1.0) # picture under glass: the rendered reflection lies on top
+print("phone corners px",(q/Q).round())
 T=__import__('os').environ.get("TITLE")
 if T: tt=cv2.resize(cv2.imread(T,-1).astype(np.float32),(W,H),interpolation=cv2.INTER_AREA); ta=tt[...,3:]/255; im=im*(1-ta)+tt[...,:3]*ta
 cv2.imwrite(OUT,np.clip(im,0,255).astype(np.uint8))
