@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');(async()=>{const f='/home/user/Nasr/injaz-campaign/07-final-posts/source/fonts/';const fs=require('fs');
+const uni=`@font-face{font-family:U;font-weight:800;src:url(data:font/woff2;base64,${fs.readFileSync(f+'unbounded-latin-800-normal.woff2').toString('base64')})}`;
+const face=w=>`@font-face{font-family:A;font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(f+`alexandria-arabic-${w}-normal.woff2`).toString('base64')})}`;
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:3240,height:1920}});
+await p.setContent(`<style>${face(600)}${face(900)}${uni}body{margin:0;color:#fff;font-family:A;direction:rtl}div{position:absolute;right:${3240-1020}px;top:278px;width:960px}p{margin:0;white-space:nowrap}</style><div><p style="font:600 54px/1.3 A">ماذا لو أصبح شحن سيارتك…</p><p style="font:900 122px/1.2 A;margin-top:24px">بلا أسلاك؟</p></div><div style="right:${3240-2100}px;top:268px"><p style="font:900 92px/1.35 A">تعرّف على تطبيق</p><p style="font:800 90px/1.15 U;direction:ltr;text-align:right;letter-spacing:-.02em;color:#6FDB3A">INFINITY VOLT</p></div>`);
+await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'title.png',omitBackground:true});await b.close()})()
