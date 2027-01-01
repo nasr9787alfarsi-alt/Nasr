@@ -17,7 +17,10 @@ p=subprocess.Popen(cmd,stdin=subprocess.PIPE) if OUT.endswith(".mp4") else None
 for n in range(A,B):
     f=TW(n); k=n
     while not os.path.exists(f"{D}/{k:04d}.png"): k-=1
-    im=cv2.imread(f"{D}/{k:04d}.png").astype(np.float32)/255; s=cv2.resize(im,(270,480),interpolation=cv2.INTER_AREA); hi=np.clip(s-.62,0,None)*1.6; bl=cv2.GaussianBlur(hi,(0,0),3)*.35+cv2.GaussianBlur(hi,(0,0),12)*.40
+    R=lambda q:cv2.imread(f"{D}/{q:04d}.png").astype(np.float32)/255
+    if 877<n<886: a=ss(877,886,n); im=R(min(n,880))*(1-a)+R(max(n,881))*a # the phone's edge becomes twisted copper over a third of a second
+    else: im=R(k)
+    s=cv2.resize(im,(270,480),interpolation=cv2.INTER_AREA); hi=np.clip(s-.62,0,None)*1.6; bl=cv2.GaussianBlur(hi,(0,0),3)*.35+cv2.GaussianBlur(hi,(0,0),12)*.40
     im=cv2.resize(im,(W,H),interpolation=cv2.INTER_LANCZOS4); im=np.clip(im+.35*(im-cv2.GaussianBlur(im,(0,0),1.6)),0,1); im=1-(1-im)*(1-np.clip(cv2.resize(bl,(W,H),interpolation=cv2.INTER_CUBIC),0,1)); im+=GR[n%6]
     BT=(264,314,390,456,512,524); on=ss(BT[0],BT[0]+8,f)*(1-ss(BT[5]-10,BT[5],f)) # the app's own tab bar ties the four features together
     for k_ in range(4):

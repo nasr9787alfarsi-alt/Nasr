@@ -122,7 +122,7 @@ LV=len(sys.argv)>2; voice=np.load(sys.argv[2]).astype(float) if LV else np.zeros
 if LV: # music and effects step back under every phrase, most in the range where speech lives
     VT=[tuple(q) for q in json.load(open('vt.json'))]; act=maximum_filter1d(np.abs(voice).max(0)[::48],240); act=np.repeat(uniform_filter1d(np.clip(act/.10,0,1),110),48)[:N]
     def duck(x,g_,q): d=db(-g_*act); m_=np.stack([flt(c,[700,4200]) for c in x]); return x*d-m_*d*(1-db(-q*act))
-    M1=duck(M1,10,6); B1=duck(B1,7,5); XD=np.interp(tt,[9.7,9.85,13.4,13.7,38.3,38.42,39.4,39.7],[0,1,1,0,0,1,1,0]); M2=duck(M2,8.5,5)*db(-4.5*XD); B2=duck(B2,6,5)*db(-3*XD); W_=np.ones(N)
+    M1=duck(M1,10,6); B1=duck(B1,7,5); XD=np.interp(tt,[9.7,9.85,13.4,13.7,16.5,16.7,18.75,19.1,38.3,38.42,39.4,39.7],[0,1,1,0,0,1,1,0,0,1,1,0]); M2=duck(M2,8.5,5)*db(-4.5*XD); B2=duck(B2,6,5)*db(-3*XD); W_=np.ones(N)
 VG=float(sys.argv[3]) if len(sys.argv)>3 else 1.62; fade=np.interp(tt,[0,.02,NF/FPS-.6,NF/FPS],[0,1,1,0]); mix=(B1+M1*.85+B2+M2*.9)*fade+voice*VG
 mix*=db(-1.5); pk=np.abs(resample_poly(mix,4,1,axis=1)).max(0)[:N*4].reshape(-1,4).max(1); c=db(-1.5)
 lev=np.sqrt((mix[:,tt>TH]**2).mean()); GL_=float(sys.argv[4]) if len(sys.argv)>4 else .128; mix*=GL_/lev; pk*=GL_/lev; gr=np.minimum(1,c/(pk+1e-9)); k=192; gr=uniform_filter1d(-maximum_filter1d(-gr,2*k+1),k); 

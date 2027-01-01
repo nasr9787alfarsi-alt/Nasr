@@ -53,7 +53,7 @@ MS=(WIN,DK,EDG,RIM,SHOP,UNIT,RIMC); tower(Bx,*MS)
 RD=mat("road",(.009,.013,.022),0,.21,bump=.22,bs=160,var=.11,Specular_IOR_Level=.6); BLK=mat("blocks",(.020,.036,.060),.0,.45,var=.1,bs=20); LN=mat("lane",(.6,.7,.8),0,.4,em=.45,emc=(.7,.85,1)); KB=mat("kerb",(0,0,0),0,.5,em=1.0,emc=(.10,.42,1))
 slab(47,64,3.,0,.4,RD,0,Matrix.Translation((0,17.5,-.05))@Matrix.Rotation(rad(-90),4,"X"),"roadslab")
 ys=[(-13,-.2),(3.5,29.5),(34,48.6)]; boxes([((sx*15,(a+b)/2,0),(17,b-a,.18)) for sx in(-1,1) for a,b in ys],BLK,.03,"blocks")
-boxes([((sx*6.45,(a+b)/2,.08),(.07,b-a,.05)) for sx in(-1,1) for a,b in ys if not(sx>0 and a<0)],KB,0,"kerbs"); boxes([((0,y,-.045),(.15,2.0,.012)) for y in np.arange(-12,48,4.) if not(-1<y<4 or 29<y<35)]+[((x,y,-.045),(.45,2.4,.012)) for y in(4.9,28.) for x in np.arange(-5.4,5.5,.95)],LN,0,"lanes")
+boxes([((sx*6.45,(a+b)/2,.08),(.07,b-a,.05)) for sx in(-1,1) for a,b in ys if not(sx>0 and a<0)],KB,0,"kerbs"); boxes([((0,y,-.045),(.15,2.0,.012)) for y in np.arange(-12,48,4.) if not(-1<y<7 or 27<y<35)]+[((x,y,-.045),(.45,2.4,.012)) for y in(4.9,28.) for x in np.arange(-5.4,5.5,.95)],LN,0,"lanes")
 PO=mat("pole",(.03,.035,.045),.7,.35); LH=mat("lamp",(1,.8,.6),0,.4,em=16,emc=(1,.60,.30))
 for y in(-9,8,17,26,38):
     for sx in((-1,1) if y>-5 else(-1,)): boxes([((sx*6.95,y,2.6),(.10,.10,5.2)),((sx*6.2,y,5.2),(1.6,.09,.08))],PO,.01,"poles"); boxes([((sx*5.7,y,5.14),(.7,.09,.03))],LH,0,"lamps")

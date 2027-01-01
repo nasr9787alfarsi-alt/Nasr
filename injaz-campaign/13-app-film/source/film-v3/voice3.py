@@ -13,5 +13,7 @@ for k,a,b,p,q in P:
     cur+=q; t=p if MODE=="film" else cur; j=int(t*SR); vo[j:j+len(y)]+=y; vt.append((round(t,2),round(t+b-a,2))); cur+=b-a
 vo=flt(vo,75,"high"); vo=vo+.10*flt(vo,[170,340])
 e=np.sqrt(uniform_filter1d(vo**2,int(.05*SR))+1e-9); gr=np.minimum(1,(.17/e))**.35; vo*=uniform_filter1d(gr,int(.06*SR)) # a light hand on the level
-L=int(.22*SR); q=np.arange(L)/SR; rm=np.stack([flt(g.normal(0,1,L),[300,5000])*np.exp(-q/.045)*(q>.010) for _ in(0,1)]); rm/=np.sqrt((rm**2).sum(1,keepdims=True)); x=np.stack([vo,vo])+.045*np.stack([fftconvolve(vo,rm[c])[:N] for c in(0,1)]); x*=.78/np.abs(x).max()
+L=int(.22*SR); q=np.arange(L)/SR; rm=np.stack([flt(g.normal(0,1,L),[300,5000])*np.exp(-q/.045)*(q>.010) for _ in(0,1)]); rm/=np.sqrt((rm**2).sum(1,keepdims=True)); x=np.stack([vo,vo])+.045*np.stack([fftconvolve(vo,rm[c])[:N] for c in(0,1)]); 
+if V=="B" and MODE=="film": w=np.arange(N)/SR; x*=10**(np.interp(w,[18.10,18.28,18.52,18.6],[0,4.5,4.5,0])/20) # the last letter of «تحتار» is soft
+x*=.78/np.abs(x).max()
 np.save(OUT,x.astype("f4")); json.dump(vt,open("vt.json" if MODE=="film" else f"vt_{V}.json","w")); sf.write(OUT[:-4]+".wav",x.T,SR); print(V,MODE,vt)
