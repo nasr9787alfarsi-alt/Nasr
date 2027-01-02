@@ -209,7 +209,7 @@ for l in RL: l.light_linking.receiver_collection=RGC
 # --- the phone and the surface it lies on
 PT_=Matrix.Translation((0,0,-.55))@Matrix.Rotation(rad(-90),4,"X"); PHF=mat("phoneframe",(.85,.42,.24),1,.26,em=.12,emc=(1,.36,.14)); slab(55,113,9.4,-.35,5.5,PHF,1.1,PT_@Matrix.Translation((0,.45,0)),"phone"); boxes([((27.7,14,-3.2),(.7,12,1.6)),((-27.7,20,-3.2),(.7,7,1.6)),((-27.7,10,-3.2),(.7,7,1.6))],PHF,.3,"btn")
 PHD=mat("phonedark",(.004,.005,.007),.3,.35); PHL=mat("phoneline",(.34,.17,.10),.6,.45); yf=-56.95
-boxes([((0,yf-.02,-3.4),(8.6,.5,2.1))],PHD,.5,"btn"); boxes([((sx*(8+1.9*i),yf-.02,-3.4),(.95,.5,.95)) for sx in(-1,1) for i in range(5)],PHD,.2,"btn"); boxes([((sx*20.5,yf,-3.3),(.45,.16,5.6)) for sx in(-1,1)]+[((sx*27.95,y_,-3.3),(.16,.45,5.6)) for sx in(-1,1) for y_ in(-44,45)],PHL,0,"btn")
+boxes([((0,yf-.02,-3.4),(8.6,.5,2.1))],PHD,.5,"btn"); boxes([((sx*(8+1.9*i),yf-.02,-3.4),(.95,.5,.95)) for sx in(-1,1) for i in range(5)],PHD,.2,"btn"); boxes([((sx*27.48,y_,-3.55),(.16,.45,3.5)) for sx in(-1,1) for y_ in(-44,45)],PHL,0,"btn")
 GL=mat("phoneglass",(.004,.010,.022),0,.17,coat=1,em=1,emc=(.0045,.0145,.034)); slab(53,111,8.5,-.40,.3,GL,0,PT_); ISL=mat("island",(.001,.001,.002),0,.2); slab(13,3.2,1.6,-.44,.1,ISL,0,Matrix.Translation((0,52.2,-.55))@Matrix.Rotation(rad(-90),4,"X"))
 UI=Matrix.Translation((0,-33.4,-.2))@Matrix.Rotation(rad(-90),4,"X"); UP=[pic(f"t/{k}.png",50,50*800/1100,-.10,UI,1.2) for k in("ui0","uif")]; um=[next(x for x in o.data.materials[0].node_tree.nodes if x.type=="EMISSION") for o in UP]; ua=[fadeable(o) for o in UP]
 boxes([((0,0,-8),(1600,1600,2))],mat("table",(.010,.026,.055),0,.38,var=.05,bs=.05),0,"table")
