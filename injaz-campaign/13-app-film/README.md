@@ -2,6 +2,7 @@
 Status: **low-resolution review version, awaiting approval.** The final-quality render has not been started.
 
 - `review/one-moment-review-v4.mp4`: **current review film**, 43 seconds: simplified Standard Arabic throughout, more space between the question cards, cleaner phone reveal, larger cost and time figures, longer closing screen. `review/narration-v4-voice-only.mp3`: the narrator alone, at original speed, without music or effects. Voice B is the current candidate, not yet approved.
+- `review/brand-name-take-1-recommended.mp3`, `brand-name-take-2.mp3`: INFINITY VOLT alone, newly recorded in English by the same narrator. Awaiting approval; not in the film yet. Full takes and scripts in `source/brand-name/`.
 - `review/one-moment-review-v3.mp4`: version 3, 42 seconds: no voice over the four questions, new conversational narrator (voice B), new notification sounds, larger app figures. `review/narration-v3.mp3`: the narration alone, in film time. `review/voice-preview-A.mp3`, `voice-preview-B.mp3`: the two auditions.
 - `review/one-moment-review-v2.mp4`: version 2, 42 seconds, revised after feedback (glass questions, phone reveal, app tab bar, new phone ending, new narration and sound). `review/narration-v2.mp3`: the narration alone.
 - `review/one-moment-review-v1.mp4`: complete 30-second review film (picture rendered at 432x768 and enlarged to 1080x1920; text, logo and sound at full quality).
